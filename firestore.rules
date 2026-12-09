@@ -1,0 +1,595 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — FinFlow South Africa (Enterprise Native europe-west2)
+// ===============================================================
+//
+// This security rules file enforces strict per-user tenant isolation and
+// schema validation for zero-knowledge AES-256-GCM encrypted financial data:
+//
+// Collection: /users/{userId}
+// Document ID: {userId} (Firebase Auth UID)
+// Fields:
+//   - ownerId: string (required, immutable, == userId == request.auth.uid)
+//   - kdfSalt: string (required, base64, 16..128 chars)
+//   - kdfIterations: int (required, 100000..1000000)
+//   - keyVerifierIv: string (required, base64, 12..64 chars)
+//   - keyVerifierCiphertext: string (required, base64, 16..512 chars)
+//   - keyVersion: int (required, monotonic >= previous, 1..10000)
+//   - currency: string (required, must equal 'ZAR')
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - updatedAt: timestamp (required, == request.time on create/update)
+//   - isCustomPassphrase: bool (optional)
+//   - avatarId: string (optional, 1..64 chars)
+//   - theme: string (optional, 'light' or 'dark')
+//   - displayName: string (optional, 1..120 chars)
+//   - email: string (optional, 3..160 chars)
+//
+// Subcollections (Encrypted Envelopes):
+//   - /users/{userId}/accounts/{accountId}
+//   - /users/{userId}/transactions/{transactionId}
+//   - /users/{userId}/budgets/{budgetId}
+//   - /users/{userId}/goals/{goalId}
+//   - /users/{userId}/bills/{billId}
+// Fields:
+//   - id: string (required, immutable, == recordId, 1..128 chars)
+//   - ownerId: string (required, immutable, == userId == request.auth.uid)
+//   - iv: string (required, base64, 12..64 chars)
+//   - ciphertext: string (required, base64, 16..16384 chars)
+//   - keyVersion: int (required, 1..10000)
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - updatedAt: timestamp (required, == request.time on create/update)
+//   - aad: string (optional, 1..256 chars)
+//
+// Subcollection: /users/{userId}/security/{docId}
+// Document ID: must equal 'twoFactor' (list denied)
+// Fields:
+//   - ownerId: string (required, immutable, == userId == request.auth.uid)
+//   - enabled: bool (required)
+//   - updatedAt: timestamp (required, == request.time)
+//   - secretBase32: string or null (optional, 0..512 chars)
+//   - enabledAtIso: string or null (optional, 10..64 chars)
+//   - lastUsedStep: int or null (optional, >= 0)
+//   - recoveryCodeHashes: list (optional, size <= 16)
+//   - pendingSecretBase32: string or null (optional, 0..512 chars)
+//   - pendingCreatedAtMs: int or null (optional, >= 0)
+//
+// Subcollection: /users/{userId}/auditLog/{entryId}
+// Document ID: {entryId} (append-only immutable entries; update denied)
+// Fields:
+//   - id: string (required, immutable, == entryId, 1..128 chars)
+//   - ownerId: string (required, immutable, == userId == request.auth.uid)
+//   - event: string (required, 2..64 chars)
+//   - detail: string (required, 1..500 chars)
+//   - timestampIso: string (required, 10..64 chars)
+//   - createdAt: timestamp (required, == request.time)
+//   - jtiPrefix: string (optional, 0..32 chars)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Ownership check without requiring email_verified == true so newly registered
+    // Email/Password users can initialize and use their encrypted vault immediately.
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('ownerId' in request.resource.data)
+        || request.resource.data.ownerId == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('ownerId' in request.resource.data)
+        || request.resource.data.ownerId == resource.data.ownerId;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidBase64(val, minLen, maxLen) {
+      return val is string
+        && val.size() >= minLen
+        && val.size() <= maxLen
+        && val.matches('^[A-Za-z0-9+/=]+$');
+    }
+
+    function isValidRecoveryItemAt(items, idx) {
+      return items.size() <= idx
+        || (items[idx] is string && items[idx].size() >= 1 && items[idx].size() <= 256)
+        || (items[idx] is map && items[idx].keys().size() >= 1 && items[idx].keys().size() <= 6);
+    }
+
+    function isValidRecoveryCodeHashes(items) {
+      return items is list
+        && items.size() <= 16
+        && isValidRecoveryItemAt(items, 0)
+        && isValidRecoveryItemAt(items, 1)
+        && isValidRecoveryItemAt(items, 2)
+        && isValidRecoveryItemAt(items, 3)
+        && isValidRecoveryItemAt(items, 4)
+        && isValidRecoveryItemAt(items, 5)
+        && isValidRecoveryItemAt(items, 6)
+        && isValidRecoveryItemAt(items, 7)
+        && isValidRecoveryItemAt(items, 8)
+        && isValidRecoveryItemAt(items, 9)
+        && isValidRecoveryItemAt(items, 10)
+        && isValidRecoveryItemAt(items, 11)
+        && isValidRecoveryItemAt(items, 12)
+        && isValidRecoveryItemAt(items, 13)
+        && isValidRecoveryItemAt(items, 14)
+        && isValidRecoveryItemAt(items, 15);
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Master Gate: Parent vault profile must exist already or be created atomically in the same writeBatch
+    function hasActiveVaultParent(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        || existsAfter(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidVaultProfile(data, userId) {
+      return hasRequiredFields(data, [
+          'ownerId',
+          'kdfSalt',
+          'kdfIterations',
+          'keyVerifierIv',
+          'keyVerifierCiphertext',
+          'keyVersion',
+          'currency',
+          'createdAt',
+          'updatedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'ownerId',
+          'kdfSalt',
+          'kdfIterations',
+          'keyVerifierIv',
+          'keyVerifierCiphertext',
+          'keyVersion',
+          'currency',
+          'createdAt',
+          'updatedAt',
+          'isCustomPassphrase',
+          'avatarId',
+          'theme',
+          'displayName',
+          'email'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidBase64(data.kdfSalt, 16, 128)
+        && data.kdfIterations is int
+        && data.kdfIterations >= 100000
+        && data.kdfIterations <= 1000000
+        && isValidBase64(data.keyVerifierIv, 12, 64)
+        && isValidBase64(data.keyVerifierCiphertext, 16, 512)
+        && data.keyVersion is int
+        && data.keyVersion >= 1
+        && data.keyVersion <= 10000
+        && data.currency is string
+        && data.currency == 'ZAR'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('isCustomPassphrase' in data) || data.isCustomPassphrase is bool)
+        && (!('avatarId' in data) || (data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 64))
+        && (!('theme' in data) || (data.theme is string && data.theme in ['light', 'dark']))
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120))
+        && (!('email' in data) || (data.email is string && data.email.size() >= 3 && data.email.size() <= 160));
+    }
+
+    function isValidEncryptedRecord(data, userId, recordId) {
+      return hasRequiredFields(data, [
+          'id',
+          'ownerId',
+          'iv',
+          'ciphertext',
+          'keyVersion',
+          'createdAt',
+          'updatedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'id',
+          'ownerId',
+          'iv',
+          'ciphertext',
+          'keyVersion',
+          'createdAt',
+          'updatedAt',
+          'aad'
+        ])
+        && isValidId(data.id)
+        && data.id == recordId
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidBase64(data.iv, 12, 64)
+        && isValidBase64(data.ciphertext, 16, 16384)
+        && data.keyVersion is int
+        && data.keyVersion >= 1
+        && data.keyVersion <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('aad' in data) || (data.aad is string && data.aad.size() >= 1 && data.aad.size() <= 256));
+    }
+
+    function isValidTwoFactorState(data, userId) {
+      return hasRequiredFields(data, [
+          'ownerId',
+          'enabled',
+          'updatedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'ownerId',
+          'enabled',
+          'updatedAt',
+          'secretBase32',
+          'enabledAtIso',
+          'lastUsedStep',
+          'recoveryCodeHashes',
+          'pendingSecretBase32',
+          'pendingCreatedAtMs'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.enabled is bool
+        && data.updatedAt is timestamp
+        && (!('secretBase32' in data) || data.secretBase32 == null || (data.secretBase32 is string && data.secretBase32.size() >= 0 && data.secretBase32.size() <= 512))
+        && (!('enabledAtIso' in data) || data.enabledAtIso == null || (data.enabledAtIso is string && data.enabledAtIso.size() >= 10 && data.enabledAtIso.size() <= 64))
+        && (!('lastUsedStep' in data) || data.lastUsedStep == null || (data.lastUsedStep is int && data.lastUsedStep >= 0))
+        && (!('recoveryCodeHashes' in data) || isValidRecoveryCodeHashes(data.recoveryCodeHashes))
+        && (!('pendingSecretBase32' in data) || data.pendingSecretBase32 == null || (data.pendingSecretBase32 is string && data.pendingSecretBase32.size() >= 0 && data.pendingSecretBase32.size() <= 512))
+        && (!('pendingCreatedAtMs' in data) || data.pendingCreatedAtMs == null || (data.pendingCreatedAtMs is int && data.pendingCreatedAtMs >= 0));
+    }
+
+    function isValidAuditLogEntry(data, userId, entryId) {
+      return hasRequiredFields(data, [
+          'id',
+          'ownerId',
+          'event',
+          'detail',
+          'timestampIso',
+          'createdAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'id',
+          'ownerId',
+          'event',
+          'detail',
+          'timestampIso',
+          'createdAt',
+          'jtiPrefix'
+        ])
+        && isValidId(data.id)
+        && data.id == entryId
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.event is string
+        && data.event.size() >= 2
+        && data.event.size() <= 64
+        && data.detail is string
+        && data.detail.size() >= 1
+        && data.detail.size() <= 500
+        && data.timestampIso is string
+        && data.timestampIso.size() >= 10
+        && data.timestampIso.size() <= 64
+        && data.createdAt is timestamp
+        && (!('jtiPrefix' in data) || (data.jtiPrefix is string && data.jtiPrefix.size() >= 0 && data.jtiPrefix.size() <= 32));
+    }
+
+    // ===============================================================
+    // Collection: /users/{userId} (Vault Profile & Preferences)
+    // ===============================================================
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && uidUnchanged()
+        && isValidVaultProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && uidNotModified()
+        && isValidVaultProfile(incoming(), userId)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().keyVersion >= existing().keyVersion
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'kdfSalt',
+          'kdfIterations',
+          'keyVerifierIv',
+          'keyVerifierCiphertext',
+          'keyVersion',
+          'currency',
+          'isCustomPassphrase',
+          'avatarId',
+          'theme',
+          'displayName',
+          'email',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Subcollection: Encrypted South African Bank Accounts ---
+      match /accounts/{accountId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(accountId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(accountId)
+          && uidUnchanged()
+          && isValidEncryptedRecord(incoming(), userId, accountId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasActiveVaultParent(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(accountId)
+          && uidNotModified()
+          && isValidEncryptedRecord(incoming(), userId, accountId)
+          && areImmutableFieldsUnchanged(['id', 'ownerId', 'createdAt'])
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'iv',
+            'ciphertext',
+            'keyVersion',
+            'aad',
+            'updatedAt'
+          ])
+          && hasActiveVaultParent(userId);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(accountId);
+      }
+
+      // --- Subcollection: Encrypted ZAR Transactions ---
+      match /transactions/{transactionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(transactionId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(transactionId)
+          && uidUnchanged()
+          && isValidEncryptedRecord(incoming(), userId, transactionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasActiveVaultParent(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(transactionId)
+          && uidNotModified()
+          && isValidEncryptedRecord(incoming(), userId, transactionId)
+          && areImmutableFieldsUnchanged(['id', 'ownerId', 'createdAt'])
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'iv',
+            'ciphertext',
+            'keyVersion',
+            'aad',
+            'updatedAt'
+          ])
+          && hasActiveVaultParent(userId);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(transactionId);
+      }
+
+      // --- Subcollection: Encrypted ZAR Budget Envelopes ---
+      match /budgets/{budgetId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(budgetId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(budgetId)
+          && uidUnchanged()
+          && isValidEncryptedRecord(incoming(), userId, budgetId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasActiveVaultParent(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(budgetId)
+          && uidNotModified()
+          && isValidEncryptedRecord(incoming(), userId, budgetId)
+          && areImmutableFieldsUnchanged(['id', 'ownerId', 'createdAt'])
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'iv',
+            'ciphertext',
+            'keyVersion',
+            'aad',
+            'updatedAt'
+          ])
+          && hasActiveVaultParent(userId);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(budgetId);
+      }
+
+      // --- Subcollection: Encrypted SARS TFSA & Stokvel Savings Goals ---
+      match /goals/{goalId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(goalId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(goalId)
+          && uidUnchanged()
+          && isValidEncryptedRecord(incoming(), userId, goalId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasActiveVaultParent(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(goalId)
+          && uidNotModified()
+          && isValidEncryptedRecord(incoming(), userId, goalId)
+          && areImmutableFieldsUnchanged(['id', 'ownerId', 'createdAt'])
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'iv',
+            'ciphertext',
+            'keyVersion',
+            'aad',
+            'updatedAt'
+          ])
+          && hasActiveVaultParent(userId);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(goalId);
+      }
+
+      // --- Subcollection: Encrypted Recurring Debit Orders & Municipal Bills ---
+      match /bills/{billId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(billId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(billId)
+          && uidUnchanged()
+          && isValidEncryptedRecord(incoming(), userId, billId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasActiveVaultParent(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(billId)
+          && uidNotModified()
+          && isValidEncryptedRecord(incoming(), userId, billId)
+          && areImmutableFieldsUnchanged(['id', 'ownerId', 'createdAt'])
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'iv',
+            'ciphertext',
+            'keyVersion',
+            'aad',
+            'updatedAt'
+          ])
+          && hasActiveVaultParent(userId);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(billId);
+      }
+
+      // --- Subcollection: Two-Factor Auth State (Singleton docId == 'twoFactor') ---
+      match /security/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && docId == 'twoFactor';
+        allow list: if false;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && docId == 'twoFactor'
+          && uidUnchanged()
+          && isValidTwoFactorState(incoming(), userId)
+          && incoming().updatedAt == request.time;
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && docId == 'twoFactor'
+          && uidNotModified()
+          && isValidTwoFactorState(incoming(), userId)
+          && areImmutableFieldsUnchanged(['ownerId'])
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time;
+
+        allow delete: if isOwner(userId) && isValidId(userId) && docId == 'twoFactor';
+      }
+
+      // --- Subcollection: Immutable Security Audit Log (Append-Only) ---
+      match /auditLog/{entryId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && uidUnchanged()
+          && isValidAuditLogEntry(incoming(), userId, entryId)
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
+      }
+    }
+  }
+}

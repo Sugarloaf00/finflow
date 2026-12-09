@@ -1,0 +1,714 @@
+import { useState } from 'react';
+import {
+  Check,
+  Cloud,
+  Copy,
+  Download,
+  FileJson,
+  FileSpreadsheet,
+  KeyRound,
+  LogOut,
+  RefreshCw,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldOff,
+} from 'lucide-react';
+import type { EncryptedEnvelope, VaultMeta } from '../types/finance';
+import type {
+  JwtSessionState,
+  SecurityAuditResponse,
+  TwoFactorConfirmResponse,
+  TwoFactorSetupResponse,
+  TwoFactorStatusResponse,
+} from '../lib/jwtApi';
+import { NdebeleBeadStrip, ProteaCornerSprig } from './BotanicalIllustrations';
+import { ProfileAvatarPicker, type ProfileAvatarId } from './ProfileAvatarPicker';
+import { OtpCodeInput } from './OtpCodeInput';
+
+interface SecurityVaultPanelProps {
+  meta: VaultMeta;
+  sampleEnvelopes: EncryptedEnvelope[];
+  totalEncryptedRecords: number;
+  isSignedIn: boolean;
+  userEmail: string | null;
+  cloudSyncStatus: string;
+  jwtSession: JwtSessionState | null;
+  auditData: SecurityAuditResponse | null;
+  syncingServer: boolean;
+  avatarId: ProfileAvatarId;
+  twoFactorStatus: TwoFactorStatusResponse;
+  onSelectAvatar: (id: ProfileAvatarId) => void;
+  onBeginTwoFactorSetup: () => Promise<TwoFactorSetupResponse>;
+  onConfirmTwoFactorSetup: (code: string) => Promise<TwoFactorConfirmResponse>;
+  onRegenerateRecoveryCodes: (
+    code: string
+  ) => Promise<{ recoveryCodes: string[]; recoveryCodesRemaining: number }>;
+  onDisableTwoFactor: (code: string) => Promise<TwoFactorStatusResponse>;
+  onRotatePassphrase: (newPassphrase: string) => Promise<void>;
+  onResetAllData: () => Promise<void>;
+  onLockVault: () => void;
+  onExportEncryptedBackup: () => void;
+  onExportCsv: () => void;
+  onExportJson: () => void;
+  onOpenExport: () => void;
+  onCloudAuthAction: () => void;
+  onRegisterJwt: (input: { name: string; email: string; password: string }) => Promise<void>;
+  onLoginJwt: (input: { email: string; password: string }) => Promise<void>;
+  onRefreshJwt: () => Promise<void>;
+  onSyncEncryptedVault: () => Promise<void>;
+  onLogoutJwt: () => Promise<void>;
+}
+
+type TwoFactorPanelMode = 'idle' | 'setup' | 'recovery' | 'regen' | 'disable';
+
+export function SecurityVaultPanel({
+  isSignedIn,
+  userEmail,
+  jwtSession,
+  avatarId,
+  twoFactorStatus,
+  onSelectAvatar,
+  onBeginTwoFactorSetup,
+  onConfirmTwoFactorSetup,
+  onRegenerateRecoveryCodes,
+  onDisableTwoFactor,
+  onResetAllData,
+  onLockVault,
+  onExportCsv,
+  onExportJson,
+  onCloudAuthAction,
+}: SecurityVaultPanelProps) {
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
+
+  // Two-Factor Auth management state
+  const [tfaMode, setTfaMode] = useState<TwoFactorPanelMode>('idle');
+  const [setupData, setSetupData] = useState<TwoFactorSetupResponse | null>(null);
+  const [otpInput, setOtpInput] = useState('');
+  const [disableCodeInput, setDisableCodeInput] = useState('');
+  const [freshRecoveryCodes, setFreshRecoveryCodes] = useState<string[]>([]);
+  const [tfaBusy, setTfaBusy] = useState(false);
+  const [tfaError, setTfaError] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState(false);
+  const [copiedRecovery, setCopiedRecovery] = useState(false);
+
+  const handleConfirmReset = async () => {
+    setResetting(true);
+    try {
+      await onResetAllData();
+      setConfirmingReset(false);
+    } finally {
+      setResetting(false);
+    }
+  };
+
+  const handleStartSetup = async () => {
+    setTfaError(null);
+    setTfaBusy(true);
+    try {
+      const setup = await onBeginTwoFactorSetup();
+      setSetupData(setup);
+      setOtpInput('');
+      setTfaMode('setup');
+    } catch (err) {
+      setTfaError(err instanceof Error ? err.message : 'Unable to start 2FA setup.');
+    } finally {
+      setTfaBusy(false);
+    }
+  };
+
+  const handleConfirmSetup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTfaError(null);
+    if (otpInput.trim().length !== 6) {
+      setTfaError('Enter all 6 digits from your authenticator app.');
+      return;
+    }
+    setTfaBusy(true);
+    try {
+      const res = await onConfirmTwoFactorSetup(otpInput.trim());
+      setFreshRecoveryCodes(res.recoveryCodes);
+      setSetupData(null);
+      setOtpInput('');
+      setTfaMode('recovery');
+    } catch (err) {
+      setTfaError(err instanceof Error ? err.message : 'Could not verify code.');
+    } finally {
+      setTfaBusy(false);
+    }
+  };
+
+  const handleRegenerateCodes = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTfaError(null);
+    if (otpInput.trim().length !== 6) {
+      setTfaError('Enter your current 6-digit authenticator code.');
+      return;
+    }
+    setTfaBusy(true);
+    try {
+      const res = await onRegenerateRecoveryCodes(otpInput.trim());
+      setFreshRecoveryCodes(res.recoveryCodes);
+      setOtpInput('');
+      setTfaMode('recovery');
+    } catch (err) {
+      setTfaError(err instanceof Error ? err.message : 'Unable to regenerate recovery codes.');
+    } finally {
+      setTfaBusy(false);
+    }
+  };
+
+  const handleConfirmDisable = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTfaError(null);
+    const code = disableCodeInput.trim();
+    if (code.replace(/[^a-zA-Z0-9]/g, '').length < 6) {
+      setTfaError('Enter your 6-digit authenticator code or an 8-character recovery code.');
+      return;
+    }
+    setTfaBusy(true);
+    try {
+      await onDisableTwoFactor(code);
+      setDisableCodeInput('');
+      setTfaMode('idle');
+    } catch (err) {
+      setTfaError(err instanceof Error ? err.message : 'Unable to disable 2FA.');
+    } finally {
+      setTfaBusy(false);
+    }
+  };
+
+  const handleCopy = async (text: string, target: 'key' | 'recovery') => {
+    try {
+      await navigator.clipboard.writeText(text);
+      if (target === 'key') {
+        setCopiedKey(true);
+        window.setTimeout(() => setCopiedKey(false), 2000);
+      } else {
+        setCopiedRecovery(true);
+        window.setTimeout(() => setCopiedRecovery(false), 2000);
+      }
+    } catch {
+      // ignore clipboard restriction
+    }
+  };
+
+  const handleDownloadRecoveryTxt = () => {
+    const body = [
+      'FinFlow South Africa — Single-Use 2FA Recovery Codes',
+      `Account: ${jwtSession?.user?.email ?? userEmail ?? 'FinFlow Account'}`,
+      `Generated: ${new Date().toISOString()}`,
+      '',
+      'Each code can be used once to sign in if you lose access to your authenticator app:',
+      '',
+      ...freshRecoveryCodes.map((c, idx) => `${idx + 1}. ${c}`),
+    ].join('\n');
+    const blob = new Blob([body], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'finflow-2fa-recovery-codes.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const formattedEnabledDate = twoFactorStatus.enabledAtIso
+    ? new Date(twoFactorStatus.enabledAtIso).toLocaleDateString('en-ZA', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+    : null;
+
+  return (
+    <section id="security-vault" className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--rv-border)] pb-4">
+        <div>
+          <p className="text-xs font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+            Simple Controls
+          </p>
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5 text-[var(--rv-ink)]">
+            Settings &amp; Backup
+          </h2>
+        </div>
+
+        <button
+          type="button"
+          onClick={onLockVault}
+          className="inline-flex items-center gap-1.5 px-5 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:border-[#C94A4A] hover:text-[#C94A4A] transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span>Sign Out</span>
+        </button>
+      </div>
+
+      {/* Custom Profile Picture Selector Card */}
+      <div className="rv-bezel-shell">
+        <div className="rv-bezel-core p-5 sm:p-6">
+          <ProfileAvatarPicker
+            variant="settings"
+            selectedId={avatarId}
+            onSelect={onSelectAvatar}
+          />
+        </div>
+      </div>
+
+      {/* Two-Factor Authentication (2FA) Security Card */}
+      <div className="rv-bezel-shell" data-testid="settings-2fa-card">
+        <div className="rv-bezel-core p-5 sm:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 font-display font-extrabold text-base text-[var(--rv-ink)]">
+                <ShieldCheck className="w-4.5 h-4.5 text-[#1F513F] dark:text-[#6EE7B7] shrink-0" />
+                <span>Two-Factor Authentication (2FA)</span>
+              </div>
+              <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed max-w-2xl">
+                {twoFactorStatus.enabled
+                  ? `Active${formattedEnabledDate ? ` since ${formattedEnabledDate}` : ''} — your sign-in requires a 6-digit authenticator app code (${twoFactorStatus.recoveryCodesRemaining} of 8 recovery codes left).`
+                  : 'Require a 6-digit code from Google Authenticator, Authy, 1Password, or Apple Passwords whenever you sign in.'}
+              </p>
+            </div>
+
+            {tfaMode === 'idle' && jwtSession && (
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {twoFactorStatus.enabled ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTfaError(null);
+                        setOtpInput('');
+                        setTfaMode('regen');
+                      }}
+                      className="h-9 px-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] inline-flex items-center gap-1.5 hover:border-[#1F513F] transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>New Recovery Codes</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTfaError(null);
+                        setDisableCodeInput('');
+                        setTfaMode('disable');
+                      }}
+                      className="h-9 px-4 rounded-full border-[1.5px] border-[#C94A4A] bg-[var(--rv-surface)] text-xs font-display font-bold text-[#C94A4A] inline-flex items-center gap-1.5 hover:bg-[#C94A4A] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <ShieldOff className="w-3.5 h-3.5" />
+                      <span>Turn Off 2FA</span>
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={tfaBusy}
+                    onClick={() => void handleStartSetup()}
+                    className="h-10 px-5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold inline-flex items-center gap-2 hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                  >
+                    <KeyRound className="w-3.5 h-3.5 text-[#E4A93C]" />
+                    <span>{tfaBusy ? 'Generating QR…' : 'Set Up 2FA'}</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {!jwtSession && (
+            <p className="text-xs text-[var(--rv-ink-muted)] bg-[var(--rv-surface)] border border-[var(--rv-border)] rounded-xl px-3.5 py-2.5">
+              Sign in with your email and password to configure Authenticator App 2FA for your FinFlow account.
+            </p>
+          )}
+
+          {/* Inline 2FA Setup Flow */}
+          {tfaMode === 'setup' && setupData && (
+            <form
+              onSubmit={handleConfirmSetup}
+              className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-5 pt-3 border-t border-[var(--rv-border)] items-start"
+              noValidate
+            >
+              <div className="p-2.5 rounded-2xl bg-[#FFFDF8] border border-[var(--rv-border)] shadow-xs self-center md:self-start mx-auto md:mx-0">
+                <img
+                  src={setupData.qrCodeDataUrl}
+                  alt="Scan this QR code with your authenticator app"
+                  className="w-40 h-40 block"
+                />
+              </div>
+
+              <div className="space-y-3.5 min-w-0">
+                <div className="space-y-1">
+                  <p className="font-display text-sm font-extrabold text-[var(--rv-ink)]">
+                    1. Scan QR code or enter key manually
+                  </p>
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)]">
+                    <code
+                      data-testid="settings-totp-secret"
+                      className="font-mono-num text-xs font-bold text-[var(--rv-ink)] break-words leading-relaxed"
+                    >
+                      {setupData.secretFormatted}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy(setupData.secretRaw, 'key')}
+                      className="shrink-0 h-8 px-3 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-[11px] font-bold inline-flex items-center gap-1 hover:border-[#1F513F] cursor-pointer"
+                    >
+                      {copiedKey ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-[#1F513F]" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Copy Key</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-2 max-w-sm">
+                  <label className="block font-display text-sm font-extrabold text-[var(--rv-ink)]">
+                    2. Enter the 6-digit code to activate
+                  </label>
+                  <OtpCodeInput
+                    value={otpInput}
+                    onChange={setOtpInput}
+                    disabled={tfaBusy}
+                    idPrefix="settings-setup-otp"
+                    autoFocus
+                  />
+                </div>
+
+                {tfaError && (
+                  <p role="alert" className="text-xs font-semibold text-[#C94A4A] flex items-center gap-1.5">
+                    <ShieldAlert className="w-4 h-4 shrink-0" />
+                    <span>{tfaError}</span>
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={tfaBusy}
+                    className="h-10 px-5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] disabled:opacity-50 cursor-pointer"
+                  >
+                    {tfaBusy ? 'Verifying…' : 'Confirm & Enable 2FA'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={tfaBusy}
+                    onClick={() => {
+                      setTfaMode('idle');
+                      setSetupData(null);
+                      setTfaError(null);
+                    }}
+                    className="h-10 px-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-bold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
+
+          {/* Fresh Recovery Codes Display */}
+          {tfaMode === 'recovery' && freshRecoveryCodes.length > 0 && (
+            <div className="pt-3 border-t border-[var(--rv-border)] space-y-3.5">
+              <div className="space-y-0.5">
+                <p className="font-display text-sm font-extrabold text-[#1F513F] dark:text-[#6EE7B7]">
+                  Save Your Single-Use Recovery Codes
+                </p>
+                <p className="text-xs text-[var(--rv-ink-muted)]">
+                  These 8 codes are shown only once. Store them safely in case you lose your authenticator app.
+                </p>
+              </div>
+
+              <div
+                data-testid="settings-recovery-codes"
+                className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 rounded-2xl border border-[var(--rv-border)] bg-[var(--rv-surface)]"
+              >
+                {freshRecoveryCodes.map((code) => (
+                  <div
+                    key={code}
+                    className="font-mono-num text-xs font-bold text-center py-2 px-2.5 rounded-lg bg-[var(--rv-surface-elevated)] border border-[var(--rv-border)] text-[var(--rv-ink)]"
+                  >
+                    {code}
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleCopy(freshRecoveryCodes.join('\n'), 'recovery')}
+                  className="h-9 px-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold inline-flex items-center gap-1.5 hover:border-[#1F513F] cursor-pointer"
+                >
+                  {copiedRecovery ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#1F513F]" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Copy All</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadRecoveryTxt}
+                  className="h-9 px-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold inline-flex items-center gap-1.5 hover:border-[#1F513F] cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download .txt</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFreshRecoveryCodes([]);
+                    setTfaMode('idle');
+                  }}
+                  className="h-9 px-5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Regenerate Recovery Codes Flow */}
+          {tfaMode === 'regen' && (
+            <form
+              onSubmit={handleRegenerateCodes}
+              className="pt-3 border-t border-[var(--rv-border)] space-y-3 max-w-md"
+              noValidate
+            >
+              <p className="text-xs text-[var(--rv-ink-muted)]">
+                Enter your current 6-digit authenticator code to generate 8 fresh recovery codes (previous codes will stop working).
+              </p>
+              <OtpCodeInput
+                value={otpInput}
+                onChange={setOtpInput}
+                disabled={tfaBusy}
+                idPrefix="settings-regen-otp"
+                autoFocus
+              />
+              {tfaError && (
+                <p role="alert" className="text-xs font-semibold text-[#C94A4A] flex items-center gap-1.5">
+                  <ShieldAlert className="w-4 h-4 shrink-0" />
+                  <span>{tfaError}</span>
+                </p>
+              )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  disabled={tfaBusy}
+                  className="h-9 px-4 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold disabled:opacity-50 cursor-pointer"
+                >
+                  {tfaBusy ? 'Generating…' : 'Generate Fresh Codes'}
+                </button>
+                <button
+                  type="button"
+                  disabled={tfaBusy}
+                  onClick={() => {
+                    setTfaMode('idle');
+                    setTfaError(null);
+                  }}
+                  className="h-9 px-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Disable 2FA Verification Flow */}
+          {tfaMode === 'disable' && (
+            <form
+              onSubmit={handleConfirmDisable}
+              className="pt-3 border-t border-[var(--rv-border)] space-y-3 max-w-md"
+              noValidate
+            >
+              <p className="text-xs text-[var(--rv-ink-muted)]">
+                Enter your current 6-digit authenticator code (or a recovery code) to confirm turning off 2FA.
+              </p>
+              <input
+                type="text"
+                aria-label="Authenticator or recovery code to disable 2FA"
+                value={disableCodeInput}
+                onChange={(e) => setDisableCodeInput(e.target.value.toUpperCase())}
+                placeholder="6-digit code or XXXX-XXXX"
+                autoFocus
+                className="w-full h-10 px-3.5 font-mono-num text-sm font-bold tracking-wider rounded-xl border-2 border-[var(--rv-border)] bg-[var(--rv-surface)] focus:outline-none focus:border-[#C94A4A]"
+              />
+              {tfaError && (
+                <p role="alert" className="text-xs font-semibold text-[#C94A4A] flex items-center gap-1.5">
+                  <ShieldAlert className="w-4 h-4 shrink-0" />
+                  <span>{tfaError}</span>
+                </p>
+              )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  disabled={tfaBusy}
+                  className="h-9 px-4 rounded-full bg-[#C94A4A] text-white border border-[#9E3333] text-xs font-display font-bold disabled:opacity-50 cursor-pointer"
+                >
+                  {tfaBusy ? 'Turning Off…' : 'Confirm Turn Off 2FA'}
+                </button>
+                <button
+                  type="button"
+                  disabled={tfaBusy}
+                  onClick={() => {
+                    setTfaMode('idle');
+                    setTfaError(null);
+                  }}
+                  className="h-9 px-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+
+          {tfaMode === 'idle' && tfaError && (
+            <p role="alert" className="text-xs font-semibold text-[#C94A4A] flex items-center gap-1.5">
+              <ShieldAlert className="w-4 h-4 shrink-0" />
+              <span>{tfaError}</span>
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* 3 Calm, Easy-to-Understand Settings Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-3 gap-5">
+        {/* Card 1: Export All My Data */}
+        <div className="rv-bezel-shell">
+          <div className="rv-bezel-core p-5 h-full flex flex-col justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 font-display font-extrabold text-base text-[var(--rv-ink)]">
+                <Download className="w-4 h-4 text-[#1F513F] dark:text-[#6EE7B7] shrink-0" />
+                <span>Export All My Data</span>
+              </div>
+              <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed">
+                Download a complete copy of all your accounts, spending, budgets, and savings goals
+                anytime.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={onExportCsv}
+                className="w-full h-10 px-4 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold inline-flex items-center justify-center gap-2 hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer whitespace-nowrap"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[#E4A93C] shrink-0" />
+                <span>Download Excel / CSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={onExportJson}
+                className="w-full h-10 px-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] inline-flex items-center justify-center gap-2 hover:bg-[var(--rv-surface-elevated)] cursor-pointer whitespace-nowrap"
+              >
+                <FileJson className="w-4 h-4 text-[#2B629E] dark:text-[#7DD3FC] shrink-0" />
+                <span>Download Full JSON</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Card 2: Google Backup */}
+        <div className="rv-bezel-shell">
+          <div className="rv-bezel-core p-5 h-full flex flex-col justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 font-display font-extrabold text-base text-[var(--rv-ink)]">
+                <Cloud className="w-4 h-4 text-[#2B629E] dark:text-[#7DD3FC] shrink-0" />
+                <span>Google Cloud Sync</span>
+              </div>
+              <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed">
+                {isSignedIn
+                  ? `Connected to ${userEmail}. Your accounts and entries stay backed up automatically.`
+                  : 'Right now your data is saved on this device. Connect Google if you want it synced across devices.'}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onCloudAuthAction}
+              className="w-full h-10 px-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] hover:bg-[#2B629E] hover:text-white hover:border-[#2B629E] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {isSignedIn ? 'Disconnect Google' : 'Connect Google Account'}
+            </button>
+          </div>
+        </div>
+
+        {/* Card 3: Start Fresh / Reset to R 0 */}
+        <div className="rv-bezel-shell sm:col-span-2 md:col-span-1">
+          <div className="rv-bezel-core p-5 h-full flex flex-col justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 font-display font-extrabold text-base text-[#C94A4A]">
+                <RotateCcw className="w-4 h-4 shrink-0" />
+                <span>Start Fresh</span>
+              </div>
+              <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed">
+                Clear all bank accounts, spending entries, budgets, and savings goals back to R 0.00.
+              </p>
+            </div>
+
+            {confirmingReset ? (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={resetting}
+                  onClick={() => void handleConfirmReset()}
+                  className="flex-1 h-10 px-3 rounded-full bg-[#C94A4A] text-white border border-[#9E3333] text-xs font-display font-bold hover:opacity-95 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                >
+                  {resetting ? 'Resetting…' : 'Confirm Reset'}
+                </button>
+                <button
+                  type="button"
+                  disabled={resetting}
+                  onClick={() => setConfirmingReset(false)}
+                  className="h-10 px-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-bold cursor-pointer whitespace-nowrap"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingReset(true)}
+                className="w-full h-10 px-4 rounded-full border-[1.5px] border-[#C94A4A] text-[#C94A4A] bg-[var(--rv-surface)] text-xs font-display font-bold hover:bg-[#C94A4A] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Reset Everything to R 0
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Quiet, reassuring privacy note with Ndebele beadwork accent */}
+      <div className="relative">
+        <ProteaCornerSprig
+          variant="bottom-right"
+          className="hidden sm:block absolute -bottom-8 -right-5 w-28 h-[72px] z-20"
+        />
+        <div className="rv-bezel-shell">
+          <div className="rv-bezel-core overflow-hidden">
+            <NdebeleBeadStrip orientation="horizontal" className="!rounded-none !border-x-0 !border-t-0" />
+            <div className="px-5 py-3.5 sm:pr-28 flex items-center gap-3 text-xs text-[var(--rv-ink-muted)]">
+              <ShieldCheck className="w-4 h-4 text-[#1F513F] dark:text-[#6EE7B7] shrink-0" />
+              <span>
+                Your personal numbers are encrypted automatically on this device and protected by
+                Two-Factor Authentication (2FA).
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,153 @@
+{
+  "entities": {
+    "VaultProfile": {
+      "title": "VaultProfile",
+      "description": "Zero-knowledge vault key derivation metadata for a single authenticated user. Stores no plaintext financial data or PII.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the vault owner."
+        },
+        "kdfSalt": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9+/=]+$",
+          "description": "Base64-encoded cryptographic PBKDF2 salt."
+        },
+        "kdfIterations": {
+          "type": "integer",
+          "description": "PBKDF2-HMAC-SHA256 iteration count (minimum 100000, default 310000)."
+        },
+        "keyVerifierIv": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9+/=]+$",
+          "description": "Base64 AES-GCM IV for the vault key verifier sentinel."
+        },
+        "keyVerifierCiphertext": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 512,
+          "pattern": "^[A-Za-z0-9+/=]+$",
+          "description": "Base64 AES-GCM ciphertext proving passphrase validity without exposing key material."
+        },
+        "keyVersion": {
+          "type": "integer",
+          "description": "Monotonically increasing key rotation version."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["ZAR"],
+          "description": "Base currency (South African Rand)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of vault creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last vault metadata update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "kdfSalt",
+        "kdfIterations",
+        "keyVerifierIv",
+        "keyVerifierCiphertext",
+        "keyVersion",
+        "currency",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EncryptedVaultRecord": {
+      "title": "EncryptedVaultRecord",
+      "description": "AES-256-GCM encrypted financial record (bank account, transaction, budget envelope, or savings goal). All amounts, merchants, account numbers, and notes reside strictly inside ciphertext.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Record identifier matching document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the vault owner."
+        },
+        "iv": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9+/=]+$",
+          "description": "Unique 96-bit AES-GCM initialization vector (base64)."
+        },
+        "ciphertext": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 8192,
+          "pattern": "^[A-Za-z0-9+/=]+$",
+          "description": "AES-256-GCM authenticated ciphertext (base64)."
+        },
+        "keyVersion": {
+          "type": "integer",
+          "description": "Vault key rotation version used to encrypt this record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when record was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "iv",
+        "ciphertext",
+        "keyVersion",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/VaultProfile" },
+      "description": "Per-user zero-knowledge vault KDF parameters and key verifier."
+    },
+    "/users/{userId}/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/EncryptedVaultRecord" },
+      "description": "Encrypted South African bank account records."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/EncryptedVaultRecord" },
+      "description": "Encrypted financial ledger transactions."
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/EncryptedVaultRecord" },
+      "description": "Encrypted monthly ZAR budget envelopes."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/EncryptedVaultRecord" },
+      "description": "Encrypted SARS TFSA, Stokvel, and savings goals."
+    }
+  }
+}

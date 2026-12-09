@@ -1,0 +1,786 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light dark;
+  interpolate-size: allow-keywords;
+
+  /* Warm South African Botanical Parchment & Heritage Palette */
+  --rv-canvas: #fbf7ee;
+  --rv-surface: #f5eee0;
+  --rv-surface-elevated: #fffdf8;
+  --rv-ink: #23211d;
+  --rv-ink-muted: #6f675b;
+  --rv-border: #d4bf98;
+  --rv-hairline: rgba(180, 152, 108, 0.34);
+
+  /* South African Fynbos, Protea & Krugerrand Accents */
+  --rv-green: #1f513f;
+  --rv-green-bright: #2e785b;
+  --rv-green-soft: #e2efe7;
+  --rv-gold: #dda234;
+  --rv-gold-soft: #f9efd8;
+  --rv-blue: #2b629e;
+  --rv-blue-deep: #1a4375;
+  --rv-blue-soft: #e2ecf6;
+  --rv-red: #c94a4a;
+  --rv-red-soft: #f8e5e6;
+  --rv-rose: #d65572;
+}
+
+.dark {
+  --rv-canvas: #121714;
+  --rv-surface: #18201b;
+  --rv-surface-elevated: #1e2822;
+  --rv-ink: #f5efe4;
+  --rv-ink-muted: #a69e8e;
+  --rv-border: #5e513a;
+  --rv-hairline: rgba(212, 191, 152, 0.18);
+  --rv-green-soft: rgba(31, 81, 63, 0.34);
+  --rv-gold-soft: rgba(221, 162, 52, 0.2);
+  --rv-blue-soft: rgba(43, 98, 158, 0.25);
+  --rv-red-soft: rgba(201, 74, 74, 0.24);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'DM Sans', system-ui, sans-serif;
+    background-color: var(--rv-canvas);
+    color: var(--rv-ink);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--rv-canvas);
+    color: var(--rv-ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    text-wrap: balance;
+  }
+
+  .font-mono-num {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Warm Champagne-Gold Botanical Double-Bezel Card System */
+.rv-card-outline {
+  border: 1.5px solid var(--rv-border);
+  background-color: var(--rv-surface-elevated);
+  box-shadow: 0 10px 26px -14px rgba(102, 78, 42, 0.16);
+  transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.rv-bezel-shell {
+  padding: 2px;
+  border-radius: 1.25rem;
+  border: 1.5px solid var(--rv-border);
+  background-color: var(--rv-surface-elevated);
+  box-shadow: 0 12px 26px -16px rgba(132, 102, 58, 0.25);
+}
+
+.rv-bezel-core {
+  border-radius: calc(1.25rem - 2px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background-color: var(--rv-surface-elevated);
+}
+
+.dark .rv-bezel-core {
+  border-color: rgba(255, 255, 255, 0.04);
+}
+
+.dark .rv-bezel-shell,
+.dark .rv-card-outline {
+  box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.55);
+}
+
+/* Woven Parchment Inset Frame (clean warm cream interior with delicate woven perimeter border) */
+.rv-woven-inset {
+  position: relative;
+  border-radius: 1rem;
+  border: 7px solid transparent;
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--rv-surface) 52%, var(--rv-surface-elevated)),
+      color-mix(in srgb, var(--rv-surface) 52%, var(--rv-surface-elevated))
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Crect width='14' height='14' fill='%23F4ECDA'/%3E%3Cpath d='M0 7L7 0L14 7L7 14Z' fill='none' stroke='%23D2BC96' stroke-width='1.05'/%3E%3Ccircle cx='7' cy='7' r='1.2' fill='%23DFC9A2'/%3E%3C/svg%3E");
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--rv-border) 75%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--rv-border) 65%, transparent);
+}
+
+.dark .rv-woven-inset {
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--rv-surface) 75%, var(--rv-surface-elevated)),
+      color-mix(in srgb, var(--rv-surface) 75%, var(--rv-surface-elevated))
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Crect width='14' height='14' fill='%23233128'/%3E%3Cpath d='M0 7L7 0L14 7L7 14Z' fill='none' stroke='%236B5E44' stroke-width='1.1'/%3E%3Ccircle cx='7' cy='7' r='1.4' fill='%238A7652'/%3E%3C/svg%3E");
+}
+
+/* Soft Dashed Parchment Inset Box (matches My Banks empty state in reference) */
+.rv-dashed-parchment {
+  border-radius: 1rem;
+  border: 1.5px dashed var(--rv-border);
+  background-color: color-mix(in srgb, var(--rv-surface) 60%, var(--rv-surface-elevated));
+}
+
+/* Ornate Geometric Ndebele Beadwork Border Frame around Total Spend Donut Card */
+.rv-ndebele-frame {
+  padding: 5.5px;
+  border-radius: 1.25rem;
+  border: 1px solid var(--rv-border);
+  background-color: #fbf7ee;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%2323211D'/%3E%3Crect x='1' y='1' width='22' height='22' fill='%23FBF7EE'/%3E%3Cpolygon points='12,2 22,12 12,22 2,12' fill='%231F513F' stroke='%2323211D' stroke-width='0.9'/%3E%3Cpolygon points='12,6 18,12 12,18 6,12' fill='%23E5A93C'/%3E%3Cpolygon points='12,9 15,12 12,15 9,12' fill='%23C94A4A'/%3E%3Cpolygon points='0,0 5,0 0,5' fill='%232B629E'/%3E%3Cpolygon points='24,0 19,0 24,5' fill='%232B629E'/%3E%3Cpolygon points='0,24 5,24 0,19' fill='%232B629E'/%3E%3Cpolygon points='24,24 19,24 24,19' fill='%232B629E'/%3E%3Ccircle cx='12' cy='12' r='1.3' fill='%23FFFDF8'/%3E%3C/svg%3E");
+  background-size: 13px 13px;
+  box-shadow: 0 12px 26px -16px rgba(132, 102, 58, 0.25);
+}
+
+/* FinFlow Sculpted Emblem Hover Physics */
+.ff-logo-mark {
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.ff-logo-sheen {
+  transform: translateX(-28px) rotate(24deg);
+  opacity: 0;
+  transition:
+    transform 620ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.group:hover .ff-logo-mark,
+.ff-logo-mark:hover {
+  transform: translateY(-1px) scale(1.045);
+}
+
+.group:active .ff-logo-mark {
+  transform: scale(0.97);
+}
+
+.group:hover .ff-logo-sheen,
+.ff-logo-mark:hover .ff-logo-sheen {
+  transform: translateX(74px) rotate(24deg);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-logo-mark,
+  .ff-logo-sheen {
+    transition: none;
+  }
+  .group:hover .ff-logo-mark,
+  .ff-logo-mark:hover,
+  .group:active .ff-logo-mark {
+    transform: none;
+  }
+  .group:hover .ff-logo-sheen,
+  .ff-logo-mark:hover .ff-logo-sheen {
+    opacity: 0;
+  }
+}
+
+/* Halftone dot backdrop pattern echoing CSS Wrapped 2026 illustrations */
+.rv-halftone-green {
+  background-color: #2ea859;
+  background-image: radial-gradient(rgba(0, 72, 38, 0.26) 1.5px, transparent 1.5px);
+  background-size: 9px 9px;
+}
+
+.rv-halftone-gold {
+  background-color: #ffb81c;
+  background-image: radial-gradient(rgba(120, 74, 0, 0.22) 1.5px, transparent 1.5px);
+  background-size: 9px 9px;
+}
+
+.rv-halftone-blue {
+  background-color: #1a73e8;
+  background-image: radial-gradient(rgba(0, 35, 149, 0.3) 1.5px, transparent 1.5px);
+  background-size: 9px 9px;
+}
+
+.rv-halftone-red {
+  background-color: #de3831;
+  background-image: radial-gradient(rgba(105, 12, 12, 0.26) 1.5px, transparent 1.5px);
+  background-size: 9px 9px;
+}
+
+/* Stepped geometric pixel border inspired by CSS Wrapped 2026 border-shape badge */
+.rv-stepped-badge {
+  clip-path: polygon(
+    8px 0%, calc(100% - 8px) 0%,
+    calc(100% - 8px) 6px, 100% 6px,
+    100% calc(100% - 6px), calc(100% - 8px) calc(100% - 6px),
+    calc(100% - 8px) 100%, 8px 100%,
+    8px calc(100% - 6px), 0% calc(100% - 6px),
+    0% 6px, 8px 6px
+  );
+}
+
+/* CSS Wrapped 2026 Marquee Ribbon */
+@keyframes rv-marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.rv-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: rv-marquee-scroll 34s linear infinite;
+}
+
+.rv-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* CSS Wrapped 2026: Customizable Select Listbox (appearance: base-select) */
+.rv-custom-listbox {
+  appearance: base-select;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.5rem;
+  border-radius: 1rem;
+  border: 2px solid var(--rv-border);
+  background-color: var(--rv-surface-elevated);
+  color: var(--rv-ink);
+  font-size: 0.875rem;
+  outline: none;
+  max-height: 290px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.rv-custom-listbox:focus-visible {
+  outline: 3px solid var(--rv-blue);
+  outline-offset: 2px;
+}
+
+.rv-custom-listbox optgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.35rem;
+}
+
+.rv-custom-listbox optgroup legend {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rv-ink-muted);
+  padding: 0.35rem 0.5rem 0.2rem;
+}
+
+.rv-custom-listbox option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.65rem;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--rv-ink);
+  transition: background-color 160ms cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 160ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.rv-custom-listbox option:hover {
+  background-color: var(--rv-surface);
+  border-color: var(--rv-hairline);
+}
+
+.rv-custom-listbox option:checked {
+  background-color: var(--rv-green-soft);
+  border-color: var(--rv-green);
+  color: var(--rv-ink);
+  font-weight: 700;
+}
+
+.rv-custom-listbox option::checkmark {
+  order: 1;
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.375rem;
+  border: 1.5px solid var(--rv-border);
+  font-size: 0.75rem;
+  font-weight: 800;
+  visibility: visible;
+  content: "";
+}
+
+.rv-custom-listbox option:checked::checkmark {
+  background-color: var(--rv-green);
+  border-color: var(--rv-green);
+  color: #ffffff;
+  content: "✓";
+}
+
+/* CSS Wrapped 2026: Exclusive Accordion (<details name="...">) smooth reveal */
+details.rv-accordion {
+  border: 2px solid var(--rv-border);
+  border-radius: 1rem;
+  background-color: var(--rv-surface-elevated);
+  overflow: hidden;
+  transition: background-color 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+details.rv-accordion summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+details.rv-accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+details.rv-accordion::details-content {
+  transition: block-size 280ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 240ms cubic-bezier(0.32, 0.72, 0, 1),
+    content-visibility 280ms allow-discrete;
+  block-size: 0;
+  opacity: 0;
+  overflow: clip;
+}
+
+details.rv-accordion[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+
+/* CSS Wrapped 2026: Single-axis scroll-snap account deck */
+.rv-accounts-carousel {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 0.25rem;
+  scrollbar-width: none;
+}
+
+.rv-accounts-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.rv-account-slide {
+  scroll-snap-align: start;
+  flex: 0 0 min(285px, 82vw);
+}
+
+/* CSS Wrapped 2026: Gap Decorations (column-rule) & flex-wrap balance */
+.rv-kpi-grid {
+  column-rule: 1.5px solid var(--rv-hairline);
+  row-rule: 1.5px solid var(--rv-hairline);
+}
+
+.rv-flex-balance {
+  display: flex;
+  flex-wrap: wrap;
+  flex-wrap: balance;
+}
+
+/* CSS Wrapped 2026: Element-Scoped View Transitions */
+.rv-view-panel {
+  view-transition-name: rv-panel;
+}
+
+::view-transition-old(rv-panel) {
+  animation: 180ms cubic-bezier(0.32, 0.72, 0, 1) both rv-vt-out;
+}
+
+::view-transition-new(rv-panel) {
+  animation: 260ms cubic-bezier(0.32, 0.72, 0, 1) both rv-vt-in;
+}
+
+@keyframes rv-vt-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-6px); }
+}
+
+@keyframes rv-vt-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* CSS Wrapped 2026: Anchor Positioning Popover progressive styling */
+@supports (anchor-name: --test) {
+  .rv-anchored-popover {
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+}
+
+/* Biometric scanner GPU-safe concentric pulse */
+@keyframes ff-bio-pulse {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.24);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.24);
+    opacity: 0;
+  }
+}
+
+.ff-bio-ring {
+  animation: ff-bio-pulse 1.8s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+}
+
+/* Hadeda Ibis soaring flight, smooth broad-wing beat & body bob (GPU transform-only) */
+@keyframes ff-hadeda-soar {
+  0% {
+    transform: translate3d(-18vw, 12px, 0) scale(0.96);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  35% {
+    transform: translate3d(28vw, -10px, 0) scale(1);
+  }
+  68% {
+    transform: translate3d(70vw, 10px, 0) scale(0.98);
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(114vw, -8px, 0) scale(0.92);
+    opacity: 0;
+  }
+}
+
+@keyframes ff-hadeda-wing-front {
+  0%, 100% {
+    transform: rotate(-20deg) scaleY(1);
+  }
+  50% {
+    transform: rotate(26deg) scaleY(0.74);
+  }
+}
+
+@keyframes ff-hadeda-wing-back {
+  0%, 100% {
+    transform: rotate(-16deg) scaleY(1);
+  }
+  50% {
+    transform: rotate(20deg) scaleY(0.78);
+  }
+}
+
+@keyframes ff-hadeda-bob {
+  0%, 100% {
+    transform: translate3d(0, 2px, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+.ff-hadeda-flight {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  animation: ff-hadeda-soar 18s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.ff-hadeda-bob {
+  backface-visibility: hidden;
+  animation: ff-hadeda-bob 0.88s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.ff-hadeda-wing-front {
+  transform-origin: 96px 68px;
+  animation: ff-hadeda-wing-front 0.88s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.ff-hadeda-wing-back {
+  transform-origin: 88px 62px;
+  animation: ff-hadeda-wing-back 0.88s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.07s infinite;
+}
+
+/* Smooth tab swap inside minimal login card */
+@keyframes ff-tab-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.ff-tab-fade {
+  animation: ff-tab-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* FinFlow Snappy & Silky 3D Parallax Sign-In Transition (GPU transform & opacity only, ~340ms smooth glide) */
+.ff-stage-3d {
+  perspective: 1250px;
+  perspective-origin: 50% 60%;
+}
+
+.ff-horizon-layer {
+  transform: translate3d(0, 0, 0) scale(1);
+  transform-origin: 50% 84%;
+  backface-visibility: hidden;
+  transition:
+    transform 360ms cubic-bezier(0.25, 0.85, 0.32, 1),
+    opacity 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform, opacity;
+}
+
+.ff-stage-3d.ff-entering .ff-horizon-layer {
+  transform: translate3d(0, -44px, 120px) scale(1.12);
+  opacity: 0.96;
+}
+
+.ff-card-3d {
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+  backface-visibility: hidden;
+  transition:
+    transform 280ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 240ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform, opacity;
+}
+
+.ff-stage-3d.ff-entering .ff-card-3d {
+  transform: translate3d(0, -22px, 64px) scale(1.03);
+  opacity: 0;
+}
+
+.ff-birds-3d {
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+  backface-visibility: hidden;
+  transition:
+    transform 320ms cubic-bezier(0.25, 0.85, 0.32, 1),
+    opacity 260ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform, opacity;
+}
+
+.ff-stage-3d.ff-entering .ff-birds-3d {
+  transform: translate3d(0, -28px, 0) scale(1.04);
+  opacity: 0;
+}
+
+/* Soft atmospheric veil for seamless cross-dissolve into dashboard (zero hard cut) */
+.ff-exit-veil {
+  opacity: 0;
+  pointer-events: none;
+  backface-visibility: hidden;
+  transition: opacity 210ms cubic-bezier(0.32, 0.72, 0, 1) 120ms;
+  will-change: opacity;
+}
+
+.ff-stage-3d.ff-entering .ff-exit-veil {
+  opacity: 1;
+}
+
+@keyframes ff-dash-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.ff-dash-enter {
+  animation: ff-dash-reveal 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Living Cape Town Sunrise & Table Bay Ocean Waves (Silky sinusoidal GPU transform & opacity) */
+@keyframes ff-sun-breathe {
+  0%, 100% {
+    transform: translate3d(-50%, -50%, 0) scale(0.96);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translate3d(-50%, -50%, 0) scale(1.08);
+    opacity: 0.9;
+  }
+}
+
+@keyframes ff-sun-rays-sway {
+  0%, 100% {
+    transform: rotate(-3.5deg) scale(1);
+    opacity: 0.36;
+  }
+  50% {
+    transform: rotate(4.2deg) scale(1.03);
+    opacity: 0.54;
+  }
+}
+
+@keyframes ff-wave-glide-a {
+  0%, 100% {
+    transform: translate3d(-10px, 0px, 0) scaleX(0.97);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translate3d(12px, -1.5px, 0) scaleX(1.03);
+    opacity: 0.9;
+  }
+}
+
+@keyframes ff-wave-glide-b {
+  0%, 100% {
+    transform: translate3d(12px, 1px, 0) scaleX(1.02);
+    opacity: 0.84;
+  }
+  50% {
+    transform: translate3d(-12px, -1.5px, 0) scaleX(0.96);
+    opacity: 0.34;
+  }
+}
+
+@keyframes ff-shimmer-pulse {
+  0%, 100% {
+    transform: translate3d(-4px, 0, 0) scaleX(0.92);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(5px, 0, 0) scaleX(1.06);
+    opacity: 0.94;
+  }
+}
+
+.ff-sun-halo {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  animation: ff-sun-breathe 8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.ff-sun-rays {
+  transform-origin: 900px 418px;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  animation: ff-sun-rays-sway 12s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.ff-wave-a {
+  will-change: transform, opacity;
+  animation: ff-wave-glide-a 6.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.ff-wave-b {
+  will-change: transform, opacity;
+  animation: ff-wave-glide-b 8.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.ff-shimmer-bar {
+  transform-origin: center;
+  will-change: transform, opacity;
+  animation: ff-shimmer-pulse 4.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+/* Silky Cape Town Coastal Breeze Sway for Foreground King Proteas */
+@keyframes ff-protea-breeze-left {
+  0%, 100% {
+    transform: rotate(-2.4deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(1.8deg) translate3d(2px, 0, 0);
+  }
+}
+
+@keyframes ff-protea-breeze-companion {
+  0%, 100% {
+    transform: rotate(10.2deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(14deg) translate3d(1.5px, 0, 0);
+  }
+}
+
+@keyframes ff-protea-breeze-right {
+  0%, 100% {
+    transform: rotate(2.4deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(-1.9deg) translate3d(-2px, 0, 0);
+  }
+}
+
+.ff-protea-sway-left {
+  transform-origin: 48% 100%;
+  will-change: transform;
+  backface-visibility: hidden;
+  animation: ff-protea-breeze-left 6.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.ff-protea-sway-companion {
+  transform-origin: 48% 100%;
+  will-change: transform;
+  backface-visibility: hidden;
+  animation: ff-protea-breeze-companion 7.1s cubic-bezier(0.45, 0.05, 0.55, 0.95) -1.6s infinite;
+}
+
+.ff-protea-sway-right {
+  transform-origin: 52% 100%;
+  will-change: transform;
+  backface-visibility: hidden;
+  animation: ff-protea-breeze-right 6.7s cubic-bezier(0.45, 0.05, 0.55, 0.95) -1.1s infinite;
+}
+
+/* Respect reduced motion globally */
+@media (prefers-reduced-motion: reduce) {
+  .rv-marquee-track,
+  .rv-account-slide,
+  .rv-deck-progress-bar,
+  .rv-scroll-goal-card,
+  .rv-scroll-reveal-card,
+  .rv-scroll-progress-fill,
+  .ff-bio-ring,
+  .ff-hadeda-flight,
+  .ff-hadeda-bob,
+  .ff-hadeda-wing-front,
+  .ff-hadeda-wing-back,
+  .ff-tab-fade,
+  .ff-dash-enter,
+  .ff-sun-halo,
+  .ff-sun-rays,
+  .ff-wave-a,
+  .ff-wave-b,
+  .ff-shimmer-bar,
+  .ff-protea-sway-left,
+  .ff-protea-sway-companion,
+  .ff-protea-sway-right {
+    animation: none !important;
+    animation-timeline: auto !important;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

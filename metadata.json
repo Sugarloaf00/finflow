@@ -1,0 +1,6 @@
+{
+  "name": "RandVault",
+  "description": "Zero-knowledge AES-256-GCM encrypted South African money manager featuring CSS Wrapped 2026 interactive components, ZAR cashflow tracking, and SARS TFSA planning.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

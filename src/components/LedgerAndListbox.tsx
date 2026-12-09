@@ -1,0 +1,490 @@
+import { ChevronDown, Plus, Search, Trash2, CheckCircle2, RotateCcw } from 'lucide-react';
+import type {
+  BankAccount,
+  EncryptedEnvelope,
+  ExpenseCategory,
+  LedgerFilterState,
+  RecurringBill,
+  TransactionRecord,
+} from '../types/finance';
+import { ALL_EXPENSE_CATEGORIES, BANK_LABELS, formatZAR } from '../utils/finance';
+import {
+  AfricanPenguinProteaScene,
+  NdebeleCornerBracket,
+  ProteaCornerSprig,
+} from './BotanicalIllustrations';
+
+interface LedgerAndListboxProps {
+  accounts: BankAccount[];
+  transactions: TransactionRecord[];
+  envelopes: EncryptedEnvelope[];
+  recurringBills: RecurringBill[];
+  filters: LedgerFilterState;
+  onUpdateFilters: (patch: Partial<LedgerFilterState>) => void;
+  onResetFilters: () => void;
+  onDeleteTransaction: (tx: TransactionRecord) => void;
+  onOpenAddTx: () => void;
+  onMarkBillPaid: (bill: RecurringBill) => void;
+}
+
+export function LedgerAndListbox({
+  accounts,
+  transactions,
+  recurringBills,
+  filters,
+  onUpdateFilters,
+  onResetFilters,
+  onDeleteTransaction,
+  onOpenAddTx,
+  onMarkBillPaid,
+}: LedgerAndListboxProps) {
+  const accountMap = new Map(accounts.map((a) => [a.id, a]));
+
+  const hasActiveFilters =
+    filters.type !== 'all' ||
+    filters.accountIds.length > 0 ||
+    filters.categories.length > 0 ||
+    filters.search.trim().length > 0 ||
+    filters.period !== 'all';
+
+  const handleSingleBankListbox = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const val = e.target.value;
+    if (val === '__all__') {
+      onUpdateFilters({ accountIds: [] });
+    } else {
+      onUpdateFilters({ accountIds: [val] });
+    }
+  };
+
+  const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const val = e.target.value;
+    if (val === '__all__') {
+      onUpdateFilters({ categories: [] });
+    } else {
+      onUpdateFilters({ categories: [val as ExpenseCategory] });
+    }
+  };
+
+  return (
+    <section id="encrypted-ledger" className="space-y-6">
+      {/* Section Header with Deep Botanical Green Title & Flanking King Proteas */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--rv-border)] pb-4">
+        <div className="flex items-end gap-2">
+          <div>
+            <p className="text-xs font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+              Simple Money Tracker
+            </p>
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5 text-[#1F513F] dark:text-[var(--rv-ink)]">
+              Money In &amp; Out
+            </h2>
+          </div>
+          <ProteaCornerSprig
+            variant="top-left"
+            className="hidden sm:block w-14 h-11 -mb-1.5 -rotate-12"
+          />
+        </div>
+        <div className="flex items-center gap-2.5">
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:bg-[var(--rv-surface)] cursor-pointer whitespace-nowrap"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Clear Filters</span>
+            </button>
+          )}
+          <ProteaCornerSprig
+            variant="top-right"
+            className="hidden sm:block w-14 h-11 -mb-1.5 -mr-1.5 rotate-12"
+          />
+          <button
+            type="button"
+            onClick={onOpenAddTx}
+            className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-3.5 h-3.5 text-[#E4A93C]" strokeWidth={2.5} />
+            <span>Add Entry</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Simple 2-Dropdown Filter Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-1.5">
+          <label
+            htmlFor="rv-bank-listbox"
+            className="block font-display text-xs font-bold text-[var(--rv-ink)]"
+          >
+            Filter by Bank Account
+          </label>
+          <select
+            id="rv-bank-listbox"
+            value={filters.accountIds[0] ?? '__all__'}
+            onChange={handleSingleBankListbox}
+            className="w-full h-11 px-3.5 rounded-2xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-sm font-medium text-[var(--rv-ink)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1F513F]/30"
+          >
+            <option value="__all__">All Accounts ({accounts.length})</option>
+            {accounts.map((acc) => (
+              <option key={acc.id} value={acc.id}>
+                {acc.name} — {formatZAR(acc.balance, { compact: true })}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="rv-category-listbox"
+            className="block font-display text-xs font-bold text-[var(--rv-ink)]"
+          >
+            Filter by Category
+          </label>
+          <select
+            id="rv-category-listbox"
+            value={filters.categories[0] ?? '__all__'}
+            onChange={handleCategoryChange}
+            className="w-full h-11 px-3.5 rounded-2xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-sm font-medium text-[var(--rv-ink)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1F513F]/30"
+          >
+            <option value="__all__">All Categories</option>
+            {ALL_EXPENSE_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Ledger Toolbar (Search + Sort) & High-Density Table */}
+      <div className="rv-bezel-shell">
+        <div className="rv-bezel-core overflow-hidden">
+          <div className="p-4 sm:p-5 border-b border-[var(--rv-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search
+                className="w-4 h-4 text-[var(--rv-ink-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                strokeWidth={2}
+              />
+              <label htmlFor="rv-ledger-search" className="sr-only">
+                Search encrypted transactions
+              </label>
+              <input
+                id="rv-ledger-search"
+                type="search"
+                value={filters.search}
+                onChange={(e) => onUpdateFilters({ search: e.target.value })}
+                placeholder="Search Woolworths, Eskom, Checkers, reference..."
+                className="w-full h-10 pl-10 pr-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm text-[var(--rv-ink)] placeholder:text-[var(--rv-ink-muted)] focus:outline-none focus:ring-2 focus:ring-[#1F513F]/30"
+              />
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span
+                data-testid="ledger-count"
+                className="text-xs font-mono-num text-[var(--rv-ink-muted)] whitespace-nowrap"
+              >
+                {transactions.length} {transactions.length === 1 ? 'entry' : 'entries'}
+              </span>
+              <label htmlFor="rv-ledger-sort" className="sr-only">
+                Sort transactions
+              </label>
+              <select
+                id="rv-ledger-sort"
+                value={filters.sortBy}
+                onChange={(e) =>
+                  onUpdateFilters({ sortBy: e.target.value as LedgerFilterState['sortBy'] })
+                }
+                className="h-10 px-3.5 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] cursor-pointer"
+              >
+                <option value="date-desc">Newest First</option>
+                <option value="date-asc">Oldest First</option>
+                <option value="amount-desc">Highest ZAR</option>
+                <option value="amount-asc">Lowest ZAR</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Empty State vs Populated Ledger */}
+          {transactions.length === 0 ? (
+            <div className="relative overflow-hidden px-6 py-10 sm:px-10 sm:py-12 flex flex-col items-center justify-center text-center">
+              {/* Top Ndebele Geometric L-Corner Brackets */}
+              <NdebeleCornerBracket
+                corner="top-left"
+                className="hidden sm:block absolute top-3.5 left-3.5"
+              />
+              <NdebeleCornerBracket
+                corner="top-right"
+                className="hidden sm:block absolute top-3.5 right-3.5"
+              />
+              {/* Bottom Lush Watercolor King Protea Corner Bouquets */}
+              <ProteaCornerSprig
+                variant="bottom-left"
+                className="hidden sm:block absolute -bottom-4 -left-4 w-36 h-28 z-0"
+              />
+              <ProteaCornerSprig
+                variant="bottom-right"
+                className="hidden sm:block absolute -bottom-4 -right-4 w-36 h-28 z-0"
+              />
+
+              {/* Centered African Penguin + King Protea Illustration */}
+              <div className="relative z-10 flex items-center justify-center mb-3">
+                <AfricanPenguinProteaScene className="w-44 h-36 sm:w-52 sm:h-40" />
+              </div>
+
+              <div className="relative z-10 space-y-2.5 max-w-md">
+                <p className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
+                  {hasActiveFilters
+                    ? 'No entries match your filter'
+                    : 'No spending or income recorded yet'}
+                </p>
+                <p className="text-sm text-[var(--rv-ink-muted)] leading-relaxed">
+                  {hasActiveFilters
+                    ? 'Clear your filters to see everything, or add a new entry.'
+                    : 'Start by recording a salary, grocery shop, or bill to see where your Rands go.'}
+                </p>
+                <div className="flex items-center justify-center gap-3 pt-2">
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={onResetFilters}
+                      className="px-5 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold hover:bg-[var(--rv-surface)] cursor-pointer"
+                    >
+                      Clear Filters
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onOpenAddTx}
+                    className="inline-flex items-center gap-1.5 px-6 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-[#E4A93C]" strokeWidth={2.5} />
+                    <span>Add First Entry</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Phone Card List (< md) — zero horizontal table scrolling */}
+              <div className="md:hidden divide-y divide-[var(--rv-hairline)]">
+                {transactions.map((tx) => {
+                  const acc = accountMap.get(tx.accountId);
+                  const amountDisplay =
+                    tx.type === 'income'
+                      ? formatZAR(tx.amount, { signed: true })
+                      : tx.type === 'transfer'
+                        ? formatZAR(tx.amount)
+                        : formatZAR(-tx.amount);
+
+                  return (
+                    <div
+                      key={tx.id}
+                      className="p-4 flex items-start justify-between gap-3 hover:bg-[var(--rv-surface)]/75 transition-colors"
+                    >
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="font-display font-bold text-sm text-[var(--rv-ink)] truncate">
+                          {tx.merchant}
+                        </div>
+                        <div className="text-xs font-semibold text-[var(--rv-ink-muted)] truncate">
+                          {tx.category} · {acc ? BANK_LABELS[acc.bank] : 'Cash / General'}
+                        </div>
+                        {tx.note && (
+                          <div className="text-xs text-[var(--rv-ink-muted)] line-clamp-1">
+                            {tx.note}
+                          </div>
+                        )}
+                        <div className="font-mono-num text-[11px] text-[var(--rv-ink-muted)] pt-0.5">
+                          {tx.date}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <div
+                          className={`font-mono-num text-sm font-bold whitespace-nowrap ${
+                            tx.type === 'income'
+                              ? 'text-[#1F513F] dark:text-[#6EE7B7]'
+                              : tx.type === 'transfer'
+                                ? 'text-[#2B629E] dark:text-[#7DD3FC]'
+                                : 'text-[var(--rv-ink)]'
+                          }`}
+                        >
+                          {amountDisplay}
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`Delete '${tx.merchant}'`}
+                          onClick={() => onDeleteTransaction(tx)}
+                          className="w-8 h-8 rounded-lg border border-[var(--rv-hairline)] text-[var(--rv-ink-muted)] hover:border-[#C94A4A] hover:text-[#C94A4A] inline-flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Tablet & Desktop Table (md+) */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[var(--rv-hairline)] bg-[var(--rv-surface)] text-[11px] font-display font-bold uppercase tracking-wider text-[var(--rv-ink-muted)]">
+                      <th className="py-3 px-4">Date</th>
+                      <th className="py-3 px-4">Where / Note</th>
+                      <th className="py-3 px-4">Category / Account</th>
+                      <th className="py-3 px-4 text-right">Amount</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--rv-hairline)] text-sm">
+                    {transactions.map((tx) => {
+                      const acc = accountMap.get(tx.accountId);
+                      const amountDisplay =
+                        tx.type === 'income'
+                          ? formatZAR(tx.amount, { signed: true })
+                          : tx.type === 'transfer'
+                            ? formatZAR(tx.amount)
+                            : formatZAR(-tx.amount);
+
+                      return (
+                        <tr
+                          key={tx.id}
+                          className="hover:bg-[var(--rv-surface)]/75 transition-colors align-top"
+                        >
+                          <td className="py-3.5 px-4 font-mono-num text-xs text-[var(--rv-ink-muted)] whitespace-nowrap">
+                            {tx.date}
+                          </td>
+                          <td className="py-3.5 px-4 min-w-[180px]">
+                            <div className="font-display font-bold text-[var(--rv-ink)]">
+                              {tx.merchant}
+                            </div>
+                            {tx.note && (
+                              <div className="text-xs text-[var(--rv-ink-muted)] mt-0.5 line-clamp-1">
+                                {tx.note}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <div className="text-xs font-semibold text-[var(--rv-ink)]">
+                              {tx.category}
+                            </div>
+                            <div className="text-xs text-[var(--rv-ink-muted)]">
+                              {acc ? `${BANK_LABELS[acc.bank]} · ${acc.name}` : 'Cash / General'}
+                            </div>
+                          </td>
+                          <td
+                            className={`py-3.5 px-4 text-right font-mono-num font-bold whitespace-nowrap ${
+                              tx.type === 'income'
+                                ? 'text-[#1F513F] dark:text-[#6EE7B7]'
+                                : tx.type === 'transfer'
+                                  ? 'text-[#2B629E] dark:text-[#7DD3FC]'
+                                  : 'text-[var(--rv-ink)]'
+                            }`}
+                          >
+                            {amountDisplay}
+                          </td>
+                          <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              aria-label={`Delete '${tx.merchant}'`}
+                              onClick={() => onDeleteTransaction(tx)}
+                              className="w-8 h-8 rounded-lg border border-[var(--rv-hairline)] text-[var(--rv-ink-muted)] hover:border-[#C94A4A] hover:text-[#C94A4A] inline-flex items-center justify-center transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Upcoming Bills (Only shown when recurring bills exist) */}
+      {recurringBills.length > 0 && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h3 className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
+                Upcoming Monthly Bills
+              </h3>
+              <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
+                Tap any bill to see details or mark it as paid.
+              </p>
+            </div>
+            <span className="font-mono-num text-xs font-bold text-[var(--rv-ink-muted)]">
+              {recurringBills.filter((b) => !b.paidForCurrentMonth).length} left this month
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
+            {recurringBills.map((bill, idx) => (
+              <details
+                key={bill.id}
+                name="sa-bills"
+                open={idx === 0}
+                className="rv-accordion group"
+              >
+                <summary className="p-4 flex items-center justify-between gap-3 select-none">
+                  <div className="min-w-0">
+                    <div className="font-display font-bold text-sm text-[var(--rv-ink)] truncate">
+                      {bill.title}
+                    </div>
+                    <div className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
+                      {bill.provider} · Due {bill.dueDay} Dec ·{' '}
+                      <span
+                        className={
+                          bill.paidForCurrentMonth
+                            ? 'text-[#1F513F] dark:text-[#6EE7B7] font-semibold'
+                            : 'font-semibold'
+                        }
+                      >
+                        {bill.paidForCurrentMonth ? 'Paid' : bill.frequency}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="font-mono-num text-sm font-bold text-[var(--rv-ink)]">
+                      {formatZAR(bill.amount)}
+                    </span>
+                    <ChevronDown
+                      className="w-4 h-4 text-[var(--rv-ink-muted)] transition-transform duration-300 group-open:rotate-180"
+                      strokeWidth={2.25}
+                    />
+                  </div>
+                </summary>
+
+                <div className="px-4 pb-4 pt-2 border-t border-[var(--rv-hairline)] space-y-3 bg-[var(--rv-surface)]/60">
+                  <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed">
+                    {bill.description}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-num">
+                    <span className="text-[var(--rv-ink-muted)]">Ref: {bill.reference}</span>
+                    {bill.paidForCurrentMonth ? (
+                      <span className="inline-flex items-center gap-1.5 text-[#1F513F] dark:text-[#6EE7B7] font-bold">
+                        <CheckCircle2 className="w-4 h-4" />
+                        Recorded
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onMarkBillPaid(bill)}
+                        className="px-4 py-1.5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] font-display font-bold text-xs hover:bg-[#184132] cursor-pointer"
+                      >
+                        Mark as Paid
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </details>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

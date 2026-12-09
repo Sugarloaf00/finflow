@@ -1,0 +1,17 @@
+node_modules/
+build/
+dist/
+coverage/
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+_design_archive/
+.aistudio/
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+.DS_Store
+*.log
+.env*
+!.env.example

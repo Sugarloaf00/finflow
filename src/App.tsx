@@ -1,0 +1,1511 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { auth, googleProvider } from './lib/firebase';
+import {
+  firebaseClearAllUserSubcollections,
+  firebaseReadUserPreferences,
+} from './lib/firebaseBackend';
+import {
+  buildEncryptedLocalStore,
+  buildVaultExportJson,
+  clearLocalStore,
+  decryptLocalStore,
+  deleteCloudEncryptedRecord,
+  fetchCloudVaultProfile,
+  initializeCloudVault,
+  loadCloudVaultData,
+  loadLocalStore,
+  LOCAL_OWNER_ID,
+  removeLocalEncryptedRecord,
+  rotateCloudVaultKey,
+  saveCloudEncryptedRecord,
+  upsertLocalEncryptedRecords,
+  type DecryptedVaultData,
+} from './lib/vaultStorage';
+import {
+  createKeyVerifier,
+  DEMO_VAULT_PASSPHRASE,
+  deriveVaultKey,
+  generateSaltBase64,
+  PBKDF2_DEFAULT_ITERATIONS,
+} from './utils/crypto';
+import {
+  applyTransactionToBalance,
+  calculateTfsaProgress,
+  computePortfolioSummary,
+  filterTransactions,
+} from './utils/finance';
+import {
+  buildPortfolioCsv,
+  buildReadableExportJson,
+} from './utils/exportData';
+import { getCurrentMonthKey } from './utils/charts';
+import type {
+  BankAccount,
+  BudgetEnvelope,
+  ExpenseCategory,
+  LedgerFilterState,
+  RecurringBill,
+  SavingsGoal,
+  TransactionRecord,
+  VaultMeta,
+} from './types/finance';
+import {
+  beginTwoFactorSetup,
+  confirmTwoFactorSetup,
+  disableTwoFactorAuth,
+  fetchSecurityAudit,
+  fetchTwoFactorStatus,
+  loginJwtAccount,
+  refreshJwtSession,
+  regenerateTwoFactorRecoveryCodes,
+  registerJwtAccount,
+  resolveBackendMode,
+  restContributeGoal,
+  restCreateAccount,
+  restCreateGoal,
+  restCreateTransaction,
+  restDeleteAccount,
+  restDeleteTransaction,
+  restFetchWorkspace,
+  restPayBill,
+  restResetWorkspace,
+  restSavePreferences,
+  restSyncWorkspaceBulk,
+  restUpsertBudget,
+  revokeJwtSession,
+  syncEncryptedVaultViaJwt,
+  verifyTwoFactorLogin,
+  type JwtSessionState,
+  type SecurityAuditResponse,
+  type TwoFactorChallengeResponse,
+  type TwoFactorSetupResponse,
+  type TwoFactorStatusResponse,
+} from './lib/jwtApi';
+import { TwoFactorLoginScreen } from './components/TwoFactorLoginScreen';
+import type { DashboardTab } from './components/DashboardShell';
+import {
+  getProfileAvatar,
+  loadStoredProfileAvatar,
+  saveStoredProfileAvatar,
+  type ProfileAvatarId,
+} from './components/ProfileAvatarPicker';
+
+// Code-split heavy post-login dashboard views & modals for instant Frame-1 login load
+const loadDashboardShell = () =>
+  import('./components/DashboardShell').then((m) => ({ default: m.DashboardShell }));
+const loadOverviewView = () =>
+  import('./components/DashboardOverviewView').then((m) => ({ default: m.DashboardOverviewView }));
+const loadAccountsView = () =>
+  import('./components/AccountsAndFocusgroup').then((m) => ({ default: m.AccountsAndFocusgroup }));
+const loadLedgerView = () =>
+  import('./components/LedgerAndListbox').then((m) => ({ default: m.LedgerAndListbox }));
+const loadBudgetsView = () =>
+  import('./components/BudgetsAndTfsa').then((m) => ({ default: m.BudgetsAndTfsa }));
+const loadAdviceView = () =>
+  import('./components/FinancialAdviceView').then((m) => ({ default: m.FinancialAdviceView }));
+const loadSecurityView = () =>
+  import('./components/SecurityVaultPanel').then((m) => ({ default: m.SecurityVaultPanel }));
+const loadAddTxModal = () =>
+  import('./components/VaultModals').then((m) => ({ default: m.AddTransactionModal }));
+const loadAddAccountModal = () =>
+  import('./components/VaultModals').then((m) => ({ default: m.AddAccountModal }));
+const loadAddGoalModal = () =>
+  import('./components/VaultModals').then((m) => ({ default: m.AddGoalModal }));
+const loadExportModal = () =>
+  import('./components/VaultModals').then((m) => ({ default: m.ExportDataModal }));
+
+const DashboardShell = lazy(loadDashboardShell);
+const DashboardOverviewView = lazy(loadOverviewView);
+const AccountsAndFocusgroup = lazy(loadAccountsView);
+const LedgerAndListbox = lazy(loadLedgerView);
+const BudgetsAndTfsa = lazy(loadBudgetsView);
+const FinancialAdviceView = lazy(loadAdviceView);
+const SecurityVaultPanel = lazy(loadSecurityView);
+const AddTransactionModal = lazy(loadAddTxModal);
+const AddAccountModal = lazy(loadAddAccountModal);
+const AddGoalModal = lazy(loadAddGoalModal);
+const ExportDataModal = lazy(loadExportModal);
+
+const DEFAULT_FILTERS: LedgerFilterState = {
+  type: 'all',
+  accountIds: [],
+  categories: [],
+  search: '',
+  sortBy: 'date-desc',
+  period: 'all',
+};
+
+function readInitialTheme(): 'light' | 'dark' {
+  try {
+    return localStorage.getItem('finflow_theme') === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+export default function App() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(readInitialTheme);
+  const currentMonthKey = useMemo(() => getCurrentMonthKey(), []);
+  const [selectedMonthKey, setSelectedMonthKey] = useState<string>(() => getCurrentMonthKey());
+  const [profileAvatarId, setProfileAvatarId] = useState<ProfileAvatarId>(() =>
+    loadStoredProfileAvatar()
+  );
+
+  // Firebase Auth state
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState('Saved on this device');
+
+  // JWT / Firebase Session state (kept strictly in React memory)
+  const [jwtSession, setJwtSession] = useState<JwtSessionState | null>(null);
+  const [auditData, setAuditData] = useState<SecurityAuditResponse | null>(null);
+  const [twoFactorStatus, setTwoFactorStatus] = useState<TwoFactorStatusResponse>({
+    enabled: false,
+    enabledAtIso: null,
+    recoveryCodesRemaining: 0,
+  });
+  const pendingRegSessionRef = useRef<{ session: JwtSessionState; vaultPassphrase?: string } | null>(
+    null
+  );
+  const [syncingServer, setSyncingServer] = useState(false);
+
+  // Entry gate & dashboard routing state (zero boot block — renders Login on Frame 1)
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
+
+  // Vault cryptographic session state (CryptoKey lives strictly in memory)
+  const vaultKeyRef = useRef<CryptoKey | null>(null);
+  const cloudKeyRef = useRef<CryptoKey | null>(null);
+  const [vaultMeta, setVaultMeta] = useState<VaultMeta | null>(() => loadLocalStore()?.meta ?? null);
+  const [statusBanner, setStatusBanner] = useState<string | null>(null);
+
+  // Decrypted financial workspace state
+  const [accounts, setAccounts] = useState<BankAccount[]>([]);
+  const [transactions, setTransactions] = useState<TransactionRecord[]>([]);
+  const [budgets, setBudgets] = useState<BudgetEnvelope[]>([]);
+  const [goals, setGoals] = useState<SavingsGoal[]>([]);
+  const [recurringBills, setRecurringBills] = useState<RecurringBill[]>([]);
+  const [envelopes, setEnvelopes] = useState<DecryptedVaultData['envelopes']>({
+    accounts: [],
+    transactions: [],
+    budgets: [],
+    goals: [],
+    bills: [],
+  });
+
+  // UI controls & modals
+  const [filters, setFilters] = useState<LedgerFilterState>(DEFAULT_FILTERS);
+  const [showAddTxModal, setShowAddTxModal] = useState(false);
+  const [showAddAccountModal, setShowAddAccountModal] = useState(false);
+  const [showAddGoalModal, setShowAddGoalModal] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
+
+  // Apply light/dark class on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem('finflow_theme', theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  // Probe backend mode & warm dashboard chunks in idle time so transition is instant
+  useEffect(() => {
+    void resolveBackendMode();
+    const unsub = onAuthStateChanged(auth, (user) => {
+      setAuthUser(user);
+    });
+    const warmTimer = window.setTimeout(() => {
+      void loadDashboardShell();
+      void loadOverviewView();
+    }, 180);
+    return () => {
+      unsub();
+      window.clearTimeout(warmTimer);
+    };
+  }, []);
+
+  const flashBanner = useCallback((msg: string) => {
+    setStatusBanner(msg);
+    window.setTimeout(() => {
+      setStatusBanner((curr) => (curr === msg ? null : curr));
+    }, 4500);
+  }, []);
+
+  const handleToggleTheme = useCallback(
+    (nextTheme: 'light' | 'dark') => {
+      setTheme(nextTheme);
+      void restSavePreferences(jwtSession?.accessToken ?? null, { theme: nextTheme });
+    },
+    [jwtSession?.accessToken]
+  );
+
+  const handleSelectProfileAvatar = useCallback(
+    (nextId: ProfileAvatarId, announce = false) => {
+      setProfileAvatarId(nextId);
+      saveStoredProfileAvatar(nextId);
+      void restSavePreferences(jwtSession?.accessToken ?? null, { avatarId: nextId });
+      if (announce) {
+        const chosen = getProfileAvatar(nextId);
+        flashBanner(`Profile picture updated to ${chosen.name}.`);
+      }
+    },
+    [flashBanner, jwtSession?.accessToken]
+  );
+
+  // Unlock local vault & synchronize with active persistent backend (SQLite REST or Cloud Firestore)
+  const unlockAndHydrateWorkspace = useCallback(
+    async (session: JwtSessionState, passphraseOverride?: string) => {
+      let store = loadLocalStore();
+      if (!store) {
+        const salt = generateSaltBase64();
+        const key = await deriveVaultKey(DEMO_VAULT_PASSPHRASE, salt, PBKDF2_DEFAULT_ITERATIONS);
+        const verifier = await createKeyVerifier(key, LOCAL_OWNER_ID);
+        const initialMeta: VaultMeta = {
+          kdfSalt: salt,
+          kdfIterations: PBKDF2_DEFAULT_ITERATIONS,
+          keyVerifier: verifier,
+          keyVersion: 1,
+          isCustomPassphrase: false,
+          currency: 'ZAR',
+        };
+        store = await buildEncryptedLocalStore(key, initialMeta, {
+          accounts: [],
+          transactions: [],
+          budgets: [],
+          goals: [],
+          bills: [],
+        });
+      }
+
+      const activePassphrase = store.meta.isCustomPassphrase
+        ? passphraseOverride ?? ''
+        : passphraseOverride || DEMO_VAULT_PASSPHRASE;
+
+      const localKey = await deriveVaultKey(
+        activePassphrase,
+        store.meta.kdfSalt,
+        store.meta.kdfIterations
+      );
+      const localDecrypted = await decryptLocalStore(localKey, store);
+      vaultKeyRef.current = localKey;
+
+      let nextAccounts = localDecrypted.accounts;
+      let nextTransactions = localDecrypted.transactions;
+      let nextBudgets = localDecrypted.budgets;
+      let nextGoals = localDecrypted.goals;
+      let nextBills = localDecrypted.bills;
+      let nextMeta = store.meta;
+      let nextEnvelopes = localDecrypted.envelopes;
+
+      const mode = await resolveBackendMode();
+
+      if (mode === 'rest') {
+        const remote = await restFetchWorkspace(session.accessToken).catch(() => null);
+        if (remote) {
+          if (remote.preferences?.avatarId) {
+            const avId = remote.preferences.avatarId as ProfileAvatarId;
+            setProfileAvatarId(avId);
+            saveStoredProfileAvatar(avId);
+          }
+          if (remote.preferences?.theme === 'dark' || remote.preferences?.theme === 'light') {
+            setTheme(remote.preferences.theme);
+          }
+          const remoteCount =
+            remote.accounts.length +
+            remote.transactions.length +
+            remote.budgets.length +
+            remote.goals.length +
+            remote.bills.length;
+          const localCount =
+            nextAccounts.length +
+            nextTransactions.length +
+            nextBudgets.length +
+            nextGoals.length +
+            nextBills.length;
+
+          if (remoteCount > 0) {
+            nextAccounts = remote.accounts;
+            nextTransactions = remote.transactions;
+            nextBudgets = remote.budgets;
+            nextGoals = remote.goals;
+            nextBills = remote.bills;
+            const rebuilt = await buildEncryptedLocalStore(localKey, nextMeta, {
+              accounts: nextAccounts,
+              transactions: nextTransactions,
+              budgets: nextBudgets,
+              goals: nextGoals,
+              bills: nextBills,
+            });
+            nextEnvelopes = {
+              accounts: rebuilt.accounts,
+              transactions: rebuilt.transactions,
+              budgets: rebuilt.budgets,
+              goals: rebuilt.goals,
+              bills: rebuilt.bills ?? [],
+            };
+          } else if (localCount > 0) {
+            await restSyncWorkspaceBulk(session.accessToken, {
+              accounts: nextAccounts,
+              transactions: nextTransactions,
+              budgets: nextBudgets,
+              goals: nextGoals,
+              bills: nextBills,
+            }).catch(() => {});
+          }
+          setCloudSyncStatus('Synced with FinFlow SQLite Server');
+        }
+      } else if (auth.currentUser) {
+        const uid = auth.currentUser.uid;
+        try {
+          const existingCloudMeta = await fetchCloudVaultProfile(uid);
+          if (existingCloudMeta) {
+            const cloudPass = existingCloudMeta.isCustomPassphrase
+              ? passphraseOverride ?? ''
+              : passphraseOverride || DEMO_VAULT_PASSPHRASE;
+            const cloudKey =
+              existingCloudMeta.kdfSalt === store.meta.kdfSalt &&
+              existingCloudMeta.kdfIterations === store.meta.kdfIterations &&
+              cloudPass === activePassphrase
+                ? localKey
+                : await deriveVaultKey(
+                    cloudPass,
+                    existingCloudMeta.kdfSalt,
+                    existingCloudMeta.kdfIterations
+                  );
+            cloudKeyRef.current = cloudKey;
+            const cloudData = await loadCloudVaultData(uid, cloudKey, existingCloudMeta);
+            nextAccounts = cloudData.accounts;
+            nextTransactions = cloudData.transactions;
+            nextBudgets = cloudData.budgets;
+            nextGoals = cloudData.goals;
+            nextBills = cloudData.bills;
+            nextMeta = existingCloudMeta;
+
+            const prefs = await firebaseReadUserPreferences(uid).catch(() => null);
+            if (prefs?.avatarId) {
+              setProfileAvatarId(prefs.avatarId as ProfileAvatarId);
+              saveStoredProfileAvatar(prefs.avatarId as ProfileAvatarId);
+            }
+            if (prefs?.theme) {
+              setTheme(prefs.theme);
+            }
+
+            const localVerifier = await createKeyVerifier(cloudKey, LOCAL_OWNER_ID);
+            const syncedLocalMeta: VaultMeta = {
+              ...existingCloudMeta,
+              keyVerifier: localVerifier,
+            };
+            vaultKeyRef.current = cloudKey;
+            const rebuilt = await buildEncryptedLocalStore(cloudKey, syncedLocalMeta, {
+              accounts: nextAccounts,
+              transactions: nextTransactions,
+              budgets: nextBudgets,
+              goals: nextGoals,
+              bills: nextBills,
+            });
+            nextMeta = syncedLocalMeta;
+            nextEnvelopes = {
+              accounts: rebuilt.accounts,
+              transactions: rebuilt.transactions,
+              budgets: rebuilt.budgets,
+              goals: rebuilt.goals,
+              bills: rebuilt.bills ?? [],
+            };
+            setCloudSyncStatus('Backed up to Firebase Cloud');
+          } else {
+            cloudKeyRef.current = localKey;
+            await initializeCloudVault(
+              uid,
+              localKey,
+              store.meta.kdfSalt,
+              {
+                accounts: nextAccounts,
+                transactions: nextTransactions,
+                budgets: nextBudgets,
+                goals: nextGoals,
+                bills: nextBills,
+              },
+              {
+                isCustomPassphrase: store.meta.isCustomPassphrase,
+                avatarId: loadStoredProfileAvatar(),
+                theme,
+                displayName: session.user.name,
+                email: session.user.email,
+              }
+            );
+            setCloudSyncStatus('Backed up to Firebase Cloud');
+          }
+        } catch (err) {
+          console.error('Cloud vault sync warning:', err);
+        }
+      }
+
+      setVaultMeta(nextMeta);
+      setAccounts(nextAccounts);
+      setTransactions(nextTransactions);
+      setBudgets(nextBudgets);
+      setGoals(nextGoals);
+      setRecurringBills(nextBills);
+      setEnvelopes(nextEnvelopes);
+    },
+    [theme]
+  );
+
+  // --- Login & 2FA Gate Handlers ---
+
+  const finalizeAuthenticatedEntry = async (
+    session: JwtSessionState,
+    opts: {
+      vaultPassphrase?: string;
+      beforeEnter?: () => Promise<void>;
+      banner: string;
+    }
+  ) => {
+    const [, audit, tfaStatus] = await Promise.all([
+      unlockAndHydrateWorkspace(session, opts.vaultPassphrase),
+      fetchSecurityAudit(session.accessToken).catch(() => null),
+      fetchTwoFactorStatus(session.accessToken).catch(() => ({
+        enabled: Boolean(session.user?.twoFactorEnabled),
+        enabledAtIso: null,
+        recoveryCodesRemaining: 0,
+      })),
+    ]);
+    await opts.beforeEnter?.();
+    setJwtSession(session);
+    setAuditData(audit);
+    setTwoFactorStatus(tfaStatus);
+    setActiveTab('overview');
+    setIsAuthenticated(true);
+    flashBanner(opts.banner);
+  };
+
+  const handleGatePasswordLogin = async (input: {
+    email: string;
+    password: string;
+    vaultPassphrase?: string;
+    beforeEnter?: () => Promise<void>;
+  }): Promise<TwoFactorChallengeResponse | null> => {
+    const result = await loginJwtAccount({ email: input.email, password: input.password });
+    if ('requiresTwoFactor' in result && result.requiresTwoFactor === true) {
+      return result;
+    }
+    const session = result as JwtSessionState;
+    await finalizeAuthenticatedEntry(session, {
+      vaultPassphrase: input.vaultPassphrase,
+      beforeEnter: input.beforeEnter,
+      banner: `Welcome back, ${session.user?.name ?? 'friend'}.`,
+    });
+    return null;
+  };
+
+  const handleGateVerifyTwoFactorLogin = async (input: {
+    challengeToken: string;
+    code: string;
+    useRecoveryCode: boolean;
+    vaultPassphrase?: string;
+    beforeEnter?: () => Promise<void>;
+  }) => {
+    const verified = await verifyTwoFactorLogin({
+      challengeToken: input.challengeToken,
+      code: input.code,
+      useRecoveryCode: input.useRecoveryCode,
+    });
+    await finalizeAuthenticatedEntry(verified, {
+      vaultPassphrase: input.vaultPassphrase,
+      beforeEnter: input.beforeEnter,
+      banner: verified.usedRecoveryCode
+        ? `Signed in with recovery code (${verified.recoveryCodesRemaining} left).`
+        : `Two-factor verified — welcome back, ${verified.user?.name ?? 'friend'}.`,
+    });
+  };
+
+  const handleGatePasswordRegister = async (input: {
+    name: string;
+    email: string;
+    password: string;
+    avatarId: ProfileAvatarId;
+    enableTwoFactorNow: boolean;
+    vaultPassphrase?: string;
+    beforeEnter?: () => Promise<void>;
+  }): Promise<{ setup: TwoFactorSetupResponse } | null> => {
+    setProfileAvatarId(input.avatarId);
+    saveStoredProfileAvatar(input.avatarId);
+    const session = await registerJwtAccount({
+      name: input.name,
+      email: input.email,
+      password: input.password,
+      avatarId: input.avatarId,
+    });
+
+    if (input.enableTwoFactorNow) {
+      const setup = await beginTwoFactorSetup(session.accessToken);
+      pendingRegSessionRef.current = {
+        session,
+        vaultPassphrase: input.vaultPassphrase,
+      };
+      return { setup };
+    }
+
+    await finalizeAuthenticatedEntry(session, {
+      vaultPassphrase: input.vaultPassphrase,
+      beforeEnter: input.beforeEnter,
+      banner: `Account created for ${session.user?.name ?? input.name}.`,
+    });
+    return null;
+  };
+
+  const handleConfirmRegistrationTwoFactor = async (code: string) => {
+    const pending = pendingRegSessionRef.current;
+    if (!pending) {
+      throw new Error('Registration session expired. Please create your account again.');
+    }
+    const confirmed = await confirmTwoFactorSetup(pending.session.accessToken, code);
+    setTwoFactorStatus({
+      enabled: confirmed.enabled,
+      enabledAtIso: confirmed.enabledAtIso,
+      recoveryCodesRemaining: confirmed.recoveryCodesRemaining,
+    });
+    return confirmed;
+  };
+
+  const handleCompleteRegistrationEntry = async (opts?: {
+    beforeEnter?: () => Promise<void>;
+  }) => {
+    const pending = pendingRegSessionRef.current;
+    if (!pending) {
+      throw new Error('Registration session expired. Please sign in.');
+    }
+    pendingRegSessionRef.current = null;
+    await finalizeAuthenticatedEntry(pending.session, {
+      vaultPassphrase: pending.vaultPassphrase,
+      beforeEnter: opts?.beforeEnter,
+      banner: `Welcome to FinFlow, ${pending.session.user.name}.`,
+    });
+  };
+
+  const handleCancelPendingRegistration = () => {
+    const pending = pendingRegSessionRef.current;
+    pendingRegSessionRef.current = null;
+    if (pending) {
+      void revokeJwtSession(
+        pending.session.accessToken,
+        pending.session.refreshToken
+      ).catch(() => {});
+    }
+  };
+
+  // --- Settings 2FA Management Handlers ---
+
+  const handleBeginTwoFactorSetup = async () => {
+    if (!jwtSession) {
+      throw new Error('Sign in with email and password first to set up 2FA.');
+    }
+    return beginTwoFactorSetup(jwtSession.accessToken);
+  };
+
+  const handleConfirmTwoFactorSetup = async (code: string) => {
+    if (!jwtSession) {
+      throw new Error('Active session required to enable 2FA.');
+    }
+    const confirmed = await confirmTwoFactorSetup(jwtSession.accessToken, code);
+    setTwoFactorStatus({
+      enabled: confirmed.enabled,
+      enabledAtIso: confirmed.enabledAtIso,
+      recoveryCodesRemaining: confirmed.recoveryCodesRemaining,
+    });
+    const audit = await fetchSecurityAudit(jwtSession.accessToken).catch(() => null);
+    if (audit) setAuditData(audit);
+    flashBanner('Two-Factor Authentication (2FA) is now active on your account.');
+    return confirmed;
+  };
+
+  const handleRegenerateRecoveryCodes = async (code: string) => {
+    if (!jwtSession) {
+      throw new Error('Active session required to regenerate recovery codes.');
+    }
+    const res = await regenerateTwoFactorRecoveryCodes(jwtSession.accessToken, code);
+    setTwoFactorStatus((prev) => ({
+      ...prev,
+      recoveryCodesRemaining: res.recoveryCodesRemaining,
+    }));
+    const audit = await fetchSecurityAudit(jwtSession.accessToken).catch(() => null);
+    if (audit) setAuditData(audit);
+    flashBanner('Generated 8 fresh single-use 2FA recovery codes.');
+    return res;
+  };
+
+  const handleDisableTwoFactor = async (code: string) => {
+    if (!jwtSession) {
+      throw new Error('Active session required to disable 2FA.');
+    }
+    const res = await disableTwoFactorAuth(jwtSession.accessToken, code);
+    setTwoFactorStatus(res);
+    const audit = await fetchSecurityAudit(jwtSession.accessToken).catch(() => null);
+    if (audit) setAuditData(audit);
+    flashBanner('Two-Factor Authentication (2FA) has been turned off.');
+    return res;
+  };
+
+  // --- Fast O(1) Incremental Financial CRUD Actions ---
+
+  const getActiveCloudKey = () => cloudKeyRef.current ?? vaultKeyRef.current;
+
+  const handleAddTransaction = async (draft: Omit<TransactionRecord, 'id' | 'cleared'>) => {
+    const newTx: TransactionRecord = {
+      ...draft,
+      id: `tx_${Date.now()}`,
+      cleared: true,
+    };
+    const nextTransactions = [newTx, ...transactions];
+    const nextAccounts = applyTransactionToBalance(accounts, newTx, 1);
+    const updatedAcc = nextAccounts.find((a) => a.id === newTx.accountId);
+
+    setTransactions(nextTransactions);
+    setAccounts(nextAccounts);
+    const txMonthKey = newTx.date.slice(0, 7);
+    if (/^\d{4}-\d{2}$/.test(txMonthKey)) {
+      setSelectedMonthKey(txMonthKey);
+    }
+    flashBanner(`Saved "${newTx.merchant}" to your spending tracker.`);
+
+    const key = vaultKeyRef.current;
+    if (key && vaultMeta) {
+      const [txEnv, accEnv] = await Promise.all([
+        upsertLocalEncryptedRecords(key, vaultMeta, 'transactions', [newTx]),
+        updatedAcc
+          ? upsertLocalEncryptedRecords(key, vaultMeta, 'accounts', [updatedAcc])
+          : Promise.resolve(envelopes.accounts),
+      ]);
+      setEnvelopes((prev) => ({ ...prev, transactions: txEnv, accounts: accEnv }));
+    }
+
+    if (jwtSession) {
+      void restCreateTransaction(jwtSession.accessToken, newTx).catch(console.error);
+    }
+
+    const cloudKey = getActiveCloudKey();
+    if (authUser && cloudKey && vaultMeta) {
+      try {
+        await Promise.all([
+          saveCloudEncryptedRecord(
+            authUser.uid,
+            'transactions',
+            newTx,
+            cloudKey,
+            vaultMeta.keyVersion,
+            false
+          ),
+          updatedAcc
+            ? saveCloudEncryptedRecord(
+                authUser.uid,
+                'accounts',
+                updatedAcc,
+                cloudKey,
+                vaultMeta.keyVersion,
+                true
+              )
+            : Promise.resolve(),
+        ]);
+        setCloudSyncStatus('Backed up to Firebase Cloud');
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+
+  const handleDeleteTransaction = async (tx: TransactionRecord) => {
+    const nextTransactions = transactions.filter((item) => item.id !== tx.id);
+    const nextAccounts = applyTransactionToBalance(accounts, tx, -1);
+    const updatedAcc = nextAccounts.find((a) => a.id === tx.accountId);
+
+    setTransactions(nextTransactions);
+    setAccounts(nextAccounts);
+    flashBanner(`Removed "${tx.merchant}" and updated your balance.`);
+
+    const nextTxEnv = removeLocalEncryptedRecord('transactions', tx.id);
+    const key = vaultKeyRef.current;
+    const nextAccEnv =
+      key && vaultMeta && updatedAcc
+        ? await upsertLocalEncryptedRecords(key, vaultMeta, 'accounts', [updatedAcc])
+        : envelopes.accounts;
+    setEnvelopes((prev) => ({ ...prev, transactions: nextTxEnv, accounts: nextAccEnv }));
+
+    if (jwtSession) {
+      void restDeleteTransaction(jwtSession.accessToken, tx.id).catch(console.error);
+    }
+
+    const cloudKey = getActiveCloudKey();
+    if (authUser && cloudKey && vaultMeta) {
+      try {
+        await Promise.all([
+          deleteCloudEncryptedRecord(authUser.uid, 'transactions', tx.id),
+          updatedAcc
+            ? saveCloudEncryptedRecord(
+                authUser.uid,
+                'accounts',
+                updatedAcc,
+                cloudKey,
+                vaultMeta.keyVersion,
+                true
+              )
+            : Promise.resolve(),
+        ]);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+
+  const handleMarkBillPaid = async (bill: RecurringBill) => {
+    if (bill.paidForCurrentMonth) return;
+    const paidBill: RecurringBill = { ...bill, paidForCurrentMonth: true };
+    setRecurringBills((prev) => prev.map((b) => (b.id === bill.id ? paidBill : b)));
+
+    const key = vaultKeyRef.current;
+    if (key && vaultMeta) {
+      const billEnv = await upsertLocalEncryptedRecords(key, vaultMeta, 'bills', [paidBill]);
+      setEnvelopes((prev) => ({ ...prev, bills: billEnv }));
+    }
+
+    const cloudKey = getActiveCloudKey();
+    if (authUser && cloudKey && vaultMeta) {
+      void saveCloudEncryptedRecord(
+        authUser.uid,
+        'bills',
+        paidBill,
+        cloudKey,
+        vaultMeta.keyVersion,
+        false
+      ).catch(console.error);
+    }
+
+    if (jwtSession) {
+      void restPayBill(jwtSession.accessToken, paidBill).catch(() => {});
+    }
+
+    await handleAddTransaction({
+      merchant: `${bill.provider} — ${bill.title}`,
+      category: bill.category,
+      accountId: bill.accountId,
+      type: 'expense',
+      amount: bill.amount,
+      date: new Date().toISOString().slice(0, 10),
+      note: `Paid recurring debit order (${bill.reference})`,
+      referenceCode: bill.reference,
+    });
+  };
+
+  const handleAddAccount = async (draft: Omit<BankAccount, 'id' | 'updatedAtIso'>) => {
+    const newAcc: BankAccount = {
+      ...draft,
+      id: `acc_${Date.now()}`,
+      updatedAtIso: new Date().toISOString(),
+    };
+    const nextAccounts = [...accounts, newAcc];
+    setAccounts(nextAccounts);
+    flashBanner(`Added "${newAcc.name}" to your accounts.`);
+
+    const key = vaultKeyRef.current;
+    if (key && vaultMeta) {
+      const accEnv = await upsertLocalEncryptedRecords(key, vaultMeta, 'accounts', [newAcc]);
+      setEnvelopes((prev) => ({ ...prev, accounts: accEnv }));
+    }
+
+    if (jwtSession) {
+      void restCreateAccount(jwtSession.accessToken, newAcc).catch(console.error);
+    }
+
+    const cloudKey = getActiveCloudKey();
+    if (authUser && cloudKey && vaultMeta) {
+      try {
+        await saveCloudEncryptedRecord(
+          authUser.uid,
+          'accounts',
+          newAcc,
+          cloudKey,
+          vaultMeta.keyVersion,
+          false
+        );
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+
+  const handleDeleteAccount = async (account: BankAccount) => {
+    const nextAccounts = accounts.filter((a) => a.id !== account.id);
+    setAccounts(nextAccounts);
+    setFilters((prev) => ({
+      ...prev,
+      accountIds: prev.accountIds.filter((id) => id !== account.id),
+    }));
+    flashBanner(`Removed "${account.name}" from your accounts.`);
+
+    const accEnv = removeLocalEncryptedRecord('accounts', account.id);
+    setEnvelopes((prev) => ({ ...prev, accounts: accEnv }));
+
+    if (jwtSession) {
+      void restDeleteAccount(jwtSession.accessToken, account.id).catch(console.error);
+    }
+
+    if (authUser) {
+      try {
+        await deleteCloudEncryptedRecord(authUser.uid, 'accounts', account.id);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+
+  const handleUpdateBudgetLimit = async (budgetId: string, newLimit: number) => {
+    const nextBudgets = budgets.map((b) =>
+      b.id === budgetId ? { ...b, monthlyLimit: newLimit } : b
+    );
+    setBudgets(nextBudgets);
+    flashBanner('Updated your monthly budget.');
+
+    const changed = nextBudgets.find((b) => b.id === budgetId);
+    const key = vaultKeyRef.current;
+    if (key && vaultMeta && changed) {
+      const budEnv = await upsertLocalEncryptedRecords(key, vaultMeta, 'budgets', [changed]);
+      setEnvelopes((prev) => ({ ...prev, budgets: budEnv }));
+    }
+
+    if (jwtSession && changed) {
+      void restUpsertBudget(jwtSession.accessToken, changed).catch(console.error);
+    }
+
+    const cloudKey = getActiveCloudKey();
+    if (authUser && cloudKey && vaultMeta && changed) {
+      try {
+        await saveCloudEncryptedRecord(
+          authUser.uid,
+          'budgets',
+          changed,
+          cloudKey,
+          vaultMeta.keyVersion,
+          true
+        );
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+
+  const handleAddGoal = async (draft: Omit<SavingsGoal, 'id'>) => {
+    const newGoal: SavingsGoal = {
+      ...draft,
+      id: `goal_${Date.now()}`,
+    };
+    const nextGoals = [...goals, newGoal];
+    setGoals(nextGoals);
+    flashBanner(`Saved your goal "${newGoal.title}".`);
+
+    const key = vaultKeyRef.current;
+    if (key && vaultMeta) {
+      const goalEnv = await upsertLocalEncryptedRecords(key, vaultMeta, 'goals', [newGoal]);
+      setEnvelopes((prev) => ({ ...prev, goals: goalEnv }));
+    }
+
+    if (jwtSession) {
+      void restCreateGoal(jwtSession.accessToken, newGoal).catch(console.error);
+    }
+
+    const cloudKey = getActiveCloudKey();
+    if (authUser && cloudKey && vaultMeta) {
+      try {
+        await saveCloudEncryptedRecord(
+          authUser.uid,
+          'goals',
+          newGoal,
+          cloudKey,
+          vaultMeta.keyVersion,
+          false
+        );
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+
+  const handleContributeToGoal = async (goalId: string, amount: number) => {
+    const nextGoals = goals.map((g) =>
+      g.id === goalId
+        ? { ...g, currentAmount: Math.round((g.currentAmount + amount) * 100) / 100 }
+        : g
+    );
+    setGoals(nextGoals);
+    const changed = nextGoals.find((g) => g.id === goalId);
+    flashBanner(`Added R ${amount.toFixed(2)} toward "${changed?.title ?? 'goal'}".`);
+
+    const key = vaultKeyRef.current;
+    if (key && vaultMeta && changed) {
+      const goalEnv = await upsertLocalEncryptedRecords(key, vaultMeta, 'goals', [changed]);
+      setEnvelopes((prev) => ({ ...prev, goals: goalEnv }));
+    }
+
+    if (jwtSession) {
+      void restContributeGoal(jwtSession.accessToken, goalId, amount).catch(console.error);
+    }
+
+    const cloudKey = getActiveCloudKey();
+    if (authUser && cloudKey && vaultMeta && changed) {
+      try {
+        await saveCloudEncryptedRecord(
+          authUser.uid,
+          'goals',
+          changed,
+          cloudKey,
+          vaultMeta.keyVersion,
+          true
+        );
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+
+  // --- Vault & JWT Security Actions ---
+
+  const handleResetAllData = async () => {
+    setAccounts([]);
+    setTransactions([]);
+    setBudgets([]);
+    setGoals([]);
+    setRecurringBills([]);
+    setFilters(DEFAULT_FILTERS);
+    setEnvelopes({ accounts: [], transactions: [], budgets: [], goals: [], bills: [] });
+
+    const key = vaultKeyRef.current;
+    if (key && vaultMeta) {
+      await buildEncryptedLocalStore(key, vaultMeta, {
+        accounts: [],
+        transactions: [],
+        budgets: [],
+        goals: [],
+        bills: [],
+      });
+    } else {
+      clearLocalStore();
+    }
+
+    if (jwtSession) {
+      void restResetWorkspace(jwtSession.accessToken).catch(console.error);
+    }
+
+    if (authUser) {
+      try {
+        await firebaseClearAllUserSubcollections(authUser.uid);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    flashBanner('All balances and dashboards have been reset to R 0.00.');
+  };
+
+  const handleLockAndSignOut = async () => {
+    if (jwtSession) {
+      try {
+        await revokeJwtSession(jwtSession.accessToken, jwtSession.refreshToken);
+      } catch {
+        // ignore if already expired
+      }
+    }
+    vaultKeyRef.current = null;
+    cloudKeyRef.current = null;
+    pendingRegSessionRef.current = null;
+    setJwtSession(null);
+    setAuditData(null);
+    setTwoFactorStatus({ enabled: false, enabledAtIso: null, recoveryCodesRemaining: 0 });
+    setAccounts([]);
+    setTransactions([]);
+    setBudgets([]);
+    setGoals([]);
+    setRecurringBills([]);
+    setIsAuthenticated(false);
+  };
+
+  const handleRotatePassphrase = async (newPassphrase: string) => {
+    const newSalt = generateSaltBase64();
+    const newVersion = (vaultMeta?.keyVersion ?? 1) + 1;
+    const newKey = await deriveVaultKey(newPassphrase, newSalt, PBKDF2_DEFAULT_ITERATIONS);
+    const localVerifier = await createKeyVerifier(newKey, LOCAL_OWNER_ID);
+    const nextMeta: VaultMeta = {
+      kdfSalt: newSalt,
+      kdfIterations: PBKDF2_DEFAULT_ITERATIONS,
+      keyVerifier: localVerifier,
+      keyVersion: newVersion,
+      isCustomPassphrase: true,
+      currency: 'ZAR',
+    };
+
+    const store = await buildEncryptedLocalStore(newKey, nextMeta, {
+      accounts,
+      transactions,
+      budgets,
+      goals,
+      bills: recurringBills,
+    });
+    vaultKeyRef.current = newKey;
+    cloudKeyRef.current = newKey;
+    setVaultMeta(nextMeta);
+    setEnvelopes({
+      accounts: store.accounts,
+      transactions: store.transactions,
+      budgets: store.budgets,
+      goals: store.goals,
+      bills: store.bills ?? [],
+    });
+
+    if (authUser) {
+      await rotateCloudVaultKey(authUser.uid, newKey, newSalt, newVersion, {
+        accounts,
+        transactions,
+        budgets,
+        goals,
+        bills: recurringBills,
+      });
+      setCloudSyncStatus(`Cloud vault rotated to key v${newVersion}`);
+    }
+  };
+
+  const triggerFileDownload = (filename: string, content: string, mimeType: string) => {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const handleExportCsvData = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const csv = buildPortfolioCsv({
+      exportedAtIso: new Date().toISOString(),
+      userName: jwtSession?.user?.name ?? authUser?.displayName ?? 'Heinrich van der Merwe',
+      userEmail: jwtSession?.user?.email ?? authUser?.email ?? 'heinrich@finflow.co.za',
+      summary: portfolioSummary,
+      accounts,
+      transactions,
+      budgets,
+      goals,
+    });
+    triggerFileDownload(`finflow-sa-export-${today}.csv`, csv, 'text/csv;charset=utf-8;');
+    flashBanner('Downloaded your full FinFlow spreadsheet (.csv).');
+  };
+
+  const handleExportJsonData = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const payload = buildReadableExportJson({
+      exportedAtIso: new Date().toISOString(),
+      userName: jwtSession?.user?.name ?? authUser?.displayName ?? 'Heinrich van der Merwe',
+      userEmail: jwtSession?.user?.email ?? authUser?.email ?? 'heinrich@finflow.co.za',
+      summary: portfolioSummary,
+      accounts,
+      transactions,
+      budgets,
+      goals,
+    });
+    triggerFileDownload(
+      `finflow-sa-export-${today}.json`,
+      JSON.stringify(payload, null, 2),
+      'application/json'
+    );
+    flashBanner('Downloaded your full readable FinFlow backup (.json).');
+  };
+
+  const handleExportEncryptedBackup = () => {
+    const store = loadLocalStore();
+    if (!store) return;
+    const payload = buildVaultExportJson(store);
+    triggerFileDownload(
+      `finflow-za-encrypted-v${store.meta.keyVersion}.finflow.json`,
+      JSON.stringify(payload, null, 2),
+      'application/json'
+    );
+    flashBanner('Downloaded locked private backup (.finflow.json).');
+  };
+
+  const handleCloudAuthAction = async () => {
+    if (authUser) {
+      await signOut(auth);
+      setCloudSyncStatus('Saved on this device');
+      flashBanner('Disconnected Google backup. Your data stays saved on this device.');
+      return;
+    }
+
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      const user = cred.user;
+      if (!user) return;
+      const existingProfile = await fetchCloudVaultProfile(user.uid);
+      const activeKey = getActiveCloudKey();
+      if (!existingProfile && activeKey && vaultMeta) {
+        const res = await initializeCloudVault(
+          user.uid,
+          activeKey,
+          vaultMeta.kdfSalt,
+          { accounts, transactions, budgets, goals, bills: recurringBills },
+          {
+            isCustomPassphrase: vaultMeta.isCustomPassphrase,
+            avatarId: profileAvatarId,
+            theme,
+            displayName: user.displayName ?? undefined,
+            email: user.email ?? undefined,
+          }
+        );
+        setEnvelopes(res.envelopes);
+        setCloudSyncStatus('Backed up to Google');
+        flashBanner('Connected Google backup — your money tracker is now synced.');
+      } else if (existingProfile) {
+        setCloudSyncStatus('Backed up to Google');
+      }
+    } catch (err) {
+      flashBanner(
+        err instanceof Error
+          ? `Cloud sign-in cancelled or unavailable: ${err.message}`
+          : 'Cloud sign-in unavailable.'
+      );
+    }
+  };
+
+  const handleRegisterJwtInVault = async (input: {
+    name: string;
+    email: string;
+    password: string;
+  }) => {
+    const session = await registerJwtAccount(input);
+    setJwtSession(session);
+    const audit = await fetchSecurityAudit(session.accessToken);
+    setAuditData(audit);
+    flashBanner(`Issued authenticated session for ${session.user?.name ?? input.name}.`);
+  };
+
+  const handleLoginJwtInVault = async (input: { email: string; password: string }) => {
+    const res = await loginJwtAccount(input);
+    if ('requiresTwoFactor' in res && res.requiresTwoFactor === true) {
+      throw new Error('This account has 2FA enabled. Sign out and verify on the login screen.');
+    }
+    const session = res as JwtSessionState;
+    setJwtSession(session);
+    const audit = await fetchSecurityAudit(session.accessToken).catch(() => null);
+    setAuditData(audit);
+    flashBanner(`Signed in as ${session.user?.name ?? input.email}.`);
+  };
+
+  const handleRefreshJwt = async () => {
+    if (!jwtSession) return;
+    try {
+      const rotated = await refreshJwtSession(jwtSession.refreshToken);
+      const nextSession: JwtSessionState = {
+        ...jwtSession,
+        accessToken: rotated.accessToken,
+        refreshToken: rotated.refreshToken,
+        expiresAt: rotated.expiresAt,
+        jti: rotated.jti,
+      };
+      setJwtSession(nextSession);
+      const audit = await fetchSecurityAudit(nextSession.accessToken);
+      setAuditData(audit);
+      flashBanner(`Rotated session token to fresh JTI ${rotated.jti.slice(0, 12)}…`);
+    } catch (err) {
+      flashBanner(err instanceof Error ? err.message : 'Unable to rotate session.');
+    }
+  };
+
+  const handleSyncEncryptedVault = async () => {
+    if (!jwtSession) return;
+    const store = loadLocalStore();
+    if (!store) {
+      flashBanner('No encrypted local vault snapshot available to sync.');
+      return;
+    }
+    setSyncingServer(true);
+    try {
+      const res = await syncEncryptedVaultViaJwt(jwtSession.accessToken, {
+        meta: store.meta,
+        accounts: store.accounts,
+        transactions: store.transactions,
+        budgets: store.budgets,
+        goals: store.goals,
+      });
+      const audit = await fetchSecurityAudit(jwtSession.accessToken);
+      setAuditData(audit);
+      flashBanner(
+        `Synced ${res.envelopeCount} AES-256-GCM envelopes (SHA-256 ${res.digestSha256.slice(0, 16)}…).`
+      );
+    } catch (err) {
+      flashBanner(err instanceof Error ? err.message : 'Encrypted vault sync failed.');
+    } finally {
+      setSyncingServer(false);
+    }
+  };
+
+  const handleLogoutJwtOnly = async () => {
+    if (!jwtSession) return;
+    try {
+      await revokeJwtSession(jwtSession.accessToken, jwtSession.refreshToken);
+    } catch {
+      // Clear local memory even if token already expired
+    } finally {
+      setJwtSession(null);
+      setAuditData(null);
+      setTwoFactorStatus({ enabled: false, enabledAtIso: null, recoveryCodesRemaining: 0 });
+      flashBanner('Revoked session tokens and cleared session memory.');
+    }
+  };
+
+  // --- Computed Analytics ---
+
+  const portfolioSummary = useMemo(
+    () => computePortfolioSummary(accounts, transactions, budgets, selectedMonthKey),
+    [accounts, transactions, budgets, selectedMonthKey]
+  );
+
+  const tfsaGoal = goals.find((g) => g.kind === 'tfsa');
+  const tfsaAccount = accounts.find((a) => a.kind === 'tfsa');
+  const tfsaProgress = useMemo(
+    () =>
+      calculateTfsaProgress(
+        tfsaGoal?.currentAmount ?? 0,
+        tfsaAccount?.balance ?? 0
+      ),
+    [tfsaGoal?.currentAmount, tfsaAccount?.balance]
+  );
+
+  const filteredTransactions = useMemo(
+    () => filterTransactions(transactions, filters, new Date().toISOString().slice(0, 10)),
+    [transactions, filters]
+  );
+
+  const handleUpdateFilters = (patch: Partial<LedgerFilterState>) => {
+    setFilters((prev) => ({ ...prev, ...patch }));
+  };
+
+  const handleToggleAccountFilter = (accountId: string) => {
+    setFilters((prev) => {
+      const exists = prev.accountIds.includes(accountId);
+      return {
+        ...prev,
+        accountIds: exists
+          ? prev.accountIds.filter((id) => id !== accountId)
+          : [accountId],
+      };
+    });
+  };
+
+  const handleFilterByCategory = (category: ExpenseCategory) => {
+    setFilters((prev) => ({
+      ...prev,
+      type: 'expense',
+      categories: [category],
+    }));
+    setActiveTab('transactions');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Entry Experience: South African Login Screen with Two-Factor Authentication (2FA)
+  if (!isAuthenticated) {
+    return (
+      <TwoFactorLoginScreen
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        isCustomPassphrase={vaultMeta?.isCustomPassphrase ?? false}
+        selectedAvatarId={profileAvatarId}
+        onSelectAvatar={(id) => handleSelectProfileAvatar(id, false)}
+        onPasswordLogin={handleGatePasswordLogin}
+        onVerifyTwoFactorLogin={handleGateVerifyTwoFactorLogin}
+        onPasswordRegister={handleGatePasswordRegister}
+        onConfirmRegistrationTwoFactor={handleConfirmRegistrationTwoFactor}
+        onCompleteRegistrationEntry={handleCompleteRegistrationEntry}
+        onCancelPendingRegistration={handleCancelPendingRegistration}
+      />
+    );
+  }
+
+  const totalEncryptedRecords =
+    envelopes.accounts.length +
+    envelopes.transactions.length +
+    envelopes.budgets.length +
+    envelopes.goals.length +
+    envelopes.bills.length;
+
+  const activeUserName =
+    jwtSession?.user?.name ?? authUser?.displayName ?? 'Heinrich van der Merwe';
+  const activeUserEmail =
+    jwtSession?.user?.email ?? authUser?.email ?? 'heinrich@finflow.co.za';
+
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[100dvh] flex items-center justify-center bg-[var(--rv-canvas)] text-[var(--rv-ink)] font-display font-bold text-sm">
+          Loading FinFlow…
+        </div>
+      }
+    >
+      <DashboardShell
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        userName={activeUserName}
+        userEmail={activeUserEmail}
+        avatarId={profileAvatarId}
+        statusBanner={statusBanner}
+        onOpenAddTx={() => setShowAddTxModal(true)}
+        onOpenExport={() => setShowExportModal(true)}
+        onLockAndSignOut={() => void handleLockAndSignOut()}
+      >
+        <Suspense
+          fallback={
+            <div className="py-12 text-center text-xs font-display font-bold text-[var(--rv-ink-muted)]">
+              Loading view…
+            </div>
+          }
+        >
+          {activeTab === 'overview' && (
+            <DashboardOverviewView
+              userName={activeUserName}
+              accounts={accounts}
+              transactions={transactions}
+              goals={goals}
+              summary={portfolioSummary}
+              tfsa={tfsaProgress}
+              selectedMonthKey={selectedMonthKey}
+              currentMonthKey={currentMonthKey}
+              onChangeSelectedMonth={setSelectedMonthKey}
+              onNavigateTab={setActiveTab}
+              onFilterByCategory={handleFilterByCategory}
+              onOpenAddTx={() => setShowAddTxModal(true)}
+              onOpenAddAccount={() => setShowAddAccountModal(true)}
+              onOpenAddGoal={() => setShowAddGoalModal(true)}
+            />
+          )}
+
+          {activeTab === 'accounts' && (
+            <AccountsAndFocusgroup
+              accounts={accounts}
+              summary={portfolioSummary}
+              tfsa={tfsaProgress}
+              filters={filters}
+              onUpdateFilters={handleUpdateFilters}
+              onToggleAccountFilter={handleToggleAccountFilter}
+              onDeleteAccount={(acc) => void handleDeleteAccount(acc)}
+              onOpenAddAccount={() => setShowAddAccountModal(true)}
+              onOpenAddTx={() => setShowAddTxModal(true)}
+              onOpenExport={() => setShowExportModal(true)}
+            />
+          )}
+
+          {activeTab === 'transactions' && (
+            <LedgerAndListbox
+              accounts={accounts}
+              transactions={filteredTransactions}
+              envelopes={envelopes.transactions}
+              recurringBills={recurringBills}
+              filters={filters}
+              onUpdateFilters={handleUpdateFilters}
+              onResetFilters={() => setFilters(DEFAULT_FILTERS)}
+              onDeleteTransaction={handleDeleteTransaction}
+              onOpenAddTx={() => setShowAddTxModal(true)}
+              onMarkBillPaid={handleMarkBillPaid}
+            />
+          )}
+
+          {activeTab === 'budgets' && (
+            <BudgetsAndTfsa
+              budgets={budgets}
+              categoryBreakdown={portfolioSummary.categoryBreakdown}
+              tfsa={tfsaProgress}
+              goals={goals}
+              onUpdateBudgetLimit={handleUpdateBudgetLimit}
+              onContributeToGoal={handleContributeToGoal}
+              onOpenAddGoal={() => setShowAddGoalModal(true)}
+            />
+          )}
+
+          {activeTab === 'advice' && <FinancialAdviceView />}
+
+          {activeTab === 'security' && vaultMeta && (
+            <SecurityVaultPanel
+              meta={vaultMeta}
+              sampleEnvelopes={envelopes.transactions}
+              totalEncryptedRecords={totalEncryptedRecords}
+              isSignedIn={Boolean(authUser)}
+              userEmail={authUser?.email ?? null}
+              cloudSyncStatus={cloudSyncStatus}
+              jwtSession={jwtSession}
+              auditData={auditData}
+              syncingServer={syncingServer}
+              avatarId={profileAvatarId}
+              twoFactorStatus={twoFactorStatus}
+              onSelectAvatar={(id) => handleSelectProfileAvatar(id, true)}
+              onBeginTwoFactorSetup={handleBeginTwoFactorSetup}
+              onConfirmTwoFactorSetup={handleConfirmTwoFactorSetup}
+              onRegenerateRecoveryCodes={handleRegenerateRecoveryCodes}
+              onDisableTwoFactor={handleDisableTwoFactor}
+              onRotatePassphrase={handleRotatePassphrase}
+              onResetAllData={handleResetAllData}
+              onLockVault={() => void handleLockAndSignOut()}
+              onExportEncryptedBackup={handleExportEncryptedBackup}
+              onExportCsv={handleExportCsvData}
+              onExportJson={handleExportJsonData}
+              onOpenExport={() => setShowExportModal(true)}
+              onCloudAuthAction={handleCloudAuthAction}
+              onRegisterJwt={handleRegisterJwtInVault}
+              onLoginJwt={handleLoginJwtInVault}
+              onRefreshJwt={handleRefreshJwt}
+              onSyncEncryptedVault={handleSyncEncryptedVault}
+              onLogoutJwt={handleLogoutJwtOnly}
+            />
+          )}
+        </Suspense>
+      </DashboardShell>
+
+      {showAddTxModal && (
+        <AddTransactionModal
+          accounts={accounts}
+          onClose={() => setShowAddTxModal(false)}
+          onSubmit={handleAddTransaction}
+        />
+      )}
+      {showAddAccountModal && (
+        <AddAccountModal
+          onClose={() => setShowAddAccountModal(false)}
+          onSubmit={handleAddAccount}
+        />
+      )}
+      {showAddGoalModal && (
+        <AddGoalModal
+          onClose={() => setShowAddGoalModal(false)}
+          onSubmit={handleAddGoal}
+        />
+      )}
+      {showExportModal && (
+        <ExportDataModal
+          counts={{
+            accounts: accounts.length,
+            transactions: transactions.length,
+            budgets: budgets.length,
+            goals: goals.length,
+          }}
+          onClose={() => setShowExportModal(false)}
+          onExportCsv={handleExportCsvData}
+          onExportJson={handleExportJsonData}
+          onExportEncrypted={handleExportEncryptedBackup}
+        />
+      )}
+    </Suspense>
+  );
+}

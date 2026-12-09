@@ -1,0 +1,826 @@
+import { useState } from 'react';
+import { Download, FileJson, FileSpreadsheet, Lock, X } from 'lucide-react';
+import type {
+  AccountKind,
+  BankAccount,
+  ExpenseCategory,
+  SavingsGoal,
+  SouthAfricanBankCode,
+  TransactionRecord,
+  TransactionType,
+} from '../types/finance';
+import {
+  ALL_EXPENSE_CATEGORIES,
+  BANK_LABELS,
+  validateTransactionInput,
+} from '../utils/finance';
+import { DEMO_VAULT_PASSPHRASE } from '../utils/crypto';
+import { NdebeleBeadStrip } from './BotanicalIllustrations';
+import { RandiMascot } from './SouthAfricanArt';
+
+interface AddTransactionModalProps {
+  accounts: BankAccount[];
+  onClose: () => void;
+  onSubmit: (tx: Omit<TransactionRecord, 'id' | 'cleared'>) => void;
+}
+
+export function AddTransactionModal({ accounts, onClose, onSubmit }: AddTransactionModalProps) {
+  const [merchant, setMerchant] = useState('');
+  const [amount, setAmount] = useState('');
+  const [type, setType] = useState<TransactionType>('expense');
+  const [category, setCategory] = useState<ExpenseCategory>('Groceries');
+  const [accountId, setAccountId] = useState(accounts[0]?.id ?? 'cash');
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [note, setNote] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const result = validateTransactionInput({
+      merchant,
+      amount,
+      type,
+      category,
+      accountId,
+      date,
+      note,
+    });
+    if (!result.ok || !result.value) {
+      setErrors(result.errors);
+      return;
+    }
+    onSubmit(result.value);
+    onClose();
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="add-tx-title"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div className="w-full max-w-lg rv-bezel-shell max-h-[92dvh] overflow-y-auto">
+        <div className="rv-bezel-core overflow-hidden">
+          <NdebeleBeadStrip orientation="horizontal" className="!rounded-none !border-x-0 !border-t-0" />
+          <div className="p-6 space-y-5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 id="add-tx-title" className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
+                Add Money Entry
+              </h2>
+              <p className="text-xs text-[var(--rv-ink-muted)]">
+                Record money you spent, earned, or moved. Saved privately on your device.
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="Close transaction dialog"
+              onClick={onClose}
+              className="w-9 h-9 rounded-full border-[1.5px] border-[var(--rv-border)] inline-flex items-center justify-center hover:bg-[var(--rv-surface)] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            {/* Type Segmented Control */}
+            <div className="grid grid-cols-3 gap-2">
+              {(['expense', 'income', 'transfer'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={type === t}
+                  onClick={() => {
+                    setType(t);
+                    if (t === 'income') {
+                      setCategory('Income & Salary');
+                    } else if (category === 'Income & Salary') {
+                      setCategory('Groceries');
+                    }
+                  }}
+                  className={`h-10 rounded-full border-[1.5px] text-xs font-display font-bold capitalize cursor-pointer transition-colors ${
+                    type === t
+                      ? 'border-[#C9AA72] bg-[#1F513F] text-[#FFFDF8] dark:bg-[#DDA234] dark:text-[#17211B]'
+                      : 'border-[var(--rv-hairline)] bg-[var(--rv-surface)] text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)]'
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+
+            <div>
+              <label htmlFor="tx-merchant" className="block text-xs font-bold mb-1">
+                Merchant / Payee
+              </label>
+              <input
+                id="tx-merchant"
+                type="text"
+                value={merchant}
+                onChange={(e) => setMerchant(e.target.value)}
+                placeholder="e.g. Checkers Sixty60, Engen, Eskom Prepaid"
+                className="w-full h-10 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
+              />
+              {errors.merchant && (
+                <p role="alert" className="text-xs text-[#DE3831] font-semibold mt-1">
+                  {errors.merchant}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label htmlFor="tx-amount" className="block text-xs font-bold mb-1">
+                  Amount (ZAR)
+                </label>
+                <input
+                  id="tx-amount"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder="845.50"
+                  className="w-full h-10 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm font-mono-num"
+                />
+                {errors.amount && (
+                  <p role="alert" className="text-xs text-[#DE3831] font-semibold mt-1">
+                    {errors.amount}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="tx-date" className="block text-xs font-bold mb-1">
+                  Date
+                </label>
+                <input
+                  id="tx-date"
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="w-full h-10 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm font-mono-num"
+                />
+                {errors.date && (
+                  <p role="alert" className="text-xs text-[#DE3831] font-semibold mt-1">
+                    {errors.date}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label htmlFor="tx-category" className="block text-xs font-bold mb-1">
+                  Category
+                </label>
+                <select
+                  id="tx-category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
+                  className="w-full h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
+                >
+                  {ALL_EXPENSE_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="tx-account" className="block text-xs font-bold mb-1">
+                  Account
+                </label>
+                <select
+                  id="tx-account"
+                  value={accountId}
+                  onChange={(e) => setAccountId(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
+                >
+                  {accounts.length === 0 ? (
+                    <option value="cash">Cash / General (No Bank Added Yet)</option>
+                  ) : (
+                    <>
+                      {accounts.map((acc) => (
+                        <option key={acc.id} value={acc.id}>
+                          {acc.name}
+                        </option>
+                      ))}
+                      <option value="cash">Cash / General</option>
+                    </>
+                  )}
+                </select>
+                {errors.accountId && (
+                  <p role="alert" className="text-xs text-[#DE3831] font-semibold mt-1">
+                    {errors.accountId}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="tx-note" className="block text-xs font-bold mb-1">
+                Note (Optional)
+              </label>
+              <input
+                id="tx-note"
+                type="text"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="e.g. Monthly groceries or petrol slip"
+                className="w-full h-10 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-5 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] text-xs font-display font-bold hover:bg-[var(--rv-surface)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-6 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer"
+              >
+                Save Entry
+              </button>
+            </div>
+          </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface AddAccountModalProps {
+  onClose: () => void;
+  onSubmit: (account: Omit<BankAccount, 'id' | 'updatedAtIso'>) => void;
+}
+
+export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
+  const [name, setName] = useState('');
+  const [bank, setBank] = useState<SouthAfricanBankCode>('fnb');
+  const [kind, setKind] = useState<AccountKind>('savings');
+  const [last4, setLast4] = useState('');
+  const [balance, setBalance] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsedBal = Number(balance.replace(/[,\s]/g, ''));
+    if (!name.trim()) {
+      setError('Account nickname is required.');
+      return;
+    }
+    const trimmedLast4 = last4.trim();
+    if (trimmedLast4 && !/^\d{4}$/.test(trimmedLast4)) {
+      setError('Enter 4 digits for the card/account ending, or leave it blank.');
+      return;
+    }
+    if (!balance.trim() || !Number.isFinite(parsedBal)) {
+      setError('Enter a valid starting ZAR balance (e.g. 0 or 5000).');
+      return;
+    }
+    const accentByBank: Record<SouthAfricanBankCode, BankAccount['accentColor']> = {
+      fnb: 'green',
+      capitec: 'blue',
+      standard: 'blue',
+      absa: 'red',
+      nedbank: 'green',
+      discovery: 'gold',
+      tymebank: 'gold',
+      easyequities: 'red',
+    };
+    onSubmit({
+      name: name.trim(),
+      bank,
+      kind,
+      last4: trimmedLast4 || '0000',
+      balance: Math.round(parsedBal * 100) / 100,
+      accentColor: accentByBank[bank],
+    });
+    onClose();
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="add-acc-title"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div className="w-full max-w-md rv-bezel-shell">
+        <div className="rv-bezel-core overflow-hidden">
+          <NdebeleBeadStrip orientation="horizontal" className="!rounded-none !border-x-0 !border-t-0" />
+          <div className="p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 id="add-acc-title" className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
+              Add South African Account
+            </h2>
+            <button
+              type="button"
+              aria-label="Close account dialog"
+              onClick={onClose}
+              className="w-9 h-9 rounded-full border-[1.5px] border-[var(--rv-border)] inline-flex items-center justify-center hover:bg-[var(--rv-surface)] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            <div>
+              <label htmlFor="acc-name" className="block text-xs font-bold mb-1">
+                Account Label
+              </label>
+              <input
+                id="acc-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Nedbank Savvy Plus"
+                className="w-full h-10 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="acc-bank" className="block text-xs font-bold mb-1">
+                  Institution
+                </label>
+                <select
+                  id="acc-bank"
+                  value={bank}
+                  onChange={(e) => setBank(e.target.value as SouthAfricanBankCode)}
+                  className="w-full h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
+                >
+                  {(Object.keys(BANK_LABELS) as SouthAfricanBankCode[]).map((code) => (
+                    <option key={code} value={code}>
+                      {BANK_LABELS[code]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="acc-kind" className="block text-xs font-bold mb-1">
+                  Account Type
+                </label>
+                <select
+                  id="acc-kind"
+                  value={kind}
+                  onChange={(e) => setKind(e.target.value as AccountKind)}
+                  className="w-full h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
+                >
+                  <option value="cheque">Cheque</option>
+                  <option value="savings">Savings</option>
+                  <option value="tfsa">SARS TFSA</option>
+                  <option value="stokvel">Stokvel</option>
+                  <option value="credit">Credit Card</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="acc-last4" className="block text-xs font-bold mb-1">
+                  Last 4 Digits (Optional)
+                </label>
+                <input
+                  id="acc-last4"
+                  type="text"
+                  maxLength={4}
+                  value={last4}
+                  onChange={(e) => setLast4(e.target.value.replace(/\D/g, ''))}
+                  placeholder="4821"
+                  className="w-full h-10 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm font-mono-num"
+                />
+              </div>
+              <div>
+                <label htmlFor="acc-balance" className="block text-xs font-bold mb-1">
+                  Balance (ZAR)
+                </label>
+                <input
+                  id="acc-balance"
+                  type="number"
+                  step="0.01"
+                  value={balance}
+                  onChange={(e) => setBalance(e.target.value)}
+                  placeholder="15000.00"
+                  className="w-full h-10 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm font-mono-num"
+                />
+              </div>
+            </div>
+
+            {error && (
+              <p role="alert" className="text-xs text-[#DE3831] font-semibold">
+                {error}
+              </p>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] text-xs font-display font-bold hover:bg-[var(--rv-surface)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-5 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer"
+              >
+                Save Account
+              </button>
+            </div>
+          </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface AddGoalModalProps {
+  onClose: () => void;
+  onSubmit: (goal: Omit<SavingsGoal, 'id'>) => void;
+}
+
+export function AddGoalModal({ onClose, onSubmit }: AddGoalModalProps) {
+  const [title, setTitle] = useState('');
+  const [institution, setInstitution] = useState('TymeBank GoalSave');
+  const [targetAmount, setTargetAmount] = useState('');
+  const [currentAmount, setCurrentAmount] = useState('0');
+  const [targetDate, setTargetDate] = useState('2027-06-30');
+  const [kind, setKind] = useState<SavingsGoal['kind']>('stokvel');
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const target = Number(targetAmount);
+    const current = Number(currentAmount || '0');
+    if (!title.trim()) {
+      setError('Goal name is required.');
+      return;
+    }
+    if (!Number.isFinite(target) || target <= 0) {
+      setError('Enter a target ZAR amount above 0.');
+      return;
+    }
+    onSubmit({
+      title: title.trim(),
+      institution: institution.trim() || 'South African Vault',
+      targetAmount: Math.round(target * 100) / 100,
+      currentAmount: Math.max(0, Math.round(current * 100) / 100),
+      monthlyContribution: Math.round((target / 12) * 100) / 100,
+      targetDate,
+      kind,
+      accent: kind === 'tfsa' ? 'gold' : kind === 'stokvel' ? 'blue' : 'green',
+    });
+    onClose();
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="add-goal-title"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div className="w-full max-w-md rv-bezel-shell">
+        <div className="rv-bezel-core overflow-hidden">
+          <NdebeleBeadStrip orientation="horizontal" className="!rounded-none !border-x-0 !border-t-0" />
+          <div className="p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 id="add-goal-title" className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
+              Create ZAR Savings Goal
+            </h2>
+            <button
+              type="button"
+              aria-label="Close goal dialog"
+              onClick={onClose}
+              className="w-9 h-9 rounded-full border-[1.5px] border-[var(--rv-border)] inline-flex items-center justify-center hover:bg-[var(--rv-surface)] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            <div>
+              <label htmlFor="goal-title" className="block text-xs font-bold mb-1">
+                Goal Name
+              </label>
+              <input
+                id="goal-title"
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Garden Route Roadtrip or Borehole Fund"
+                className="w-full h-10 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="goal-kind" className="block text-xs font-bold mb-1">
+                  Category
+                </label>
+                <select
+                  id="goal-kind"
+                  value={kind}
+                  onChange={(e) => setKind(e.target.value as SavingsGoal['kind'])}
+                  className="w-full h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
+                >
+                  <option value="stokvel">Stokvel</option>
+                  <option value="tfsa">SARS TFSA</option>
+                  <option value="emergency">Emergency / Solar</option>
+                  <option value="travel">Holiday / Travel</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="goal-inst" className="block text-xs font-bold mb-1">
+                  Bank / Platform
+                </label>
+                <input
+                  id="goal-inst"
+                  type="text"
+                  value={institution}
+                  onChange={(e) => setInstitution(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="goal-target" className="block text-xs font-bold mb-1">
+                  Target (ZAR)
+                </label>
+                <input
+                  id="goal-target"
+                  type="number"
+                  value={targetAmount}
+                  onChange={(e) => setTargetAmount(e.target.value)}
+                  placeholder="25000"
+                  className="w-full h-10 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm font-mono-num"
+                />
+              </div>
+              <div>
+                <label htmlFor="goal-current" className="block text-xs font-bold mb-1">
+                  Saved So Far (ZAR)
+                </label>
+                <input
+                  id="goal-current"
+                  type="number"
+                  value={currentAmount}
+                  onChange={(e) => setCurrentAmount(e.target.value)}
+                  className="w-full h-10 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm font-mono-num"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="goal-date" className="block text-xs font-bold mb-1">
+                Target Date
+              </label>
+              <input
+                id="goal-date"
+                type="date"
+                value={targetDate}
+                onChange={(e) => setTargetDate(e.target.value)}
+                className="w-full h-10 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm font-mono-num"
+              />
+            </div>
+
+            {error && (
+              <p role="alert" className="text-xs text-[#DE3831] font-semibold">
+                {error}
+              </p>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] text-xs font-display font-bold hover:bg-[var(--rv-surface)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-5 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer"
+              >
+                Save Goal
+              </button>
+            </div>
+          </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface LockedVaultGateProps {
+  isCustomPassphrase: boolean;
+  isCloudMode: boolean;
+  errorMessage: string | null;
+  unlocking: boolean;
+  onUnlock: (passphrase: string) => Promise<void>;
+}
+
+export function LockedVaultGate({
+  isCustomPassphrase,
+  isCloudMode,
+  errorMessage,
+  unlocking,
+  onUnlock,
+}: LockedVaultGateProps) {
+  const [passphrase, setPassphrase] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passphrase) return;
+    await onUnlock(passphrase);
+  };
+
+  return (
+    <div className="min-h-[100dvh] flex items-center justify-center p-6 bg-[var(--rv-canvas)] text-[var(--rv-ink)]">
+      <div className="w-full max-w-md rv-bezel-shell">
+        <div className="rv-bezel-core p-8 space-y-6 text-center">
+          <div className="flex justify-center">
+            <RandiMascot locked={true} className="w-36 h-36" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
+              RandVault is Locked
+            </h1>
+            <p className="text-sm text-[var(--rv-ink-muted)] leading-relaxed">
+              Your derived AES-256-GCM key has been cleared from memory. Enter your{' '}
+              {isCloudMode ? 'Cloud Vault' : 'Local Vault'} passphrase to decrypt your ZAR accounts
+              and ledger.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-3 text-left">
+            <div>
+              <label htmlFor="unlock-passphrase" className="block text-xs font-bold mb-1">
+                Vault Passphrase
+              </label>
+              <input
+                id="unlock-passphrase"
+                type="password"
+                value={passphrase}
+                onChange={(e) => setPassphrase(e.target.value)}
+                placeholder="Enter your AES-256 vault passphrase"
+                autoComplete="current-password"
+                className="w-full h-11 px-4 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
+              />
+            </div>
+
+            {!isCustomPassphrase && !isCloudMode && (
+              <p className="text-xs text-[var(--rv-ink-muted)] font-mono-num">
+                Starter demo passphrase:{' '}
+                <strong className="text-[var(--rv-ink)]">{DEMO_VAULT_PASSPHRASE}</strong>
+              </p>
+            )}
+
+            {errorMessage && (
+              <p role="alert" className="text-xs font-bold text-[#DE3831]">
+                {errorMessage}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={unlocking || !passphrase}
+              className="w-full h-11 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] font-display font-bold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#184132] disabled:opacity-50 shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer"
+            >
+              <Lock className="w-4 h-4" />
+              <span>{unlocking ? 'Deriving PBKDF2-310k Key…' : 'Decrypt & Unlock Vault'}</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface ExportDataModalProps {
+  counts: {
+    accounts: number;
+    transactions: number;
+    budgets: number;
+    goals: number;
+  };
+  onClose: () => void;
+  onExportCsv: () => void;
+  onExportJson: () => void;
+  onExportEncrypted?: () => void;
+}
+
+export function ExportDataModal({
+  counts,
+  onClose,
+  onExportCsv,
+  onExportJson,
+}: ExportDataModalProps) {
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="export-data-title"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div className="w-full max-w-md rv-bezel-shell">
+        <div className="rv-bezel-core overflow-hidden">
+          <NdebeleBeadStrip orientation="horizontal" className="!rounded-none !border-x-0 !border-t-0" />
+          <div className="p-6 space-y-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 id="export-data-title" className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
+                Export All My Data
+              </h2>
+              <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
+                Download a full copy of your accounts, spending, budgets, and goals anytime.
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="Close export dialog"
+              onClick={onClose}
+              className="w-9 h-9 rounded-full border-[1.5px] border-[var(--rv-border)] inline-flex items-center justify-center hover:bg-[var(--rv-surface)] cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="rounded-xl border border-[var(--rv-hairline)] bg-[var(--rv-surface)] px-4 py-2.5 text-xs font-mono-num text-[var(--rv-ink-muted)] flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong className="text-[var(--rv-ink)]">{counts.accounts}</strong>{' '}
+              {counts.accounts === 1 ? 'account' : 'accounts'}
+            </span>
+            <span>·</span>
+            <span>
+              <strong className="text-[var(--rv-ink)]">{counts.transactions}</strong>{' '}
+              {counts.transactions === 1 ? 'entry' : 'entries'}
+            </span>
+            <span>·</span>
+            <span>
+              <strong className="text-[var(--rv-ink)]">{counts.goals}</strong>{' '}
+              {counts.goals === 1 ? 'goal' : 'goals'}
+            </span>
+          </div>
+
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                onExportCsv();
+                onClose();
+              }}
+              className="w-full p-4 rounded-2xl border border-[#C9AA72] bg-[#1F513F] text-[#FFFDF8] text-left flex items-center justify-between gap-3 hover:bg-[#184132] active:scale-[0.99] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <FileSpreadsheet className="w-5 h-5 text-[#E4A93C] shrink-0" strokeWidth={2} />
+                <div className="min-w-0">
+                  <div className="font-display text-sm font-bold">
+                    Download Excel / CSV Spreadsheet
+                  </div>
+                  <div className="text-xs opacity-90">
+                    Opens in Excel, Google Sheets, or Numbers (.csv)
+                  </div>
+                </div>
+              </div>
+              <Download className="w-4 h-4 shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onExportJson();
+                onClose();
+              }}
+              className="w-full p-4 rounded-2xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-left flex items-center justify-between gap-3 hover:bg-[var(--rv-surface)] active:scale-[0.99] transition-transform cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <FileJson className="w-5 h-5 text-[#2B629E] dark:text-[#7DD3FC] shrink-0" strokeWidth={2} />
+                <div className="min-w-0">
+                  <div className="font-display text-sm font-bold text-[var(--rv-ink)]">
+                    Download Full JSON Data
+                  </div>
+                  <div className="text-xs text-[var(--rv-ink-muted)]">
+                    Complete readable backup of everything (.json)
+                  </div>
+                </div>
+              </div>
+              <Download className="w-4 h-4 text-[var(--rv-ink-muted)] shrink-0" />
+            </button>
+          </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
