@@ -6,6 +6,8 @@ import proteaSprigPng from '../assets/images/protea_corner_sprig.png';
 import penguinProteaPng from '../assets/images/penguin_protea_vignette.png';
 import sunbirdBranchPng from '../assets/images/sunbird_branch_vignette.png';
 import bouldersPenguinsPng from '../assets/images/boulders_beach_penguins.png';
+import categorySugarbirdBasketWebp from '../assets/images/category_sugarbird_basket.webp';
+import goalsPenguinsSignpostWebp from '../assets/images/goals_penguins_signpost.webp';
 import proteaEtchingLightWebp from '../assets/images/etched/protea_etching_light.webp';
 import proteaEtchingDarkWebp from '../assets/images/etched/protea_etching_dark.webp';
 import tabOverviewWebp from '../assets/images/etched/tab_overview.webp';
@@ -385,6 +387,38 @@ export function BouldersBeachPenguinsScene({ className = '' }: { className?: str
     <TransparentPngImg
       src={bouldersPenguinsPng}
       alt="Two watercolor African Penguins standing on Boulders Beach coastal granite rocks"
+      className={className}
+      fallback={
+        <div
+          aria-hidden="true"
+          className={`rounded-2xl bg-[var(--rv-surface)] border border-[var(--rv-border)] ${className}`}
+        />
+      }
+    />
+  );
+}
+
+export function CategorySugarbirdBasketScene({ className = '' }: { className?: string }) {
+  return (
+    <TransparentPngImg
+      src={categorySugarbirdBasketWebp}
+      alt="Watercolor Cape Sugarbird perched on a King Protea beside Strelitzia blossoms and an Ndebele woven basket"
+      className={className}
+      fallback={
+        <div
+          aria-hidden="true"
+          className={`rounded-2xl bg-[var(--rv-surface)] border border-[var(--rv-border)] ${className}`}
+        />
+      }
+    />
+  );
+}
+
+export function SavingsGoalsPenguinSignpostScene({ className = '' }: { className?: string }) {
+  return (
+    <TransparentPngImg
+      src={goalsPenguinsSignpostWebp}
+      alt="Watercolor African Penguins at Boulders Beach beside a wooden signpost for Emergency Fund, Stokvel, Holiday, and Tax-Free goals"
       className={className}
       fallback={
         <div

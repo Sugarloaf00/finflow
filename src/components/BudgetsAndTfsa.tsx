@@ -8,10 +8,10 @@ import {
   type TfsaProgress,
 } from '../utils/finance';
 import {
-  BouldersBeachPenguinsScene,
-  HeaderBotanicalGarland,
+  CategorySugarbirdBasketScene,
   PerchedSunbirdIllustration,
   ProteaCornerSprig,
+  SavingsGoalsPenguinSignpostScene,
 } from './BotanicalIllustrations';
 
 interface BudgetsAndTfsaProps {
@@ -191,18 +191,34 @@ export function BudgetsAndTfsa({
         </div>
 
         {categoryBreakdown.length === 0 ? (
-          <div className="relative overflow-hidden rv-dashed-parchment px-6 py-6 sm:px-10 sm:py-7 flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-8">
-            <div className="relative flex items-center justify-center shrink-0">
-              <HeaderBotanicalGarland className="w-56 h-24 sm:w-64 sm:h-28" />
-            </div>
-            <div className="text-center space-y-1.5 max-w-md">
-              <p className="font-display text-base font-extrabold text-[var(--rv-ink)]">
-                No category spending yet
-              </p>
-              <p className="text-xs sm:text-sm text-[var(--rv-ink-muted)] leading-relaxed">
-                As soon as you add an expense (like groceries, petrol, or electricity), your monthly
-                category bars will appear here automatically.
-              </p>
+          <div className="rv-parchment-double-frame">
+            <div className="relative overflow-hidden rv-parchment-double-inner min-h-[156px] sm:min-h-[168px] flex flex-col sm:flex-row items-center">
+              <ProteaCornerSprig
+                variant="top-left"
+                className="pointer-events-none absolute top-1 left-1 w-13 h-10 sm:w-16 sm:h-12 opacity-90 z-10"
+              />
+              <ProteaCornerSprig
+                variant="top-right"
+                className="pointer-events-none absolute top-1 right-1 w-13 h-10 sm:w-16 sm:h-12 opacity-90 z-10"
+              />
+              <ProteaCornerSprig
+                variant="bottom-right"
+                className="pointer-events-none absolute bottom-1 right-1 w-13 h-10 sm:w-16 sm:h-12 opacity-90 z-10"
+              />
+
+              <div className="relative z-10 w-full sm:w-[34%] lg:w-[33%] flex items-end justify-center sm:justify-start self-end pt-4 sm:pt-2 pl-1 sm:pl-2">
+                <CategorySugarbirdBasketScene className="w-68 sm:w-full max-w-[330px] h-auto object-contain object-bottom -mb-1" />
+              </div>
+
+              <div className="relative z-10 flex-1 px-6 py-5 sm:py-6 sm:pr-16 lg:pr-28 text-center space-y-1.5">
+                <p className="font-display text-base sm:text-[17px] font-extrabold text-[var(--rv-ink)]">
+                  No category spending yet
+                </p>
+                <p className="text-xs sm:text-[13.5px] text-[var(--rv-ink-muted)] leading-relaxed max-w-md mx-auto">
+                  As soon as you add an expense (like groceries, petrol, or electricity),
+                  <br className="hidden md:inline" /> your monthly category bars will appear here automatically.
+                </p>
+              </div>
             </div>
           </div>
         ) : (
@@ -330,38 +346,43 @@ export function BudgetsAndTfsa({
         </div>
 
         {goals.length === 0 ? (
-          <div className="relative overflow-hidden rv-dashed-parchment px-6 py-8 sm:px-10 sm:py-10 flex flex-col lg:flex-row items-center justify-between gap-6">
-            {/* Bottom-Left Boulders Beach Penguins + Protea Scene */}
-            <div className="relative flex items-end justify-center shrink-0 lg:w-64">
-              <ProteaCornerSprig
-                variant="bottom-left"
-                className="absolute -left-5 -bottom-4 w-24 h-20 opacity-85 z-0"
-              />
-              <BouldersBeachPenguinsScene className="relative z-10 w-52 h-36 sm:w-56 sm:h-38" />
-            </div>
+          <div className="rv-ndebele-triangle-outer">
+            <div className="rv-ndebele-triangle-band">
+              <div className="relative overflow-hidden rv-ndebele-triangle-inner min-h-[196px] sm:min-h-[214px] flex flex-col md:flex-row items-center">
+                <ProteaCornerSprig
+                  variant="top-right"
+                  className="pointer-events-none absolute top-1 right-1 w-13 h-10 sm:w-16 sm:h-12 opacity-90 z-10"
+                />
+                <ProteaCornerSprig
+                  variant="bottom-right"
+                  className="pointer-events-none absolute bottom-1 right-1 w-13 h-10 sm:w-16 sm:h-12 opacity-90 z-10"
+                />
 
-            {/* Center: Clear savings goal call-to-action */}
-            <div className="relative z-10 text-center space-y-2.5 max-w-md mx-auto">
-              <p className="font-display text-base sm:text-lg font-extrabold text-[var(--rv-ink)]">
-                No savings goals yet
-              </p>
-              <p className="text-xs sm:text-sm text-[var(--rv-ink-muted)] leading-relaxed">
-                Create a goal for your emergency fund, tax-free savings, stokvel, or holiday and track
-                your progress step by step.
-              </p>
-              <div className="pt-1.5">
-                <button
-                  type="button"
-                  onClick={onOpenAddGoal}
-                  className="inline-flex items-center gap-1.5 px-6 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer"
-                >
-                  <Plus className="w-4 h-4 text-[#E4A93C]" strokeWidth={2.5} />
-                  <span>Create Savings Goal</span>
-                </button>
+                <div className="relative z-10 w-full md:w-[36%] lg:w-[35%] flex items-end justify-center md:justify-start self-stretch">
+                  <SavingsGoalsPenguinSignpostScene className="w-76 sm:w-84 md:w-full max-w-[365px] h-auto object-contain object-left-bottom self-end" />
+                </div>
+
+                <div className="relative z-10 flex-1 px-6 py-6 md:py-7 md:pr-16 lg:pr-28 text-center space-y-2.5">
+                  <p className="font-display text-base sm:text-[17.5px] font-extrabold text-[var(--rv-ink)]">
+                    No savings goals yet
+                  </p>
+                  <p className="text-xs sm:text-[13.5px] text-[var(--rv-ink-muted)] leading-relaxed max-w-lg mx-auto">
+                    Create a goal for your emergency fund, tax-free savings, stokvel, or
+                    <br className="hidden md:inline" /> holiday and track your progress step by step.
+                  </p>
+                  <div className="pt-1.5">
+                    <button
+                      type="button"
+                      onClick={onOpenAddGoal}
+                      className="inline-flex items-center justify-center gap-1.5 px-6 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] text-xs font-display font-bold hover:bg-[#184132] active:scale-[0.98] transition-all shadow-sm cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" strokeWidth={2.4} />
+                      <span>Create Savings Goal</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
-
-            <div className="hidden lg:block w-36 shrink-0" aria-hidden="true" />
           </div>
         ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
