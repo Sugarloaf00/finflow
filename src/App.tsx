@@ -82,7 +82,10 @@ import {
   type TwoFactorSetupResponse,
   type TwoFactorStatusResponse,
 } from './lib/jwtApi';
-import { TwoFactorLoginScreen } from './components/TwoFactorLoginScreen';
+import {
+  TwoFactorLoginScreen,
+  type ReturningProfileHint,
+} from './components/TwoFactorLoginScreen';
 import type { DashboardTab } from './components/DashboardShell';
 import {
   getProfileAvatar,
@@ -143,6 +146,38 @@ const DEFAULT_FILTERS: LedgerFilterState = {
   period: 'all',
 };
 
+const RETURNING_PROFILE_STORAGE_KEY = 'finflow_returning_profile';
+
+function loadReturningProfile(): ReturningProfileHint | null {
+  try {
+    const raw = localStorage.getItem(RETURNING_PROFILE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ReturningProfileHint>;
+    if (typeof parsed.email === 'string' && parsed.email.trim()) {
+      return {
+        name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : 'Friend',
+        email: parsed.email.trim(),
+        avatarId: parsed.avatarId ?? loadStoredProfileAvatar(),
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function saveReturningProfile(profile: ReturningProfileHint | null): void {
+  try {
+    if (!profile) {
+      localStorage.removeItem(RETURNING_PROFILE_STORAGE_KEY);
+    } else {
+      localStorage.setItem(RETURNING_PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function readInitialTheme(): 'light' | 'dark' {
   try {
     return localStorage.getItem('finflow_theme') === 'dark' ? 'dark' : 'light';
@@ -157,6 +192,9 @@ export default function App() {
   const [selectedMonthKey, setSelectedMonthKey] = useState<string>(() => getCurrentMonthKey());
   const [profileAvatarId, setProfileAvatarId] = useState<ProfileAvatarId>(() =>
     loadStoredProfileAvatar()
+  );
+  const [returningProfile, setReturningProfile] = useState<ReturningProfileHint | null>(() =>
+    loadReturningProfile()
   );
   const [saTaxRules, setSaTaxRules] = useState<SaTaxRulesConfig>(
     () => loadInitialSaTaxRules().rules
@@ -238,6 +276,14 @@ export default function App() {
     });
     const unsub = onAuthStateChanged(auth, (user) => {
       setAuthUser(user);
+      if (user?.email) {
+        const nextHint: ReturningProfileHint = {
+          name: user.displayName?.trim() || user.email.split('@')[0] || 'Friend',
+          email: user.email,
+          avatarId: loadStoredProfileAvatar(),
+        };
+        setReturningProfile((prev) => prev ?? nextHint);
+      }
     });
     const warmTimer = window.setTimeout(() => {
       void loadDashboardShell();
@@ -268,6 +314,12 @@ export default function App() {
     (nextId: ProfileAvatarId, announce = false) => {
       setProfileAvatarId(nextId);
       saveStoredProfileAvatar(nextId);
+      setReturningProfile((prev) => {
+        if (!prev) return prev;
+        const updated = { ...prev, avatarId: nextId };
+        saveReturningProfile(updated);
+        return updated;
+      });
       void restSavePreferences(jwtSession?.accessToken ?? null, { avatarId: nextId });
       if (announce) {
         const chosen = getProfileAvatar(nextId);
@@ -496,12 +548,54 @@ export default function App() {
       })),
     ]);
     await opts.beforeEnter?.();
+    const profileHint: ReturningProfileHint = {
+      name: session.user.name || session.user.email.split('@')[0] || 'Friend',
+      email: session.user.email,
+      avatarId: loadStoredProfileAvatar(),
+    };
+    saveReturningProfile(profileHint);
+    setReturningProfile(profileHint);
     setJwtSession(session);
     setAuditData(audit);
     setTwoFactorStatus(tfaStatus);
     setActiveTab('overview');
     setIsAuthenticated(true);
     flashBanner(opts.banner);
+  };
+
+  const handleQuickResumeSession = async (opts?: { beforeEnter?: () => Promise<void> }) => {
+    if (!authUser?.email) {
+      throw new Error('Please enter your password to sign in.');
+    }
+    const idToken = await authUser.getIdToken();
+    const session: JwtSessionState = {
+      accessToken: idToken,
+      refreshToken: authUser.refreshToken || '',
+      expiresAt: Date.now() + 3600 * 1000,
+      jti: `fb_${authUser.uid}_${Date.now()}`,
+      user: {
+        id: authUser.uid,
+        name:
+          authUser.displayName?.trim() ||
+          returningProfile?.name ||
+          authUser.email.split('@')[0] ||
+          'Friend',
+        email: authUser.email,
+        twoFactorEnabled: false,
+      },
+    };
+    await finalizeAuthenticatedEntry(session, {
+      beforeEnter: opts?.beforeEnter,
+      banner: `Welcome back, ${session.user.name.split(' ')[0]}.`,
+    });
+  };
+
+  const handleForgetReturningProfile = () => {
+    saveReturningProfile(null);
+    setReturningProfile(null);
+    if (auth.currentUser) {
+      void signOut(auth).catch(() => {});
+    }
   };
 
   const handleGatePasswordLogin = async (input: {
@@ -1356,6 +1450,10 @@ export default function App() {
         isCustomPassphrase={vaultMeta?.isCustomPassphrase ?? false}
         selectedAvatarId={profileAvatarId}
         onSelectAvatar={(id) => handleSelectProfileAvatar(id, false)}
+        returningProfile={returningProfile}
+        canQuickResume={Boolean(authUser?.email)}
+        onQuickResume={handleQuickResumeSession}
+        onForgetReturningProfile={handleForgetReturningProfile}
         onPasswordLogin={handleGatePasswordLogin}
         onVerifyTwoFactorLogin={handleGateVerifyTwoFactorLogin}
         onPasswordRegister={handleGatePasswordRegister}

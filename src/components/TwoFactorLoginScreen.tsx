@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -14,7 +14,11 @@ import {
 } from 'lucide-react';
 import finflowLoginLogo from '../assets/images/finflow_login_logo.webp';
 import mountainHorizonImg from '../assets/images/finflow_sa_mountain_horizon.webp';
-import { ProfileAvatarPicker, type ProfileAvatarId } from './ProfileAvatarPicker';
+import {
+  getProfileAvatar,
+  ProfileAvatarPicker,
+  type ProfileAvatarId,
+} from './ProfileAvatarPicker';
 import { OtpCodeInput } from './OtpCodeInput';
 import type {
   TwoFactorChallengeResponse,
@@ -22,12 +26,22 @@ import type {
   TwoFactorSetupResponse,
 } from '../lib/jwtApi';
 
+export interface ReturningProfileHint {
+  name: string;
+  email: string;
+  avatarId: ProfileAvatarId;
+}
+
 interface TwoFactorLoginScreenProps {
   theme: 'light' | 'dark';
   onToggleTheme: (next: 'light' | 'dark') => void;
   isCustomPassphrase: boolean;
   selectedAvatarId: ProfileAvatarId;
   onSelectAvatar: (id: ProfileAvatarId) => void;
+  returningProfile?: ReturningProfileHint | null;
+  canQuickResume?: boolean;
+  onQuickResume?: (opts?: { beforeEnter?: () => Promise<void> }) => Promise<void>;
+  onForgetReturningProfile?: () => void;
   onPasswordLogin: (input: {
     email: string;
     password: string;
@@ -55,7 +69,7 @@ interface TwoFactorLoginScreenProps {
   onCancelPendingRegistration: () => void;
 }
 
-type AuthView = 'login' | 'register' | 'verify-2fa' | 'enroll-2fa' | 'enroll-recovery';
+type AuthView = 'welcome-back' | 'login' | 'register' | 'verify-2fa' | 'enroll-2fa' | 'enroll-recovery';
 
 /** Detailed illustrated South African Hadeda Ibis (Bostrychia hagedash) in flight */
 function HadedaIbisSvg({
@@ -356,6 +370,10 @@ export function TwoFactorLoginScreen({
   isCustomPassphrase,
   selectedAvatarId,
   onSelectAvatar,
+  returningProfile = null,
+  canQuickResume = false,
+  onQuickResume,
+  onForgetReturningProfile,
   onPasswordLogin,
   onVerifyTwoFactorLogin,
   onPasswordRegister,
@@ -363,13 +381,55 @@ export function TwoFactorLoginScreen({
   onCompleteRegistrationEntry,
   onCancelPendingRegistration,
 }: TwoFactorLoginScreenProps) {
-  const [view, setView] = useState<AuthView>('login');
+  const [view, setView] = useState<AuthView>(() =>
+    returningProfile ? 'welcome-back' : 'login'
+  );
   const [isEntering3D, setIsEntering3D] = useState(false);
 
   // Credential fields
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+
+  // If Firebase restores an active user right after mount while inputs are still blank, show Welcome Back
+  useEffect(() => {
+    if (returningProfile && view === 'login' && !email && !password) {
+      setView('welcome-back');
+    }
+  }, [returningProfile, view, email, password]);
+
+  const handleWelcomeBackSignIn = async () => {
+    setError(null);
+    if (canQuickResume && onQuickResume) {
+      setSubmitting(true);
+      try {
+        await onQuickResume({ beforeEnter: play3DParallaxTransition });
+      } catch (err) {
+        setIsEntering3D(false);
+        setError(err instanceof Error ? err.message : 'Unable to sign in. Please enter your password.');
+        if (returningProfile?.email) {
+          setEmail(returningProfile.email);
+        }
+        setView('login');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+    if (returningProfile?.email) {
+      setEmail(returningProfile.email);
+    }
+    setView('login');
+  };
+
+  const handleNotYouSignUp = () => {
+    setError(null);
+    setEmail('');
+    setPassword('');
+    setName('');
+    onForgetReturningProfile?.();
+    setView('register');
+  };
   const [showPassword, setShowPassword] = useState(false);
   const [vaultPassphrase, setVaultPassphrase] = useState('');
   const [enable2faOnSignUp, setEnable2faOnSignUp] = useState(true);
@@ -768,6 +828,67 @@ export function TwoFactorLoginScreen({
                 autoComplete="current-password"
                 className="w-full h-10 px-3.5 rounded-xl border-2 border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
               />
+            )}
+
+            {/* === VIEW 0: WELCOME BACK (CENTERED PROFILE PIC + 1-CLICK SIGN IN) === */}
+            {view === 'welcome-back' && returningProfile && (
+              <div
+                data-testid="welcome-back-view"
+                className="ff-tab-fade flex flex-col items-center text-center space-y-4 pt-1"
+              >
+                <div className="relative w-24 h-24 rounded-full p-1 bg-[var(--rv-surface)] ring-2 ring-[#1F513F] ring-offset-2 ring-offset-[var(--rv-surface-elevated)] shadow-[0_12px_26px_-10px_rgba(31,81,63,0.45)] flex items-center justify-center">
+                  <img
+                    src={getProfileAvatar(returningProfile.avatarId).src}
+                    alt={returningProfile.name}
+                    draggable={false}
+                    className="w-full h-full object-contain select-none"
+                  />
+                </div>
+
+                <div className="space-y-0.5">
+                  <h1 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
+                    Welcome back, {returningProfile.name.trim().split(' ')[0] || 'Friend'}
+                  </h1>
+                  <p className="text-xs text-[var(--rv-ink-muted)] truncate max-w-[260px]">
+                    {returningProfile.email}
+                  </p>
+                </div>
+
+                {error && (
+                  <p
+                    role="alert"
+                    className="text-xs font-semibold text-[#DE3831] flex items-center gap-1.5"
+                  >
+                    <ShieldAlert className="w-4 h-4 shrink-0" />
+                    <span>{error}</span>
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  data-testid="welcome-back-signin-btn"
+                  disabled={submitting}
+                  onClick={handleWelcomeBackSignIn}
+                  className="group w-full h-11 pl-5 pr-1.5 rounded-full bg-[#007749] text-white border-2 border-[#030507] font-display font-bold text-xs flex items-center justify-between hover:opacity-95 active:scale-[0.98] transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] disabled:opacity-50 cursor-pointer"
+                >
+                  <span>{submitting ? 'Signing In…' : 'Sign In'}</span>
+                  <span className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </span>
+                </button>
+
+                <p className="text-xs text-[var(--rv-ink-muted)] pt-0.5">
+                  Not you?{' '}
+                  <button
+                    type="button"
+                    data-testid="welcome-back-signup-btn"
+                    onClick={handleNotYouSignUp}
+                    className="font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline cursor-pointer"
+                  >
+                    Sign up
+                  </button>
+                </p>
+              </div>
             )}
 
             {/* === VIEW 1 & 2: SIGN IN / SIGN UP === */}
