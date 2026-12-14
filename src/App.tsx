@@ -90,6 +90,7 @@ import {
   saveStoredProfileAvatar,
   type ProfileAvatarId,
 } from './components/ProfileAvatarPicker';
+import { preloadAllAppImages } from './lib/preloadAssets';
 
 // Code-split heavy post-login dashboard views & modals for instant Frame-1 login load
 const loadDashboardShell = () =>
@@ -215,8 +216,9 @@ export default function App() {
     }
   }, [theme]);
 
-  // Probe backend mode & warm dashboard chunks in idle time so transition is instant
+  // Probe backend mode, preload all artwork into GPU cache, and warm dashboard chunks
   useEffect(() => {
+    preloadAllAppImages();
     void resolveBackendMode();
     const unsub = onAuthStateChanged(auth, (user) => {
       setAuthUser(user);

@@ -44,8 +44,8 @@ function TransparentPngImg({
     <img
       src={src}
       alt={alt}
-      loading={eager ? 'eager' : 'lazy'}
-      decoding="async"
+      loading="eager"
+      decoding="sync"
       referrerPolicy="no-referrer"
       draggable={false}
       onError={() => setFailed(true)}
@@ -241,16 +241,16 @@ export function SidebarBotanicalWatermark({ className = '' }: { className?: stri
           <img
             src={proteaEtchingLightWebp}
             alt=""
-            loading="lazy"
-            decoding="async"
+            loading="eager"
+            decoding="sync"
             draggable={false}
             className={`pointer-events-none select-none object-contain dark:hidden ${slotClass}`}
           />
           <img
             src={proteaEtchingDarkWebp}
             alt=""
-            loading="lazy"
-            decoding="async"
+            loading="eager"
+            decoding="sync"
             draggable={false}
             className={`pointer-events-none select-none object-contain hidden dark:block ${slotClass}`}
           />

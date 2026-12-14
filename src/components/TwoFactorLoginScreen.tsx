@@ -12,8 +12,8 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
-import finflowLoginLogo from '../assets/images/finflow_login_logo.png';
-import mountainHorizonImg from '../assets/images/finflow_sa_mountain_horizon_1796754367702.jpg';
+import finflowLoginLogo from '../assets/images/finflow_login_logo.webp';
+import mountainHorizonImg from '../assets/images/finflow_sa_mountain_horizon.webp';
 import { ProfileAvatarPicker, type ProfileAvatarId } from './ProfileAvatarPicker';
 import { OtpCodeInput } from './OtpCodeInput';
 import type {
@@ -576,20 +576,20 @@ export function TwoFactorLoginScreen({
       {/* Flying South African Hadeda Ibis Layer */}
       <div
         aria-hidden="true"
-        className="ff-birds-3d pointer-events-none fixed inset-x-0 top-2 sm:top-3 h-44 sm:h-48 overflow-hidden z-10"
+        className="ff-birds-3d pointer-events-none fixed inset-x-0 top-3 sm:top-4 h-48 sm:h-52 overflow-hidden z-10"
       >
         <div
           data-testid="hadeda-ibis"
           style={{ animationDelay: '-2.6s' }}
           className="ff-hadeda-flight absolute top-1 sm:top-2 left-0"
         >
-          <HadedaIbisSvg idPrefix="hadeda-lead" className="w-30 h-20 sm:w-40 sm:h-25 drop-shadow-sm" />
+          <HadedaIbisSvg idPrefix="hadeda-lead" className="w-34 h-22 sm:w-44 sm:h-28 drop-shadow-sm" />
         </div>
         <div
-          style={{ animationDelay: '-8.4s', animationDuration: '21s' }}
-          className="ff-hadeda-flight absolute top-7 sm:top-9 left-0 opacity-90"
+          style={{ animationDelay: '-8.2s', animationDuration: '21s' }}
+          className="ff-hadeda-flight absolute top-11 sm:top-14 left-0 opacity-90"
         >
-          <HadedaIbisSvg idPrefix="hadeda-wingman" className="w-24 h-16 sm:w-31 sm:h-20" />
+          <HadedaIbisSvg idPrefix="hadeda-wingman" className="w-26 h-17 sm:w-34 sm:h-22" />
         </div>
       </div>
 
@@ -602,7 +602,7 @@ export function TwoFactorLoginScreen({
           <svg
             viewBox="0 0 1440 680"
             preserveAspectRatio="xMidYMax slice"
-            className="pointer-events-none absolute inset-x-0 bottom-0 w-full h-[380px] sm:h-[480px] lg:h-[580px] z-[12] overflow-visible"
+            className="pointer-events-none absolute inset-x-0 bottom-0 w-full h-[360px] sm:h-[460px] lg:h-[540px] z-[12] overflow-visible"
           >
             <defs>
               <linearGradient id="ff-ray-grad" x1="0%" y1="100%" x2="0%" y2="0%">
@@ -622,7 +622,7 @@ export function TwoFactorLoginScreen({
           </svg>
 
           <div
-            className="ff-sun-halo pointer-events-none absolute left-[60%] sm:left-[62.5%] top-[28%] sm:top-[24%] w-44 h-44 sm:w-64 sm:h-64 lg:w-84 lg:h-84 rounded-full z-[12]"
+            className="ff-sun-halo pointer-events-none absolute left-[60%] sm:left-[62.5%] top-[18%] sm:top-[16%] w-44 h-44 sm:w-64 sm:h-64 lg:w-84 lg:h-84 rounded-full z-[12]"
             style={{
               background:
                 'radial-gradient(circle, rgba(255, 206, 74, 0.34) 0%, rgba(255, 184, 28, 0.12) 44%, rgba(255, 184, 28, 0) 70%)',
@@ -632,11 +632,13 @@ export function TwoFactorLoginScreen({
           <img
             src={mountainHorizonImg}
             alt="South African Table Mountain and Table Bay horizon artwork"
-            decoding="async"
-            className="relative z-0 w-full h-[190px] sm:h-[250px] lg:h-[305px] xl:h-[335px] object-cover object-bottom block select-none dark:opacity-85"
+            loading="eager"
+            decoding="sync"
+            fetchPriority="high"
+            className="relative z-0 w-full h-[220px] sm:h-[300px] md:h-[350px] lg:h-[400px] xl:h-[440px] max-h-[46vh] object-cover object-bottom block select-none dark:opacity-85"
           />
 
-          <div className="absolute inset-x-0 top-0 z-[5] h-20 sm:h-28 bg-gradient-to-b from-[#F8F5EE] via-[#F8F5EE]/55 to-transparent dark:from-[#0B0E12] dark:via-[#0B0E12]/75 dark:to-transparent" />
+          <div className="absolute inset-x-0 top-0 z-[5] h-6 sm:h-8 bg-gradient-to-b from-[#F8F5EE] to-transparent dark:from-[#0B0E12] dark:to-transparent" />
 
           <svg
             data-testid="horizon-ambient-waves"
@@ -737,29 +739,31 @@ export function TwoFactorLoginScreen({
       <main
         className={`relative z-20 flex-1 flex items-center justify-center px-4 ${
           isWideCard
-            ? 'pt-14 sm:pt-20 pb-28 sm:pb-36 lg:pb-40'
-            : 'pt-18 sm:pt-24 pb-40 sm:pb-52 lg:pb-60'
+            ? 'pt-10 sm:pt-14 pb-24 sm:pb-28 lg:pb-32'
+            : 'pt-12 sm:pt-16 pb-28 sm:pb-36 lg:pb-40'
         }`}
       >
         <div
           className={`ff-card-3d w-full rv-bezel-shell transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
-            isWideCard ? 'max-w-[420px]' : 'max-w-[380px]'
+            isWideCard ? 'max-w-[412px]' : 'max-w-[368px]'
           }`}
         >
           <div
             className={`rv-bezel-core bg-[var(--rv-surface-elevated)]/96 backdrop-blur-[2px] ${
-              isWideCard ? 'px-6 py-5 sm:px-7 sm:py-6 space-y-4' : 'px-6 py-6 sm:px-7 sm:py-6.5 space-y-5'
+              isWideCard ? 'px-6 py-5 space-y-3.5' : 'px-6 py-5 space-y-4'
             }`}
           >
             {/* Brand Logo Inside Login Card */}
-            <div className="flex items-center justify-center pt-0.5 pb-0.5">
+            <div className="flex items-center justify-center">
               <img
                 src={finflowLoginLogo}
                 alt="FinFlow Simple Money"
                 draggable={false}
-                decoding="async"
+                loading="eager"
+                decoding="sync"
+                fetchPriority="high"
                 className={`select-none object-contain transition-all duration-300 ${
-                  isWideCard ? 'w-24 sm:w-26 h-auto' : 'w-28 sm:w-31 h-auto'
+                  isWideCard ? 'w-24 sm:w-26 h-auto' : 'w-28 sm:w-32 h-auto'
                 }`}
               />
             </div>
