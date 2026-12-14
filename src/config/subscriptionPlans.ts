@@ -27,6 +27,27 @@ export interface PlanDefinition {
 
 export const FREE_TIER_MAX_ACCOUNTS = 2;
 
+export const DEVELOPER_BYPASS_EMAILS = ['heinrichvandermerwe40@gmail.com'] as const;
+
+export function isDeveloperAccount(email?: string | null): boolean {
+  if (!email) return false;
+  const normalized = email.trim().toLowerCase();
+  return DEVELOPER_BYPASS_EMAILS.some((devEmail) => devEmail === normalized);
+}
+
+export function hasDashboardAccess(
+  sub: SubscriptionRecord | null | undefined,
+  email?: string | null,
+  isDemoMode = false
+): boolean {
+  if (isDemoMode) return true;
+  if (isDeveloperAccount(email)) return true;
+  if (sub && sub.tier === 'pro' && (sub.status === 'active' || sub.status === 'trialing')) {
+    return true;
+  }
+  return false;
+}
+
 export const FINFLOW_PLANS: Record<BillingInterval, PlanDefinition> = {
   monthly: {
     id: 'monthly',
@@ -74,21 +95,36 @@ export function hasProAccess(sub: SubscriptionRecord | null | undefined): boolea
   return false;
 }
 
-export function createDefaultBetaSubscription(): SubscriptionRecord {
+export function createDefaultSubscription(email?: string | null): SubscriptionRecord {
+  if (isDeveloperAccount(email)) {
+    return {
+      tier: 'pro',
+      status: 'active',
+      interval: 'annual',
+      updatedAtIso: new Date().toISOString(),
+    };
+  }
   return {
-    tier: 'beta',
-    status: 'active',
+    tier: 'free',
+    status: 'none',
     interval: null,
     updatedAtIso: new Date().toISOString(),
   };
 }
 
-const SUB_STORAGE_KEY = 'finflow_subscription_v1';
+export function createDefaultBetaSubscription(): SubscriptionRecord {
+  return createDefaultSubscription();
+}
 
-export function loadStoredSubscription(): SubscriptionRecord {
+const SUB_STORAGE_KEY = 'finflow_subscription_v2';
+
+export function loadStoredSubscription(email?: string | null): SubscriptionRecord {
+  if (isDeveloperAccount(email)) {
+    return createDefaultSubscription(email);
+  }
   try {
     const raw = localStorage.getItem(SUB_STORAGE_KEY);
-    if (!raw) return createDefaultBetaSubscription();
+    if (!raw) return createDefaultSubscription(email);
     const parsed = JSON.parse(raw) as Partial<SubscriptionRecord>;
     if (parsed.tier === 'free' || parsed.tier === 'beta' || parsed.tier === 'pro') {
       return {
@@ -102,9 +138,9 @@ export function loadStoredSubscription(): SubscriptionRecord {
         updatedAtIso: parsed.updatedAtIso ?? new Date().toISOString(),
       };
     }
-    return createDefaultBetaSubscription();
+    return createDefaultSubscription(email);
   } catch {
-    return createDefaultBetaSubscription();
+    return createDefaultSubscription(email);
   }
 }
 

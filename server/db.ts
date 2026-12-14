@@ -10,7 +10,10 @@ import type {
   SavingsGoal,
   TransactionRecord,
 } from '../src/types/finance.ts';
-import type { SubscriptionRecord } from '../src/config/subscriptionPlans.ts';
+import {
+  isDeveloperAccount,
+  type SubscriptionRecord,
+} from '../src/config/subscriptionPlans.ts';
 
 export interface StoredTwoFactorState {
   enabled: boolean;
@@ -962,9 +965,18 @@ export class FinFlowDatabase {
       | undefined;
 
     if (!row) {
+      const user = this.getUserById(userId);
+      if (isDeveloperAccount(user?.email)) {
+        return {
+          tier: 'pro',
+          status: 'active',
+          interval: 'annual',
+          updatedAtIso: new Date().toISOString(),
+        };
+      }
       return {
-        tier: 'beta',
-        status: 'active',
+        tier: 'free',
+        status: 'none',
         interval: null,
         updatedAtIso: new Date().toISOString(),
       };

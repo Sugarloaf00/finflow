@@ -114,8 +114,11 @@ import {
 } from './utils/paydayCycle';
 import { processDueRecurringBills } from './utils/recurringEngine';
 import {
+  createDefaultSubscription,
   FREE_TIER_MAX_ACCOUNTS,
+  hasDashboardAccess,
   hasProAccess,
+  isDeveloperAccount,
   loadStoredSubscription,
   saveStoredSubscription,
   type BillingInterval,
@@ -142,6 +145,11 @@ const PaydayRoutineModal = lazy(() =>
 const ProUpgradeModal = lazy(() =>
   import('./components/ProUpgradeModal').then((m) => ({
     default: m.ProUpgradeModal,
+  }))
+);
+const SubscriptionPaywallScreen = lazy(() =>
+  import('./components/SubscriptionPaywallScreen').then((m) => ({
+    default: m.SubscriptionPaywallScreen,
   }))
 );
 const AddRecurringBillModal = lazy(() =>
@@ -338,23 +346,34 @@ export default function App() {
     flashBanner(`Payday cycle updated: ${win.label}`);
   };
 
-  // Sync subscription from server when JWT session is active
-  useEffect(() => {
+  const handleRefreshSubscriptionStatus = useCallback(async () => {
+    const email = jwtSession?.user?.email ?? authUser?.email ?? null;
+    if (isDeveloperAccount(email)) {
+      const devSub = createDefaultSubscription(email);
+      setSubscription(devSub);
+      saveStoredSubscription(devSub);
+      return;
+    }
     if (!jwtSession) return;
-    fetch('/api/billing/subscription', {
-      headers: { Authorization: `Bearer ${jwtSession.accessToken}` },
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { subscription?: SubscriptionRecord } | null) => {
-        if (data?.subscription) {
-          setSubscription(data.subscription);
-          saveStoredSubscription(data.subscription);
-        }
-      })
-      .catch(() => {
-        // Offline / Firebase-only mode keeps stored subscription
+    try {
+      const res = await fetch('/api/billing/subscription', {
+        headers: { Authorization: `Bearer ${jwtSession.accessToken}` },
       });
-  }, [jwtSession]);
+      if (!res.ok) return;
+      const data = (await res.json()) as { subscription?: SubscriptionRecord };
+      if (data?.subscription) {
+        setSubscription(data.subscription);
+        saveStoredSubscription(data.subscription);
+      }
+    } catch {
+      // Offline / Firebase-only mode keeps stored subscription
+    }
+  }, [jwtSession, authUser]);
+
+  // Sync subscription when user signs in (automatically grants Developer Access to Heinrichvandermerwe40@gmail.com)
+  useEffect(() => {
+    void handleRefreshSubscriptionStatus();
+  }, [handleRefreshSubscriptionStatus]);
 
   // Auto-post any due recurring debit orders / salaries once per authenticated session
   useEffect(() => {
@@ -1507,6 +1526,11 @@ export default function App() {
     setBudgets([]);
     setGoals([]);
     setRecurringBills([]);
+    const resetSub = createDefaultSubscription(null);
+    setSubscription(resetSub);
+    saveStoredSubscription(resetSub);
+    autoPostRanRef.current = false;
+    setIsDemoMode(false);
     setIsAuthenticated(false);
   };
 
@@ -1835,6 +1859,27 @@ export default function App() {
     jwtSession?.user?.name ?? authUser?.displayName ?? 'Heinrich van der Merwe';
   const activeUserEmail =
     jwtSession?.user?.email ?? authUser?.email ?? 'heinrich@finflow.co.za';
+
+  // Payment Gate: require active Paystack subscription after Sign Up (developer Heinrichvandermerwe40@gmail.com & Demo bypass)
+  if (!hasDashboardAccess(subscription, activeUserEmail, isDemoMode)) {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-[100dvh] flex items-center justify-center bg-[var(--rv-canvas)] text-[var(--rv-ink)] font-display font-bold text-sm">
+            Loading FinFlow…
+          </div>
+        }
+      >
+        <SubscriptionPaywallScreen
+          userName={activeUserName}
+          userEmail={activeUserEmail}
+          onStartPaystackCheckout={handleStartPaystackCheckout}
+          onRefreshStatus={handleRefreshSubscriptionStatus}
+          onSignOut={() => void handleLockAndSignOut()}
+        />
+      </Suspense>
+    );
+  }
 
   return (
     <Suspense

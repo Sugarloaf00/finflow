@@ -2,7 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { mapPaystackWebhookEvent, verifyPaystackSignature } from './paystack.ts';
-import { FINFLOW_PLANS, FREE_TIER_MAX_ACCOUNTS, hasProAccess } from '../src/config/subscriptionPlans.ts';
+import {
+  FINFLOW_PLANS,
+  FREE_TIER_MAX_ACCOUNTS,
+  hasDashboardAccess,
+  hasProAccess,
+  isDeveloperAccount,
+} from '../src/config/subscriptionPlans.ts';
 
 test('verifyPaystackSignature validates HMAC-SHA512 signatures in constant time', () => {
   const secret = 'sk_test_finflow_secret_12345';
@@ -50,4 +56,22 @@ test('subscriptionPlans defines R49/mo, R490/yr, 2-account Free limit, and Pro a
   assert.equal(hasProAccess({ tier: 'beta', status: 'active', interval: null, updatedAtIso: '' }), true);
   assert.equal(hasProAccess({ tier: 'pro', status: 'active', interval: 'monthly', updatedAtIso: '' }), true);
   assert.equal(hasProAccess({ tier: 'pro', status: 'cancelled', interval: 'monthly', updatedAtIso: '' }), false);
+});
+
+test('paywall gate requires payment for regular users but bypasses Heinrichvandermerwe40@gmail.com and Live Demo', () => {
+  const unpaid = { tier: 'free' as const, status: 'none' as const, interval: null, updatedAtIso: '' };
+  const paidPro = { tier: 'pro' as const, status: 'active' as const, interval: 'monthly' as const, updatedAtIso: '' };
+
+  assert.equal(isDeveloperAccount('Heinrichvandermerwe40@gmail.com'), true);
+  assert.equal(isDeveloperAccount('  heinrichvandermerwe40@gmail.com  '), true);
+  assert.equal(isDeveloperAccount('otheruser@gmail.com'), false);
+
+  // Developer bypasses payment gate automatically
+  assert.equal(hasDashboardAccess(unpaid, 'Heinrichvandermerwe40@gmail.com', false), true);
+  // Regular unpaid user is gated by the paywall
+  assert.equal(hasDashboardAccess(unpaid, 'newuser@gmail.com', false), false);
+  // Paid Pro user enters dashboard
+  assert.equal(hasDashboardAccess(paidPro, 'newuser@gmail.com', false), true);
+  // Live Demo visitors can still preview
+  assert.equal(hasDashboardAccess(unpaid, 'demo@finflow.co.za', true), true);
 });
