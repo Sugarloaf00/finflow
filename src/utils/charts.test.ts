@@ -4,6 +4,8 @@ import {
   buildBankAllocationBreakdown,
   buildCategoryDonutSegments,
   buildMonthlyCashflowSeries,
+  computeNiceAxisMax,
+  computeNiceBalanceRange,
   shiftMonthKey,
 } from './charts';
 import { computePortfolioSummary } from './finance';
@@ -79,4 +81,21 @@ test('buildBankAllocationBreakdown separates positive SA assets from Discovery c
   assert.equal(alloc.credit.used, 4890.5);
   assert.equal(alloc.credit.limit, 45000);
   assert.equal(alloc.credit.utilizationPercent, 11);
+});
+
+test('computeNiceAxisMax and computeNiceBalanceRange scale proportionally from small to large amounts', () => {
+  assert.equal(computeNiceAxisMax(0), 1_000);
+  assert.equal(computeNiceAxisMax(50), 60);
+  assert.equal(computeNiceAxisMax(250), 300);
+  assert.equal(computeNiceAxisMax(1_800), 2_500);
+  assert.equal(computeNiceAxisMax(54_800), 80_000);
+  assert.equal(computeNiceAxisMax(320_000), 400_000);
+
+  const smallRange = computeNiceBalanceRange(120, 480);
+  assert.ok(smallRange.min >= 0 && smallRange.min <= 120);
+  assert.ok(smallRange.max >= 480 && smallRange.max <= 1_000);
+
+  const largeRange = computeNiceBalanceRange(220_000, 265_000);
+  assert.ok(largeRange.min >= 180_000 && largeRange.min <= 220_000);
+  assert.ok(largeRange.max >= 265_000 && largeRange.max <= 300_000);
 });

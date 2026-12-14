@@ -179,7 +179,7 @@ export function DashboardShell({
                 FinFlow
               </span>
               <div className="text-[11px] font-medium text-[var(--rv-ink-muted)] mt-1">
-                Simple SA Money
+                Simple Money
               </div>
             </div>
           </button>

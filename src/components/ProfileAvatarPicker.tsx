@@ -1,4 +1,5 @@
-import { Check } from 'lucide-react';
+import { useRef } from 'react';
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import pebblesPenguin from '../assets/images/avatars/pebbles_penguin.png';
 import zuriProtea from '../assets/images/avatars/zuri_protea.png';
 import kikiSugarbird from '../assets/images/avatars/kiki_sugarbird.png';
@@ -112,14 +113,45 @@ export function ProfileAvatarPicker({
   const selected = getProfileAvatar(selectedId);
 
   if (variant === 'signup') {
+    const selectedIndex = Math.max(
+      0,
+      PROFILE_AVATARS.findIndex((item) => item.id === selected.id)
+    );
+    const total = PROFILE_AVATARS.length;
+    const prevAvatar = PROFILE_AVATARS[(selectedIndex - 1 + total) % total];
+    const nextAvatar = PROFILE_AVATARS[(selectedIndex + 1) % total];
+    const touchStartXRef = useRef<number | null>(null);
+
+    const stepAvatar = (delta: -1 | 1) => {
+      const nextIdx = (selectedIndex + delta + total) % total;
+      onSelect(PROFILE_AVATARS[nextIdx].id);
+    };
+
     return (
       <div
         data-testid="signup-avatar-picker"
-        className="rounded-2xl border border-[var(--rv-border)] bg-[var(--rv-surface)]/80 px-3 py-2.5 space-y-2"
+        onWheel={(e) => {
+          if (Math.abs(e.deltaX) > 8 || Math.abs(e.deltaY) > 8) {
+            e.preventDefault();
+            stepAvatar((e.deltaX || e.deltaY) > 0 ? 1 : -1);
+          }
+        }}
+        onTouchStart={(e) => {
+          touchStartXRef.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          const startX = touchStartXRef.current;
+          const endX = e.changedTouches[0]?.clientX;
+          if (startX !== null && typeof endX === 'number' && Math.abs(endX - startX) > 24) {
+            stepAvatar(endX < startX ? 1 : -1);
+          }
+          touchStartXRef.current = null;
+        }}
+        className="rounded-2xl border border-[var(--rv-border)] bg-[var(--rv-surface)]/80 px-3 py-2.5 space-y-2 select-none"
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-display font-bold text-[var(--rv-ink-muted)]">
-            Choose profile picture
+            Profile picture
           </span>
           <span
             data-testid="signup-avatar-selected-name"
@@ -132,40 +164,95 @@ export function ProfileAvatarPicker({
         <div
           role="radiogroup"
           aria-label="Choose profile picture"
-          className="grid grid-cols-3 gap-2 max-w-[208px] mx-auto"
+          className="flex items-center justify-between gap-2"
         >
+          <button
+            type="button"
+            aria-label="Previous profile picture"
+            data-testid="avatar-prev-btn"
+            onClick={() => stepAvatar(-1)}
+            className="w-8 h-8 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-[var(--rv-ink)] inline-flex items-center justify-center hover:bg-[#1F513F] hover:text-[#FFFDF8] hover:border-[#1F513F] transition-colors cursor-pointer shrink-0"
+          >
+            <ChevronLeft className="w-4 h-4" strokeWidth={2.4} />
+          </button>
+
+          <div className="flex items-center justify-center gap-3 flex-1">
+            <button
+              type="button"
+              aria-label={prevAvatar.name}
+              onClick={() => onSelect(prevAvatar.id)}
+              className="w-10 h-10 rounded-full p-0.5 opacity-45 hover:opacity-80 scale-90 hover:scale-95 transition-all cursor-pointer shrink-0"
+            >
+              <img
+                src={prevAvatar.src}
+                alt={prevAvatar.name}
+                draggable={false}
+                className="w-full h-full object-contain select-none"
+              />
+            </button>
+
+            <button
+              type="button"
+              role="radio"
+              aria-checked={true}
+              aria-label={selected.name}
+              data-testid={`avatar-option-${selected.id}`}
+              onClick={() => stepAvatar(1)}
+              className="relative w-16 h-16 rounded-full p-1 bg-[var(--rv-surface-elevated)] ring-2 ring-[#1F513F] ring-offset-2 ring-offset-[var(--rv-surface)] shadow-sm transition-all duration-200 cursor-pointer shrink-0"
+            >
+              <img
+                src={selected.src}
+                alt={selected.name}
+                draggable={false}
+                className="w-full h-full object-contain select-none"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#FFFDF8] flex items-center justify-center shadow-sm"
+              >
+                <Check className="w-2.5 h-2.5" strokeWidth={3} />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              aria-label={nextAvatar.name}
+              onClick={() => onSelect(nextAvatar.id)}
+              className="w-10 h-10 rounded-full p-0.5 opacity-45 hover:opacity-80 scale-90 hover:scale-95 transition-all cursor-pointer shrink-0"
+            >
+              <img
+                src={nextAvatar.src}
+                alt={nextAvatar.name}
+                draggable={false}
+                className="w-full h-full object-contain select-none"
+              />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            aria-label="Next profile picture"
+            data-testid="avatar-next-btn"
+            onClick={() => stepAvatar(1)}
+            className="w-8 h-8 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-[var(--rv-ink)] inline-flex items-center justify-center hover:bg-[#1F513F] hover:text-[#FFFDF8] hover:border-[#1F513F] transition-colors cursor-pointer shrink-0"
+          >
+            <ChevronRight className="w-4 h-4" strokeWidth={2.4} />
+          </button>
+        </div>
+
+        <div className="flex items-center justify-center gap-1 pt-0.5">
           {PROFILE_AVATARS.map((avatar) => {
-            const isSelected = avatar.id === selectedId;
+            const active = avatar.id === selected.id;
             return (
               <button
                 key={avatar.id}
                 type="button"
-                role="radio"
-                aria-checked={isSelected}
-                aria-label={avatar.name}
-                data-testid={`avatar-option-${avatar.id}`}
+                aria-label={`Select ${avatar.name}`}
                 onClick={() => onSelect(avatar.id)}
-                className={`group relative mx-auto w-[54px] h-[54px] rounded-full p-0.5 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F] ${
-                  isSelected
-                    ? 'ring-2 ring-[#1F513F] ring-offset-2 ring-offset-[var(--rv-surface)] scale-105'
-                    : 'opacity-85 hover:opacity-100 hover:scale-105'
+                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                  active ? 'w-4 bg-[#1F513F]' : 'w-1.5 bg-[var(--rv-border)] hover:bg-[#1F513F]/50'
                 }`}
-              >
-                <img
-                  src={avatar.src}
-                  alt={avatar.name}
-                  draggable={false}
-                  className="w-full h-full object-contain select-none"
-                />
-                {isSelected && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#FFFDF8] flex items-center justify-center shadow-sm"
-                  >
-                    <Check className="w-2.5 h-2.5" strokeWidth={3} />
-                  </span>
-                )}
-              </button>
+              />
             );
           })}
         </div>

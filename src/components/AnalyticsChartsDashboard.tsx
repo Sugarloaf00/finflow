@@ -6,6 +6,8 @@ import {
   buildBankAllocationBreakdown,
   buildCategoryDonutSegments,
   buildMonthlyCashflowSeries,
+  computeNiceAxisMax,
+  computeNiceBalanceRange,
   formatMonthDisplay,
   formatMonthWindowLabel,
   shiftMonthKey,
@@ -110,21 +112,24 @@ export function AnalyticsChartsDashboard({
 
   const hasTxActivity = monthlySeries.some((p) => p.income > 0 || p.expenses > 0);
 
-  const maxBarValue = Math.max(
-    10_000,
+  const rawMaxBar = Math.max(
+    0,
     ...monthlySeries.map((p) => Math.max(p.income, p.expenses))
   );
-  const yMaxBars = hasTxActivity ? Math.ceil(maxBarValue / 10_000) * 10_000 : 10_000;
+  const yMaxBars = hasTxActivity ? computeNiceAxisMax(rawMaxBar) : 1_000;
 
   const minNetWorth = Math.min(...monthlySeries.map((p) => p.netWorth));
   const maxNetWorth = Math.max(...monthlySeries.map((p) => p.netWorth));
-  const nwMin = Math.floor((minNetWorth * 0.92) / 10_000) * 10_000;
-  const nwMax = Math.max(nwMin + 20_000, Math.ceil((maxNetWorth * 1.05) / 10_000) * 10_000);
+  const { min: nwMin, max: nwMax } = computeNiceBalanceRange(minNetWorth, maxNetWorth);
+
+  const maxSavingsRate = Math.max(0, ...monthlySeries.map((p) => p.savingsRatePercent));
+  const yMaxRate = maxSavingsRate > 55 ? 100 : 60;
 
   const getX = (index: number) => padL + (plotW / monthlySeries.length) * (index + 0.5);
   const getBarY = (val: number) => padT + plotH - (val / yMaxBars) * plotH;
   const getNwY = (val: number) => padT + plotH - ((val - nwMin) / (nwMax - nwMin)) * plotH;
-  const getRateY = (pct: number) => padT + plotH - (Math.max(0, Math.min(60, pct)) / 60) * plotH;
+  const getRateY = (pct: number) =>
+    padT + plotH - (Math.max(0, Math.min(yMaxRate, pct)) / yMaxRate) * plotH;
 
   const netWorthLinePoints = monthlySeries
     .map((pt, i) => `${getX(i)},${getNwY(pt.netWorth)}`)
@@ -411,8 +416,10 @@ export function AnalyticsChartsDashboard({
                     chartMode === 'bars'
                       ? formatZAR(barVal, { compact: yMaxBars >= 100_000 && barVal > 0 })
                       : chartMode === 'networth'
-                        ? formatZAR(nwMin + (nwMax - nwMin) * frac, { compact: true })
-                        : `${Math.round(60 * frac)}%`;
+                        ? formatZAR(nwMin + (nwMax - nwMin) * frac, {
+                            compact: Math.max(Math.abs(nwMax), Math.abs(nwMin)) >= 10_000,
+                          })
+                        : `${Math.round(yMaxRate * frac)}%`;
                   return (
                     <g key={frac}>
                       <line

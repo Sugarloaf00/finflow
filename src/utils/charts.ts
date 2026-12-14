@@ -289,3 +289,58 @@ export function buildBankAllocationBreakdown(accounts: BankAccount[]): {
     },
   };
 }
+
+/**
+ * Computes a clean, human-friendly upper Y-axis ceiling that adapts proportionally
+ * from small amounts (e.g. R 50 -> R 60, R 250 -> R 300) up to large balances
+ * (e.g. R 54,800 -> R 60,000, R 420,000 -> R 500,000).
+ */
+export function computeNiceAxisMax(rawMax: number): number {
+  if (!Number.isFinite(rawMax) || rawMax <= 0) {
+    return 1_000;
+  }
+  const padded = rawMax * 1.12;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(padded)));
+  const normalized = padded / magnitude;
+  const niceSteps = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+  const step = niceSteps.find((s) => normalized <= s) ?? 10;
+  return Math.round(step * magnitude * 100) / 100;
+}
+
+/**
+ * Computes a clean, proportional [min, max] Y-axis range for balance/net-worth lines,
+ * working smoothly for small balances (R 100), negative debt, and large portfolios.
+ */
+export function computeNiceBalanceRange(
+  minVal: number,
+  maxVal: number
+): { min: number; max: number } {
+  const safeMin = Number.isFinite(minVal) ? minVal : 0;
+  const safeMax = Number.isFinite(maxVal) ? maxVal : 0;
+
+  if (safeMin === 0 && safeMax === 0) {
+    return { min: 0, max: 1_000 };
+  }
+
+  const span = Math.abs(safeMax - safeMin);
+  const scaleRef = span > 0 ? span : Math.max(Math.abs(safeMax), Math.abs(safeMin), 100);
+  const magnitude = Math.pow(10, Math.floor(Math.log10(scaleRef)));
+  const rawStep = scaleRef / 4;
+  const stepNorm = rawStep / magnitude;
+  const stepBase =
+    stepNorm <= 0.25 ? 0.25 : stepNorm <= 0.5 ? 0.5 : stepNorm <= 1 ? 1 : stepNorm <= 2 ? 2 : 5;
+  const niceStep = Math.max(10, stepBase * magnitude);
+
+  let min = Math.floor((safeMin - niceStep * 0.5) / niceStep) * niceStep;
+  if (safeMin >= 0 && min < 0) {
+    min = 0;
+  }
+  let max = Math.ceil((safeMax + niceStep * 0.5) / niceStep) * niceStep;
+  if (max <= min) {
+    max = min + niceStep * 4;
+  }
+  return {
+    min: Math.round(min * 100) / 100,
+    max: Math.round(max * 100) / 100,
+  };
+}
