@@ -152,6 +152,11 @@ const SubscriptionPaywallScreen = lazy(() =>
     default: m.SubscriptionPaywallScreen,
   }))
 );
+const LandingPage = lazy(() =>
+  import('./components/LandingPage').then((m) => ({
+    default: m.LandingPage,
+  }))
+);
 const AddRecurringBillModal = lazy(() =>
   import('./components/VaultModals').then((m) => ({
     default: m.AddRecurringBillModal,
@@ -243,7 +248,15 @@ function readInitialTheme(): 'light' | 'dark' {
   }
 }
 
+function isLandingRoutePath(pathname: string): boolean {
+  const clean = pathname.replace(/\/+$/, '').toLowerCase();
+  return clean === '/landing' || clean === '/promo' || clean === '/welcome';
+}
+
 export default function App() {
+  const [showLandingRoute, setShowLandingRoute] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? isLandingRoutePath(window.location.pathname) : false
+  );
   const [theme, setTheme] = useState<'light' | 'dark'>(readInitialTheme);
   const currentMonthKey = useMemo(() => getCurrentMonthKey(), []);
   const [selectedMonthKey, setSelectedMonthKey] = useState<string>(() => getCurrentMonthKey());
@@ -1823,6 +1836,46 @@ export default function App() {
     setActiveTab('transactions');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // Keep /landing route in sync with browser Back/Forward buttons
+  useEffect(() => {
+    const onPopState = () => {
+      setShowLandingRoute(isLandingRoutePath(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const handleOpenAuthFromLanding = () => {
+    try {
+      window.history.pushState({}, '', '/');
+    } catch {
+      // ignore
+    }
+    setShowLandingRoute(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Dedicated Advertising Landing Page (/landing, /promo, /welcome)
+  if (!isAuthenticated && showLandingRoute) {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-[100dvh] flex items-center justify-center bg-[var(--rv-canvas)] text-[var(--rv-ink)] font-display font-bold text-sm">
+            Loading FinFlow…
+          </div>
+        }
+      >
+        <LandingPage
+          onOpenAuth={handleOpenAuthFromLanding}
+          onStartDemo={async () => {
+            handleOpenAuthFromLanding();
+            await handleStartLiveDemo();
+          }}
+        />
+      </Suspense>
+    );
+  }
 
   // Entry Experience: South African Login Screen with Two-Factor Authentication (2FA)
   if (!isAuthenticated) {
