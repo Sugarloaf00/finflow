@@ -69,11 +69,10 @@ export function preloadAllAppImages(): void {
     }
   };
 
-  if ('requestIdleCallback' in window) {
-    (window as Window & { requestIdleCallback: (cb: () => void) => void }).requestIdleCallback(
-      warmRest
-    );
+  const idleWin = window as Window & { requestIdleCallback?: (cb: () => void) => void };
+  if (typeof idleWin.requestIdleCallback === 'function') {
+    idleWin.requestIdleCallback(warmRest);
   } else {
-    window.setTimeout(warmRest, 80);
+    globalThis.setTimeout(warmRest, 80);
   }
 }
