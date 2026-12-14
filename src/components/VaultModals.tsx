@@ -654,26 +654,25 @@ export function LockedVaultGate({
           </div>
           <div className="space-y-2">
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
-              RandVault is Locked
+              FinFlow is Locked
             </h1>
             <p className="text-sm text-[var(--rv-ink-muted)] leading-relaxed">
-              Your derived AES-256-GCM key has been cleared from memory. Enter your{' '}
-              {isCloudMode ? 'Cloud Vault' : 'Local Vault'} passphrase to decrypt your ZAR accounts
-              and ledger.
+              Your account is locked for your safety. Enter your password to open your{' '}
+              {isCloudMode ? 'private cloud' : 'saved'} money dashboard.
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3 text-left">
             <div>
               <label htmlFor="unlock-passphrase" className="block text-xs font-bold mb-1">
-                Vault Passphrase
+                Password
               </label>
               <input
                 id="unlock-passphrase"
                 type="password"
                 value={passphrase}
                 onChange={(e) => setPassphrase(e.target.value)}
-                placeholder="Enter your AES-256 vault passphrase"
+                placeholder="Enter your password"
                 autoComplete="current-password"
                 className="w-full h-11 px-4 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
               />
@@ -681,7 +680,7 @@ export function LockedVaultGate({
 
             {!isCustomPassphrase && !isCloudMode && (
               <p className="text-xs text-[var(--rv-ink-muted)] font-mono-num">
-                Starter demo passphrase:{' '}
+                Demo password:{' '}
                 <strong className="text-[var(--rv-ink)]">{DEMO_VAULT_PASSPHRASE}</strong>
               </p>
             )}
@@ -698,7 +697,7 @@ export function LockedVaultGate({
               className="w-full h-11 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] font-display font-bold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#184132] disabled:opacity-50 shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer"
             >
               <Lock className="w-4 h-4" />
-              <span>{unlocking ? 'Deriving PBKDF2-310k Key…' : 'Decrypt & Unlock Vault'}</span>
+              <span>{unlocking ? 'Unlocking…' : 'Unlock FinFlow'}</span>
             </button>
           </form>
         </div>

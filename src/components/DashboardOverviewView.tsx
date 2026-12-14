@@ -71,25 +71,33 @@ export function DashboardOverviewView({
             {
               label: 'Total Balance',
               value: formatZAR(summary.netWorth),
-              sub: 'All bank accounts combined',
+              sub:
+                summary.totalLiabilities > 0
+                  ? 'What you have minus debt'
+                  : 'All your accounts combined',
               barColor: 'bg-[#1F513F]',
             },
             {
               label: 'Money In (Month)',
               value: formatZAR(summary.monthlyIncome),
-              sub: 'Salary & income received',
+              sub: 'Salary & cash that came in',
               barColor: 'bg-[#DDA234]',
             },
             {
               label: 'Money Out (Month)',
               value: formatZAR(summary.monthlyExpenses),
-              sub: 'Everything spent so far',
+              sub:
+                summary.monthlyIncome > 0
+                  ? summary.monthlyCashflow >= 0
+                    ? `Left over: ${formatZAR(summary.monthlyCashflow)}`
+                    : `Over by ${formatZAR(Math.abs(summary.monthlyCashflow))}`
+                  : 'Everything you spent so far',
               barColor: 'bg-[#D65572]',
             },
             {
               label: 'Tax-Free Left',
               value: formatZAR(tfsa.annualRemaining),
-              sub: `${tfsa.annualPercent}% of ${formatZAR(tfsa.annualLimit)} cap used`,
+              sub: `${tfsa.annualPercent}% of ${formatZAR(tfsa.annualLimit)} yearly limit used`,
               barColor: 'bg-[#2B629E]',
             },
           ].map((kpi) => (

@@ -220,4 +220,37 @@ test('math audit regressions: lifetime TFSA penalty, negative savings rate, and 
   assert.equal(updatedBudgetRules.annualRemaining, 6_000);
   assert.equal(updatedBudgetRules.overAnnualLimit, 0);
   assert.equal(updatedBudgetRules.potentialSarsPenalty, 0);
+
+  // TFSA annualRemaining must never exceed remaining lifetime room (e.g. R490k used of R500k lifetime -> max R10k left)
+  const nearLifetimeCap = calculateTfsaProgress(0, 490_000);
+  assert.equal(nearLifetimeCap.annualRemaining, 10_000);
+
+  // Over-budget check must trigger even for small overages where Math.round(spent/limit*100) === 100
+  const tinyOverSummary = computePortfolioSummary(
+    SEED_ACCOUNTS,
+    [
+      {
+        id: 'tx_tiny_over',
+        accountId: 'acc_fnb_cheque',
+        merchant: 'Checkers',
+        category: 'Groceries',
+        type: 'expense',
+        amount: 1002,
+        date: '2026-12-05',
+        note: '',
+        cleared: true,
+      },
+    ],
+    [
+      {
+        id: 'bud_groc',
+        category: 'Groceries',
+        monthlyLimit: 1000,
+        accent: 'green',
+        description: 'Groceries',
+      },
+    ],
+    '2026-12'
+  );
+  assert.equal(tinyOverSummary.categoryBreakdown[0].status, 'over');
 });

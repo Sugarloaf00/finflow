@@ -255,10 +255,10 @@ export function buildBankAllocationBreakdown(accounts: BankAccount[]): {
     label: string;
     color: string;
   }> = [
-    { kind: 'tfsa', label: 'SARS Tax-Free (TFSA)', color: '#FFB81C' },
-    { kind: 'cheque', label: 'Daily Cheque Liquidity', color: '#007749' },
-    { kind: 'stokvel', label: 'Stokvel & GoalSave', color: '#2EA859' },
-    { kind: 'savings', label: 'High-Yield Savings', color: '#1A73E8' },
+    { kind: 'tfsa', label: 'Tax-Free Savings', color: '#FFB81C' },
+    { kind: 'cheque', label: 'Everyday Bank', color: '#007749' },
+    { kind: 'stokvel', label: 'Stokvel & Goals', color: '#2EA859' },
+    { kind: 'savings', label: 'Savings Account', color: '#1A73E8' },
   ];
 
   const slices: BankAllocationSlice[] = meta

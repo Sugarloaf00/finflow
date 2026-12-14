@@ -948,14 +948,16 @@ export function AnalyticsChartsDashboard({
             {activeSegment && (
               <div className="pt-3 border-t border-[var(--rv-hairline)] flex items-center justify-between gap-3">
                 <div className="text-xs font-mono-num text-[var(--rv-ink-muted)]">
-                  {formatZAR(activeSegment.spent)} / {formatZAR(activeSegment.limit)} budget
+                  {activeSegment.limit > 0
+                    ? `${formatZAR(activeSegment.spent)} of ${formatZAR(activeSegment.limit)} limit`
+                    : `${formatZAR(activeSegment.spent)} spent (no limit set)`}
                 </div>
                 <button
                   type="button"
                   onClick={() => onFilterByCategory(activeSegment.category)}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-bold hover:bg-[#1F513F] hover:text-white hover:border-[#1F513F] transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <span>Filter Ledger</span>
+                  <span>See Expenses</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </div>

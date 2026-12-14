@@ -127,15 +127,15 @@ export function BudgetsAndTfsa({
                 </span>
               </div>
               <h3 className="font-display text-2xl font-extrabold tracking-tight text-[var(--rv-ink)]">
-                Your Tax-Free Savings (TFSA) Allowance
+                Your Tax-Free Savings Limit
               </h3>
               <p className="text-sm text-[var(--rv-ink-muted)] leading-relaxed">
-                Every South African can put up to{' '}
-                <strong>{formatZAR(saTaxRules.tfsaAnnualLimit)} per year</strong> (and{' '}
-                <strong>{formatZAR(saTaxRules.tfsaLifetimeLimit)} over your lifetime</strong>) into a
-                Tax-Free Savings Account and never pay tax on the growth. Stay under{' '}
-                {formatZAR(saTaxRules.tfsaAnnualLimit)} each year so SARS does not charge a{' '}
-                {Math.round(saTaxRules.tfsaPenaltyRate * 100)}% penalty.
+                In South Africa, you can save up to{' '}
+                <strong>{formatZAR(saTaxRules.tfsaAnnualLimit)} a year</strong> (and{' '}
+                <strong>{formatZAR(saTaxRules.tfsaLifetimeLimit)} in your lifetime</strong>) tax-free —
+                every cent of growth is 100% yours. Just stay under{' '}
+                {formatZAR(saTaxRules.tfsaAnnualLimit)} per year to avoid a{' '}
+                {Math.round(saTaxRules.tfsaPenaltyRate * 100)}% SARS fee.
               </p>
             </div>
 

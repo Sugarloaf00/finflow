@@ -122,12 +122,15 @@ export function calculateTfsaProgress(
     0,
     Math.round((safeLifetime - lifetimeLimit) * 100) / 100
   );
-  const annualRemaining = Math.max(0, Math.round((annualLimit - safeAnnual) * 100) / 100);
-  const annualPercent = Math.min(100, Math.round((safeAnnual / annualLimit) * 100));
-  const lifetimePercent = Math.min(
-    100,
-    Math.round((safeLifetime / lifetimeLimit) * 100)
+  const lifetimeRemaining = Math.max(0, Math.round((lifetimeLimit - safeLifetime) * 100) / 100);
+  const annualRemaining = Math.min(
+    Math.max(0, Math.round((annualLimit - safeAnnual) * 100) / 100),
+    lifetimeRemaining
   );
+  const annualPercent =
+    annualLimit > 0 ? Math.min(100, Math.round((safeAnnual / annualLimit) * 100)) : 0;
+  const lifetimePercent =
+    lifetimeLimit > 0 ? Math.min(100, Math.round((safeLifetime / lifetimeLimit) * 100)) : 0;
   // SARS imposes a penalty (currently 40%) on TFSA contributions exceeding annual or lifetime cap
   const taxableExcess = Math.max(overAnnualLimit, overLifetimeLimit);
   const potentialSarsPenalty = Math.round(taxableExcess * penaltyRate * 100) / 100;
@@ -210,7 +213,8 @@ export function computePortfolioSummary(
       ? Math.max(-100, Math.min(100, Math.round((monthlyCashflow / monthlyIncome) * 100)))
       : 0;
 
-  const totalMonthlyBudget = budgets.reduce((sum, b) => sum + b.monthlyLimit, 0);
+  const totalMonthlyBudget =
+    Math.round(budgets.reduce((sum, b) => sum + b.monthlyLimit, 0) * 100) / 100;
   const budgetUtilizationPercent =
     totalMonthlyBudget > 0 ? Math.round((monthlyExpenses / totalMonthlyBudget) * 100) : 0;
 
@@ -220,7 +224,11 @@ export function computePortfolioSummary(
     const utilizationPercent =
       b.monthlyLimit > 0 ? Math.round((spent / b.monthlyLimit) * 100) : 0;
     const status: CategorySpendItem['status'] =
-      utilizationPercent > 100 ? 'over' : utilizationPercent >= 80 ? 'warning' : 'healthy';
+      b.monthlyLimit > 0 && spent > b.monthlyLimit
+        ? 'over'
+        : b.monthlyLimit > 0 && spent / b.monthlyLimit >= 0.8
+          ? 'warning'
+          : 'healthy';
 
     return {
       category: b.category,
