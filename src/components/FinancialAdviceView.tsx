@@ -568,7 +568,7 @@ export function FinancialAdviceView() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 items-start gap-4">
           {visibleGuides.map((guide) => {
             const isOpen = openGuideId === guide.id;
             return (
@@ -576,7 +576,7 @@ export function FinancialAdviceView() {
                 key={guide.id}
                 className="rv-bezel-shell"
               >
-                <div className="rv-bezel-core overflow-hidden flex flex-col h-full">
+                <div className="rv-bezel-core overflow-hidden flex flex-col">
                   <button
                     type="button"
                     aria-expanded={isOpen}
