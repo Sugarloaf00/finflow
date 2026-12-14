@@ -1,4 +1,4 @@
-import { ChevronDown, Plus, Search, Trash2, CheckCircle2, RotateCcw } from 'lucide-react';
+import { ChevronDown, Plus, Search, Trash2, CheckCircle2, RotateCcw, Upload } from 'lucide-react';
 import type {
   BankAccount,
   EncryptedEnvelope,
@@ -24,6 +24,7 @@ interface LedgerAndListboxProps {
   onResetFilters: () => void;
   onDeleteTransaction: (tx: TransactionRecord) => void;
   onOpenAddTx: () => void;
+  onOpenImportCsv?: () => void;
   onMarkBillPaid: (bill: RecurringBill) => void;
 }
 
@@ -36,6 +37,7 @@ export function LedgerAndListbox({
   onResetFilters,
   onDeleteTransaction,
   onOpenAddTx,
+  onOpenImportCsv,
   onMarkBillPaid,
 }: LedgerAndListboxProps) {
   const accountMap = new Map(accounts.map((a) => [a.id, a]));
@@ -98,6 +100,17 @@ export function LedgerAndListbox({
             variant="top-right"
             className="hidden sm:block w-14 h-11 -mb-1.5 -mr-1.5 rotate-12"
           />
+          {onOpenImportCsv && (
+            <button
+              type="button"
+              data-testid="open-csv-import-btn"
+              onClick={onOpenImportCsv}
+              className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:bg-[var(--rv-surface)] cursor-pointer whitespace-nowrap"
+            >
+              <Upload className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7]" />
+              <span>Import Bank CSV</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenAddTx}

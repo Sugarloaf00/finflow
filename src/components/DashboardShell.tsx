@@ -3,6 +3,8 @@ import {
   ArrowLeftRight,
   BookOpen,
   Download,
+  Eye,
+  EyeOff,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -10,6 +12,7 @@ import {
   Plus,
   Settings,
   Smartphone,
+  Sparkles,
   Wallet,
   X,
 } from 'lucide-react';
@@ -33,6 +36,10 @@ interface DashboardShellProps {
   userEmail: string;
   avatarId: ProfileAvatarId;
   statusBanner: string | null;
+  privacyBlur: boolean;
+  onTogglePrivacyBlur: () => void;
+  isDemoMode?: boolean;
+  onExitDemoToSignUp?: () => void;
   onOpenAddTx: () => void;
   onOpenExport: () => void;
   onLockAndSignOut: () => void;
@@ -75,6 +82,10 @@ export function DashboardShell({
   userEmail,
   avatarId,
   statusBanner,
+  privacyBlur,
+  onTogglePrivacyBlur,
+  isDemoMode = false,
+  onExitDemoToSignUp,
   onOpenAddTx,
   onOpenExport,
   onLockAndSignOut,
@@ -327,6 +338,25 @@ export function DashboardShell({
             <div className="relative z-10 flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
+                data-testid="privacy-blur-toggle"
+                onClick={onTogglePrivacyBlur}
+                aria-label={privacyBlur ? 'Show Rand balances' : 'Hide Rand balances'}
+                title={privacyBlur ? 'Show balances' : 'Hide balances for screenshots'}
+                className={`inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border-[1.5px] transition-all cursor-pointer shrink-0 ${
+                  privacyBlur
+                    ? 'bg-[#1F513F] text-[#FFFDF8] border-[#C9AA72]'
+                    : 'border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] hover:bg-[var(--rv-surface)]'
+                }`}
+              >
+                {privacyBlur ? (
+                  <EyeOff className="w-4 h-4" strokeWidth={2.1} />
+                ) : (
+                  <Eye className="w-4 h-4" strokeWidth={2.1} />
+                )}
+              </button>
+
+              <button
+                type="button"
                 onClick={onOpenExport}
                 aria-label="Export all data"
                 className="inline-flex items-center justify-center gap-1.5 w-9 sm:w-auto sm:px-4 h-9 sm:h-10 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:bg-[var(--rv-surface)] active:scale-[0.98] transition-all shadow-[0_4px_12px_-6px_rgba(102,78,42,0.2)] cursor-pointer whitespace-nowrap"
@@ -349,6 +379,28 @@ export function DashboardShell({
               </button>
             </div>
           </header>
+
+          {isDemoMode && (
+            <div
+              role="region"
+              aria-label="Live demo mode"
+              className="bg-[#FAF2DE] dark:bg-[#1E2A23] text-[#1D2B22] dark:text-[#FAF6EE] border-b border-[#D8C59B] dark:border-[#2E4638] px-4 py-2 flex flex-wrap items-center justify-center gap-3 text-xs"
+            >
+              <span className="inline-flex items-center gap-1.5 font-display font-bold">
+                <Sparkles className="w-3.5 h-3.5 text-[#D89A32]" />
+                <span>Live Demo Mode — exploring sample South African data</span>
+              </span>
+              {onExitDemoToSignUp && (
+                <button
+                  type="button"
+                  onClick={onExitDemoToSignUp}
+                  className="px-3 py-1 rounded-full bg-[#1F513F] text-[#FFFDF8] font-display font-bold text-[11px] hover:bg-[#184132] cursor-pointer"
+                >
+                  Create Free Account
+                </button>
+              )}
+            </div>
+          )}
 
           {statusBanner && (
             <div
@@ -406,6 +458,16 @@ export function DashboardShell({
           </main>
         </div>
       </div>
+
+      {/* 3-Tap Mobile Quick-Add Floating Button (< md) */}
+      <button
+        type="button"
+        onClick={onOpenAddTx}
+        aria-label="Quick add spending or income"
+        className="md:hidden fixed right-4 bottom-20 z-40 w-13 h-13 rounded-full bg-[#1F513F] text-[#FFFDF8] border-2 border-[#C9AA72] shadow-[0_12px_28px_-6px_rgba(31,81,63,0.65)] inline-flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+      >
+        <Plus className="w-6 h-6 text-[#E4A93C]" strokeWidth={2.6} />
+      </button>
 
       {/* Native-Feel Mobile Bottom Navigation Bar (< md) */}
       <nav

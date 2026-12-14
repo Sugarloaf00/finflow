@@ -848,3 +848,13 @@ details.rv-accordion[open]::details-content {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Privacy / Hide Balances mode (toggled by the Eye icon in the header) */
+body.finflow-privacy-blur .font-mono-num {
+  filter: blur(7px);
+  transition: filter 0.2s ease;
+  user-select: none;
+}
+body.finflow-privacy-blur .font-mono-num:hover {
+  filter: blur(0);
+}

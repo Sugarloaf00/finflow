@@ -42,6 +42,7 @@ interface TwoFactorLoginScreenProps {
   canQuickResume?: boolean;
   onQuickResume?: (opts?: { beforeEnter?: () => Promise<void> }) => Promise<void>;
   onForgetReturningProfile?: () => void;
+  onStartDemo?: (opts?: { beforeEnter?: () => Promise<void> }) => Promise<void>;
   onPasswordLogin: (input: {
     email: string;
     password: string;
@@ -374,6 +375,7 @@ export function TwoFactorLoginScreen({
   canQuickResume = false,
   onQuickResume,
   onForgetReturningProfile,
+  onStartDemo,
   onPasswordLogin,
   onVerifyTwoFactorLogin,
   onPasswordRegister,
@@ -429,6 +431,20 @@ export function TwoFactorLoginScreen({
     setName('');
     onForgetReturningProfile?.();
     setView('register');
+  };
+
+  const handleTryDemoClick = async () => {
+    if (!onStartDemo) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      await onStartDemo({ beforeEnter: play3DParallaxTransition });
+    } catch (err) {
+      setIsEntering3D(false);
+      setError(err instanceof Error ? err.message : 'Unable to start demo.');
+    } finally {
+      setSubmitting(false);
+    }
   };
   const [showPassword, setShowPassword] = useState(false);
   const [vaultPassphrase, setVaultPassphrase] = useState('');
@@ -1053,6 +1069,18 @@ export function TwoFactorLoginScreen({
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
                 </button>
+
+                {onStartDemo && (
+                  <button
+                    type="button"
+                    data-testid="try-live-demo-btn"
+                    disabled={submitting}
+                    onClick={handleTryDemoClick}
+                    className="w-full h-9 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)]/80 text-[11.5px] font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:bg-[var(--rv-surface)] transition-colors cursor-pointer"
+                  >
+                    Try Live Demo (No Sign Up)
+                  </button>
+                )}
               </form>
             )}
 

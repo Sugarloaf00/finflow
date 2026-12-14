@@ -100,6 +100,19 @@ import {
   type TaxRulesSource,
 } from './lib/saTaxConfigService';
 import type { SaTaxRulesConfig } from './config/saTaxRules';
+import {
+  SEED_ACCOUNTS,
+  SEED_BUDGETS,
+  SEED_GOALS,
+  SEED_RECURRING_BILLS,
+  SEED_TRANSACTIONS,
+} from './data/saSeedData';
+
+const BankStatementImportModal = lazy(() =>
+  import('./components/BankStatementImportModal').then((m) => ({
+    default: m.BankStatementImportModal,
+  }))
+);
 
 // Code-split heavy post-login dashboard views & modals for instant Frame-1 login load
 const loadDashboardShell = () =>
@@ -222,6 +235,8 @@ export default function App() {
 
   // Entry gate & dashboard routing state (zero boot block — renders Login on Frame 1)
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [privacyBlur, setPrivacyBlur] = useState(false);
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
 
   // Vault cryptographic session state (CryptoKey lives strictly in memory)
@@ -250,6 +265,13 @@ export default function App() {
   const [showAddAccountModal, setShowAddAccountModal] = useState(false);
   const [showAddGoalModal, setShowAddGoalModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
+
+  // Sync privacy blur class on <body>
+  useEffect(() => {
+    document.body.classList.toggle('finflow-privacy-blur', privacyBlur);
+    return () => document.body.classList.remove('finflow-privacy-blur');
+  }, [privacyBlur]);
 
   // Apply light/dark class on <html>
   useEffect(() => {
@@ -596,6 +618,41 @@ export default function App() {
     if (auth.currentUser) {
       void signOut(auth).catch(() => {});
     }
+  };
+
+  const handleStartLiveDemo = async (opts?: { beforeEnter?: () => Promise<void> }) => {
+    setAccounts(SEED_ACCOUNTS);
+    setTransactions(SEED_TRANSACTIONS);
+    setBudgets(SEED_BUDGETS);
+    setGoals(SEED_GOALS);
+    setRecurringBills(SEED_RECURRING_BILLS);
+    setIsDemoMode(true);
+    await opts?.beforeEnter?.();
+    setActiveTab('overview');
+    setIsAuthenticated(true);
+    flashBanner('Exploring FinFlow Live Demo — try adding entries or testing charts!');
+  };
+
+  const handleExitDemoToSignUp = () => {
+    setIsDemoMode(false);
+    setIsAuthenticated(false);
+    setAccounts([]);
+    setTransactions([]);
+    setBudgets([]);
+    setGoals([]);
+    setRecurringBills([]);
+    saveReturningProfile(null);
+    setReturningProfile(null);
+  };
+
+  const handleImportBankRows = async (
+    _accountId: string,
+    rows: Array<Omit<TransactionRecord, 'id' | 'cleared'>>
+  ) => {
+    for (const row of rows) {
+      await handleAddTransaction(row);
+    }
+    flashBanner(`Imported ${rows.length} bank statement ${rows.length === 1 ? 'entry' : 'entries'}.`);
   };
 
   const handleGatePasswordLogin = async (input: {
@@ -1454,6 +1511,7 @@ export default function App() {
         canQuickResume={Boolean(authUser?.email)}
         onQuickResume={handleQuickResumeSession}
         onForgetReturningProfile={handleForgetReturningProfile}
+        onStartDemo={handleStartLiveDemo}
         onPasswordLogin={handleGatePasswordLogin}
         onVerifyTwoFactorLogin={handleGateVerifyTwoFactorLogin}
         onPasswordRegister={handleGatePasswordRegister}
@@ -1493,6 +1551,10 @@ export default function App() {
         userEmail={activeUserEmail}
         avatarId={profileAvatarId}
         statusBanner={statusBanner}
+        privacyBlur={privacyBlur}
+        onTogglePrivacyBlur={() => setPrivacyBlur((prev) => !prev)}
+        isDemoMode={isDemoMode}
+        onExitDemoToSignUp={handleExitDemoToSignUp}
         onOpenAddTx={() => setShowAddTxModal(true)}
         onOpenExport={() => setShowExportModal(true)}
         onLockAndSignOut={() => void handleLockAndSignOut()}
@@ -1549,6 +1611,7 @@ export default function App() {
               onResetFilters={() => setFilters(DEFAULT_FILTERS)}
               onDeleteTransaction={handleDeleteTransaction}
               onOpenAddTx={() => setShowAddTxModal(true)}
+              onOpenImportCsv={() => setShowImportModal(true)}
               onMarkBillPaid={handleMarkBillPaid}
             />
           )}
@@ -1622,6 +1685,14 @@ export default function App() {
         <AddGoalModal
           onClose={() => setShowAddGoalModal(false)}
           onSubmit={handleAddGoal}
+        />
+      )}
+      {showImportModal && (
+        <BankStatementImportModal
+          accounts={accounts}
+          existingTransactions={transactions}
+          onImportRows={handleImportBankRows}
+          onClose={() => setShowImportModal(false)}
         />
       )}
       {showExportModal && (

@@ -10,6 +10,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { formatZAR } from '../utils/finance';
+import { estimateSarsRaTaxBack, simulateDebtPayoff } from '../utils/saBankImport';
 import {
   PerchedSunbirdIllustration,
   ProteaCornerSprig,
@@ -284,6 +285,18 @@ export function FinancialAdviceView() {
   const [monthlyAmount, setMonthlyAmount] = useState<number>(2000);
   const [activeTopic, setActiveTopic] = useState<TopicCategory>('all');
   const [openGuideId, setOpenGuideId] = useState<string>('tfsa-101');
+
+  // Simple SARS RA Tax-Back calculator state
+  const [raSalary, setRaSalary] = useState<number>(35000);
+  const [raMonthly, setRaMonthly] = useState<number>(2500);
+  const raEstimate = estimateSarsRaTaxBack(raSalary, raMonthly);
+
+  // Simple Debt Payoff Helper state
+  const [debtBalance, setDebtBalance] = useState<number>(25000);
+  const [debtRate, setDebtRate] = useState<number>(20);
+  const [debtPayment, setDebtPayment] = useState<number>(1000);
+  const [debtExtra, setDebtExtra] = useState<number>(500);
+  const debtSim = simulateDebtPayoff(debtBalance, debtRate, debtPayment, debtExtra);
 
   const activeProfile =
     RISK_PROFILES.find((p) => p.id === selectedProfileId) ?? RISK_PROFILES[1];
@@ -622,6 +635,160 @@ export function FinancialAdviceView() {
               </div>
             );
           })}
+        </div>
+      </div>
+
+      {/* Two Simple South African Calculators ("For Dummies") */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Calculator 1: SARS Retirement (RA) Tax-Back Estimator */}
+        <div className="rv-bezel-shell">
+          <div className="rv-bezel-core p-5 sm:p-6 space-y-4 h-full flex flex-col justify-between">
+            <div className="space-y-1">
+              <p className="text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+                SARS Tax-Back Estimator
+              </p>
+              <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
+                How Much Could SARS Pay You Back?
+              </h3>
+              <p className="text-xs text-[var(--rv-ink-muted)]">
+                Putting money into a Retirement Annuity (RA) lowers your tax bill. Slide below to see your estimated yearly refund.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <div className="flex justify-between text-xs font-bold mb-1">
+                  <span>Monthly Salary (Before Tax)</span>
+                  <span className="font-mono-num text-[#1F513F] dark:text-[#6EE7B7]">
+                    {formatZAR(raSalary)}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={10000}
+                  max={120000}
+                  step={2500}
+                  value={raSalary}
+                  onChange={(e) => setRaSalary(Number(e.target.value))}
+                  className="w-full accent-[#1F513F] cursor-pointer"
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs font-bold mb-1">
+                  <span>Monthly RA Savings</span>
+                  <span className="font-mono-num text-[#1F513F] dark:text-[#6EE7B7]">
+                    {formatZAR(raMonthly)}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={500}
+                  max={15000}
+                  step={250}
+                  value={raMonthly}
+                  onChange={(e) => setRaMonthly(Number(e.target.value))}
+                  className="w-full accent-[#1F513F] cursor-pointer"
+                />
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-[#1F513F] text-[#FFFDF8] p-4 space-y-1">
+              <div className="text-[11px] opacity-85 font-semibold">
+                Estimated SARS Refund Every Year ({raEstimate.marginalRatePercent}% tax bracket)
+              </div>
+              <div className="font-mono-num text-2xl font-extrabold text-[#F7C96B]">
+                ~{formatZAR(raEstimate.estimatedAnnualTaxBack)} / year
+              </div>
+              <div className="text-xs opacity-90">
+                Real cost to your pocket after tax back:{' '}
+                <strong className="font-mono-num">{formatZAR(raEstimate.netMonthlyCost)}/month</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Calculator 2: Debt Payoff Helper */}
+        <div className="rv-bezel-shell">
+          <div className="rv-bezel-core p-5 sm:p-6 space-y-4 h-full flex flex-col justify-between">
+            <div className="space-y-1">
+              <p className="text-[11px] font-mono-num font-bold text-[#D65572]">
+                Debt Freedom Helper
+              </p>
+              <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
+                Crush Credit Card or Store Debt Faster
+              </h3>
+              <p className="text-xs text-[var(--rv-ink-muted)]">
+                See how much interest and time you save by adding even a small extra amount each month.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <label className="space-y-1">
+                <span className="font-bold block">Amount Owed (R)</span>
+                <input
+                  type="number"
+                  min={500}
+                  step={500}
+                  value={debtBalance}
+                  onChange={(e) => setDebtBalance(Math.max(0, Number(e.target.value)))}
+                  className="w-full h-9 px-3 rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)] font-mono-num font-bold"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="font-bold block">Interest Rate (% / yr)</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={40}
+                  step={0.5}
+                  value={debtRate}
+                  onChange={(e) => setDebtRate(Math.max(0, Number(e.target.value)))}
+                  className="w-full h-9 px-3 rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)] font-mono-num font-bold"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="font-bold block">Normal Payment (R/mo)</span>
+                <input
+                  type="number"
+                  min={100}
+                  step={100}
+                  value={debtPayment}
+                  onChange={(e) => setDebtPayment(Math.max(0, Number(e.target.value)))}
+                  className="w-full h-9 px-3 rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)] font-mono-num font-bold"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="font-bold block">Extra Boost (R/mo)</span>
+                <input
+                  type="number"
+                  min={0}
+                  step={100}
+                  value={debtExtra}
+                  onChange={(e) => setDebtExtra(Math.max(0, Number(e.target.value)))}
+                  className="w-full h-9 px-3 rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)] font-mono-num font-bold"
+                />
+              </label>
+            </div>
+
+            <div className="rounded-2xl border border-[var(--rv-border)] bg-[var(--rv-surface)] p-4 space-y-1">
+              {debtSim.paymentTooLow ? (
+                <p className="text-xs font-bold text-[#C94A4A]">
+                  Your monthly payment is too low to cover the monthly interest — try increasing it slightly.
+                </p>
+              ) : (
+                <>
+                  <div className="text-xs text-[var(--rv-ink-muted)] font-semibold">
+                    Debt-free in <strong className="text-[var(--rv-ink)]">{debtSim.boostedMonths} months</strong>{' '}
+                    ({debtSim.monthsSaved} months sooner!)
+                  </div>
+                  <div className="font-mono-num text-xl font-extrabold text-[#1F513F] dark:text-[#6EE7B7]">
+                    Save {formatZAR(debtSim.interestSaved)} in interest
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
