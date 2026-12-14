@@ -12,7 +12,6 @@ import {
   Plus,
   Settings,
   Smartphone,
-  Sparkles,
   Wallet,
   X,
 } from 'lucide-react';
@@ -84,8 +83,6 @@ export function DashboardShell({
   statusBanner,
   privacyBlur,
   onTogglePrivacyBlur,
-  isDemoMode = false,
-  onExitDemoToSignUp,
   onOpenAddTx,
   onOpenExport,
   onLockAndSignOut,
@@ -379,28 +376,6 @@ export function DashboardShell({
               </button>
             </div>
           </header>
-
-          {isDemoMode && (
-            <div
-              role="region"
-              aria-label="Live demo mode"
-              className="bg-[#FAF2DE] dark:bg-[#1E2A23] text-[#1D2B22] dark:text-[#FAF6EE] border-b border-[#D8C59B] dark:border-[#2E4638] px-4 py-2 flex flex-wrap items-center justify-center gap-3 text-xs"
-            >
-              <span className="inline-flex items-center gap-1.5 font-display font-bold">
-                <Sparkles className="w-3.5 h-3.5 text-[#D89A32]" />
-                <span>Live Demo Mode — exploring sample South African data</span>
-              </span>
-              {onExitDemoToSignUp && (
-                <button
-                  type="button"
-                  onClick={onExitDemoToSignUp}
-                  className="px-3 py-1 rounded-full bg-[#1F513F] text-[#FFFDF8] font-display font-bold text-[11px] hover:bg-[#184132] cursor-pointer"
-                >
-                  Create Free Account
-                </button>
-              )}
-            </div>
-          )}
 
           {statusBanner && (
             <div
