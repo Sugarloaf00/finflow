@@ -13,11 +13,6 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import finflowLoginLogo from '../assets/images/finflow_login_logo.webp';
-import {
-  COUNTRY_THEMES,
-  getCountryTheme,
-  type CountryCode,
-} from '../config/countryThemes';
 import mountainHorizonImg from '../assets/images/finflow_sa_mountain_horizon.webp';
 import {
   getProfileAvatar,
@@ -43,8 +38,6 @@ interface TwoFactorLoginScreenProps {
   isCustomPassphrase: boolean;
   selectedAvatarId: ProfileAvatarId;
   onSelectAvatar: (id: ProfileAvatarId) => void;
-  selectedCountryCode?: CountryCode;
-  onSelectCountryCode?: (code: CountryCode) => void;
   returningProfile?: ReturningProfileHint | null;
   canQuickResume?: boolean;
   onQuickResume?: (opts?: { beforeEnter?: () => Promise<void> }) => Promise<void>;
@@ -378,8 +371,6 @@ export function TwoFactorLoginScreen({
   isCustomPassphrase,
   selectedAvatarId,
   onSelectAvatar,
-  selectedCountryCode = 'ZA',
-  onSelectCountryCode,
   returningProfile = null,
   canQuickResume = false,
   onQuickResume,
@@ -973,41 +964,6 @@ export function TwoFactorLoginScreen({
                       selectedId={selectedAvatarId}
                       onSelect={onSelectAvatar}
                     />
-                    {onSelectCountryCode && (
-                      <div
-                        data-testid="signup-country-picker"
-                        className="rounded-2xl border border-[var(--rv-border)] bg-[var(--rv-surface)]/80 px-3 py-2 space-y-1.5"
-                      >
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-display font-bold text-[var(--rv-ink-muted)]">
-                            Country &amp; Currency
-                          </span>
-                          <span className="font-display font-extrabold text-[#1F513F]">
-                            {getCountryTheme(selectedCountryCode).heritageName}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-4 gap-1.5">
-                          {COUNTRY_THEMES.map((ct) => {
-                            const active = ct.code === selectedCountryCode;
-                            return (
-                              <button
-                                key={ct.code}
-                                type="button"
-                                onClick={() => onSelectCountryCode(ct.code)}
-                                className={`h-8 rounded-xl border text-[11px] font-display font-bold inline-flex items-center justify-center gap-1 transition-all cursor-pointer ${
-                                  active
-                                    ? 'bg-[#1F513F] text-[#FFFDF8] border-[#C9AA72] shadow-xs'
-                                    : 'bg-[var(--rv-surface-elevated)] text-[var(--rv-ink)] border-[var(--rv-border)] hover:border-[#1F513F]'
-                                }`}
-                              >
-                                <span>{ct.flag}</span>
-                                <span>{ct.currency}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
                     <input
                       id="ff-auth-name"
                       type="text"

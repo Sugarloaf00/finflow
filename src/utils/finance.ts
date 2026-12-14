@@ -10,7 +10,7 @@ import { DEFAULT_SA_TAX_RULES, type SaTaxRulesConfig } from '../config/saTaxRule
 import {
   convertCurrency,
   getActiveCurrencySymbol,
-  getCountryTheme,
+  getCurrencyOption,
   type CurrencyCode,
 } from '../config/countryThemes';
 
@@ -62,7 +62,7 @@ export function formatZAR(
     });
   }
 
-  const gap = sym === 'R' ? ' ' : '';
+  const gap = sym === 'R' || sym.length > 1 ? ' ' : '';
   if (isNegative) {
     return `-${sym}${gap}${formatted}`;
   }
@@ -184,11 +184,12 @@ export function computePortfolioSummary(
   accounts: BankAccount[],
   transactions: TransactionRecord[],
   budgets: BudgetEnvelope[],
-  referenceMonthPrefix: string // e.g. '2026-12'
+  referenceMonthPrefix: string, // e.g. '2026-12'
+  homeCurrencyOverride?: CurrencyCode
 ): PortfolioSummary {
   let totalAssets = 0;
   let totalLiabilities = 0;
-  const homeCurrency: CurrencyCode = getCountryTheme().currency;
+  const homeCurrency: CurrencyCode = homeCurrencyOverride ?? getCurrencyOption().code;
 
   for (const acc of accounts) {
     const accCurrency: CurrencyCode = acc.currency ?? homeCurrency;

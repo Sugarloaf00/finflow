@@ -16,7 +16,7 @@ import {
   formatZAR,
   validateTransactionInput,
 } from '../utils/finance';
-import { getCountryTheme } from '../config/countryThemes';
+import { getCurrencyOption, WORLD_CURRENCIES } from '../config/countryThemes';
 import { DEMO_VAULT_PASSPHRASE } from '../utils/crypto';
 import { NdebeleBeadStrip } from './BotanicalIllustrations';
 import { RandiMascot } from './SouthAfricanArt';
@@ -417,7 +417,7 @@ export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
   const [name, setName] = useState('');
   const [bank, setBank] = useState<SouthAfricanBankCode>('fnb');
   const [kind, setKind] = useState<AccountKind>('savings');
-  const [currency, setCurrency] = useState<AccountCurrency>(() => getCountryTheme().currency);
+  const [currency, setCurrency] = useState<AccountCurrency>(() => getCurrencyOption().code);
   const [last4, setLast4] = useState('');
   const [balance, setBalance] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -547,10 +547,17 @@ export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
                   onChange={(e) => setCurrency(e.target.value as AccountCurrency)}
                   className="w-full h-10 px-2.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm font-mono-num font-bold"
                 >
-                  <option value="ZAR">🇿🇦 ZAR (R)</option>
-                  <option value="USD">🇺🇸 USD ($)</option>
-                  <option value="GBP">🇬🇧 GBP (£)</option>
-                  <option value="EUR">🇪🇺 EUR (€)</option>
+                  {(['Africa', 'Major Global', 'Americas', 'Europe', 'Asia & Middle East'] as const).map(
+                    (region) => (
+                      <optgroup key={region} label={region}>
+                        {WORLD_CURRENCIES.filter((c) => c.region === region).map((c) => (
+                          <option key={c.code} value={c.code}>
+                            {c.flag} {c.code} ({c.symbol})
+                          </option>
+                        ))}
+                      </optgroup>
+                    )
+                  )}
                 </select>
               </div>
               <div>

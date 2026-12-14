@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computePaydayWindow } from './paydayCycle';
-import { convertCurrency, getCountryTheme } from '../config/countryThemes';
+import { convertCurrency, getCurrencyOption, WORLD_CURRENCIES } from '../config/countryThemes';
 
 test('computePaydayWindow computes 1st, 15th, 25th, and last-day cycles cleanly', () => {
   const w1 = computePaydayWindow('2026-12', 1);
@@ -17,13 +17,17 @@ test('computePaydayWindow computes 1st, 15th, 25th, and last-day cycles cleanly'
   assert.equal(w15.endIso, '2026-01-14');
 });
 
-test('countryThemes converts multi-currency accounts and exposes all 4 cultural themes', () => {
-  assert.equal(getCountryTheme('ZA').symbol, 'R');
-  assert.equal(getCountryTheme('US').symbol, '$');
-  assert.equal(getCountryTheme('GB').symbol, '£');
-  assert.equal(getCountryTheme('EU').symbol, '€');
+test('world currencies catalog exposes 60+ currencies and converts multi-currency accounts', () => {
+  assert.ok(WORLD_CURRENCIES.length >= 60);
+  assert.equal(getCurrencyOption('ZAR').symbol, 'R');
+  assert.equal(getCurrencyOption('USD').symbol, '$');
+  assert.equal(getCurrencyOption('GBP').symbol, '£');
+  assert.equal(getCurrencyOption('EUR').symbol, '€');
+  assert.equal(getCurrencyOption('JPY').symbol, '¥');
+  assert.equal(getCurrencyOption('NGN').symbol, '₦');
+  assert.equal(getCurrencyOption('INR').symbol, '₹');
 
   assert.equal(convertCurrency(100, 'ZAR', 'ZAR'), 100);
   assert.equal(convertCurrency(100, 'USD', 'ZAR'), 1820);
-  assert.ok(convertCurrency(1820, 'ZAR', 'USD') === 100);
+  assert.equal(convertCurrency(1820, 'ZAR', 'USD'), 100);
 });

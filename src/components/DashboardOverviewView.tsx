@@ -6,7 +6,6 @@ import type {
   TransactionRecord,
 } from '../types/finance';
 import { BANK_LABELS, formatZAR, type PortfolioSummary, type TfsaProgress } from '../utils/finance';
-import { getCountryTheme } from '../config/countryThemes';
 import { AnalyticsChartsDashboard } from './AnalyticsChartsDashboard';
 import {
   AfricanPenguinProteaScene,
@@ -59,7 +58,7 @@ export function DashboardOverviewView({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-              {getCountryTheme().greeting}, {firstName}
+              Sawubona, {firstName}
             </p>
             <h2 className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-[var(--rv-ink)]">
               Your Money Snapshot

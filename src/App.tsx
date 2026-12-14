@@ -101,10 +101,10 @@ import {
 } from './lib/saTaxConfigService';
 import type { SaTaxRulesConfig } from './config/saTaxRules';
 import {
-  getCountryTheme,
-  loadStoredCountryCode,
-  setActiveCountryCode,
-  type CountryCode,
+  getCurrencyOption,
+  loadStoredCurrencyCode,
+  setActiveCurrencyCode,
+  type CurrencyCode,
 } from './config/countryThemes';
 import {
   computePaydayWindow,
@@ -223,7 +223,7 @@ export default function App() {
   const [profileAvatarId, setProfileAvatarId] = useState<ProfileAvatarId>(() =>
     loadStoredProfileAvatar()
   );
-  const [countryCode, setCountryCode] = useState<CountryCode>(() => loadStoredCountryCode());
+  const [currencyCode, setCurrencyCode] = useState<CurrencyCode>(() => loadStoredCurrencyCode());
   const [paydayDay, setPaydayDay] = useState<PaydayCycleDay>(() => loadPaydayCycleDay());
   const [showPaydayModal, setShowPaydayModal] = useState(false);
   const [returningProfile, setReturningProfile] = useState<ReturningProfileHint | null>(() =>
@@ -293,16 +293,16 @@ export default function App() {
     return () => document.body.classList.remove('finflow-privacy-blur');
   }, [privacyBlur]);
 
-  // Apply active country cultural theme CSS variables & attribute
+  // Sync active display currency
   useEffect(() => {
-    setActiveCountryCode(countryCode);
-  }, [countryCode, theme]);
+    setActiveCurrencyCode(currencyCode);
+  }, [currencyCode]);
 
-  const handleSelectCountryCode = (code: CountryCode) => {
-    setActiveCountryCode(code);
-    setCountryCode(code);
-    const chosen = getCountryTheme(code);
-    flashBanner(`Theme switched to ${chosen.flag} ${chosen.countryName} (${chosen.currency}).`);
+  const handleSelectCurrencyCode = (code: CurrencyCode) => {
+    setActiveCurrencyCode(code);
+    setCurrencyCode(code);
+    const chosen = getCurrencyOption(code);
+    flashBanner(`Currency updated to ${chosen.flag} ${chosen.name} (${chosen.code}).`);
   };
 
   const handleChangePaydayDay = (day: PaydayCycleDay) => {
@@ -1529,8 +1529,8 @@ export default function App() {
   // --- Computed Analytics ---
 
   const portfolioSummary = useMemo(
-    () => computePortfolioSummary(accounts, transactions, budgets, selectedMonthKey),
-    [accounts, transactions, budgets, selectedMonthKey]
+    () => computePortfolioSummary(accounts, transactions, budgets, selectedMonthKey, currencyCode),
+    [accounts, transactions, budgets, selectedMonthKey, currencyCode]
   );
 
   const tfsaAnnualTotal = useMemo(
@@ -1592,8 +1592,6 @@ export default function App() {
         isCustomPassphrase={vaultMeta?.isCustomPassphrase ?? false}
         selectedAvatarId={profileAvatarId}
         onSelectAvatar={(id) => handleSelectProfileAvatar(id, false)}
-        selectedCountryCode={countryCode}
-        onSelectCountryCode={handleSelectCountryCode}
         returningProfile={returningProfile}
         canQuickResume={Boolean(authUser?.email)}
         onQuickResume={handleQuickResumeSession}
@@ -1735,8 +1733,8 @@ export default function App() {
               auditData={auditData}
               syncingServer={syncingServer}
               avatarId={profileAvatarId}
-              countryCode={countryCode}
-              onSelectCountryCode={handleSelectCountryCode}
+              currencyCode={currencyCode}
+              onSelectCurrencyCode={handleSelectCurrencyCode}
               twoFactorStatus={twoFactorStatus}
               onSelectAvatar={(id) => handleSelectProfileAvatar(id, true)}
               onBeginTwoFactorSetup={handleBeginTwoFactorSetup}

@@ -9,7 +9,7 @@ export type SouthAfricanBankCode =
   | 'easyequities';
 
 export type AccountKind = 'cheque' | 'savings' | 'credit' | 'tfsa' | 'stokvel';
-export type AccountCurrency = 'ZAR' | 'USD' | 'GBP' | 'EUR';
+export type AccountCurrency = string;
 
 export type TransactionType = 'expense' | 'income' | 'transfer';
 

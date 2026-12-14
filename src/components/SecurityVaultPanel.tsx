@@ -26,9 +26,9 @@ import { NdebeleBeadStrip, ProteaCornerSprig } from './BotanicalIllustrations';
 import { ProfileAvatarPicker, type ProfileAvatarId } from './ProfileAvatarPicker';
 import { OtpCodeInput } from './OtpCodeInput';
 import {
-  COUNTRY_THEMES,
-  getCountryTheme,
-  type CountryCode,
+  getCurrencyOption,
+  WORLD_CURRENCIES,
+  type CurrencyCode,
 } from '../config/countryThemes';
 
 interface SecurityVaultPanelProps {
@@ -42,8 +42,8 @@ interface SecurityVaultPanelProps {
   auditData: SecurityAuditResponse | null;
   syncingServer: boolean;
   avatarId: ProfileAvatarId;
-  countryCode?: CountryCode;
-  onSelectCountryCode?: (code: CountryCode) => void;
+  currencyCode?: CurrencyCode;
+  onSelectCurrencyCode?: (code: CurrencyCode) => void;
   twoFactorStatus: TwoFactorStatusResponse;
   onSelectAvatar: (id: ProfileAvatarId) => void;
   onBeginTwoFactorSetup: () => Promise<TwoFactorSetupResponse>;
@@ -74,8 +74,8 @@ export function SecurityVaultPanel({
   userEmail,
   jwtSession,
   avatarId,
-  countryCode = 'ZA',
-  onSelectCountryCode,
+  currencyCode = 'ZAR',
+  onSelectCurrencyCode,
   twoFactorStatus,
   onSelectAvatar,
   onBeginTwoFactorSetup,
@@ -90,6 +90,7 @@ export function SecurityVaultPanel({
 }: SecurityVaultPanelProps) {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [currencySearch, setCurrencySearch] = useState('');
 
   // Two-Factor Auth management state
   const [tfaMode, setTfaMode] = useState<TwoFactorPanelMode>('idle');
@@ -699,45 +700,105 @@ export function SecurityVaultPanel({
         </div>
       </div>
 
-      {/* Country Cultural Theme & Founding 50 Beta → Paystack / Yoco Pro Billing Card */}
+      {/* Display Currency (63 World Currencies) & Founding 50 Beta → Paystack / Yoco Pro Billing Card */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {onSelectCountryCode && (
-          <div className="rv-bezel-shell">
-            <div className="rv-bezel-core p-5 space-y-3 h-full flex flex-col justify-between">
-              <div>
-                <p className="text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-                  Country &amp; Cultural Heritage Theme
-                </p>
-                <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
-                  {getCountryTheme(countryCode).flag} {getCountryTheme(countryCode).countryName} ({getCountryTheme(countryCode).currency})
-                </h3>
-                <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
-                  Switches your currency symbol and gently re-themes FinFlow to match your country&apos;s heritage palette.
-                </p>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {COUNTRY_THEMES.map((ct) => {
-                  const active = ct.code === countryCode;
-                  return (
-                    <button
-                      key={ct.code}
-                      type="button"
-                      onClick={() => onSelectCountryCode(ct.code)}
-                      className={`px-3 py-2.5 rounded-xl border text-xs font-display font-bold flex flex-col items-center gap-0.5 transition-all cursor-pointer ${
-                        active
-                          ? 'bg-[#1F513F] text-[#FFFDF8] border-[#C9AA72]'
-                          : 'bg-[var(--rv-surface)] text-[var(--rv-ink)] border-[var(--rv-border)] hover:border-[#1F513F]'
-                      }`}
+        {onSelectCurrencyCode && (() => {
+          const activeCurrency = getCurrencyOption(currencyCode);
+          const q = currencySearch.trim().toLowerCase();
+          const filteredCurrencies = q
+            ? WORLD_CURRENCIES.filter(
+                (c) =>
+                  c.code.toLowerCase().includes(q) ||
+                  c.name.toLowerCase().includes(q) ||
+                  c.symbol.toLowerCase().includes(q) ||
+                  c.region.toLowerCase().includes(q)
+              )
+            : WORLD_CURRENCIES;
+          const regions = ['Africa', 'Major Global', 'Americas', 'Europe', 'Asia & Middle East'] as const;
+          const popularCodes = ['ZAR', 'USD', 'EUR', 'GBP', 'AUD', 'CAD'] as const;
+
+          return (
+            <div className="rv-bezel-shell" data-testid="settings-currency-card">
+              <div className="rv-bezel-core p-5 space-y-3.5 h-full flex flex-col justify-between">
+                <div>
+                  <p className="text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+                    Display Currency ({WORLD_CURRENCIES.length} World Currencies)
+                  </p>
+                  <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
+                    {activeCurrency.flag} {activeCurrency.name} ({activeCurrency.code} · {activeCurrency.symbol})
+                  </h3>
+                  <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
+                    Pick any currency you want to see your balances in. Your FinFlow theme stays clean and consistent.
+                  </p>
+                </div>
+
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap gap-1.5">
+                    {popularCodes.map((code) => {
+                      const opt = getCurrencyOption(code);
+                      const isActive = activeCurrency.code === opt.code;
+                      return (
+                        <button
+                          key={opt.code}
+                          type="button"
+                          onClick={() => onSelectCurrencyCode(opt.code)}
+                          className={`px-2.5 h-8 rounded-full border text-[11px] font-display font-bold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                            isActive
+                              ? 'bg-[#1F513F] text-[#FFFDF8] border-[#C9AA72]'
+                              : 'bg-[var(--rv-surface)] text-[var(--rv-ink)] border-[var(--rv-border)] hover:border-[#1F513F]'
+                          }`}
+                        >
+                          <span>{opt.flag}</span>
+                          <span>{opt.code}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="search"
+                      aria-label="Search currencies"
+                      value={currencySearch}
+                      onChange={(e) => setCurrencySearch(e.target.value)}
+                      placeholder="Search currency (e.g. Yen, Naira, USD)…"
+                      className="h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs text-[var(--rv-ink)] focus:outline-none focus:border-[#1F513F]"
+                    />
+                    <select
+                      aria-label="Select display currency"
+                      data-testid="settings-currency-select"
+                      value={activeCurrency.code}
+                      onChange={(e) => onSelectCurrencyCode(e.target.value)}
+                      className="h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] focus:outline-none focus:border-[#1F513F]"
                     >
-                      <span className="text-base">{ct.flag}</span>
-                      <span>{ct.currency}</span>
-                    </button>
-                  );
-                })}
+                      {q ? (
+                        filteredCurrencies.length > 0 ? (
+                          filteredCurrencies.map((c) => (
+                            <option key={c.code} value={c.code}>
+                              {c.flag} {c.code} ({c.symbol}) — {c.name}
+                            </option>
+                          ))
+                        ) : (
+                          <option value={activeCurrency.code}>No matching currency</option>
+                        )
+                      ) : (
+                        regions.map((region) => (
+                          <optgroup key={region} label={region}>
+                            {WORLD_CURRENCIES.filter((c) => c.region === region).map((c) => (
+                              <option key={c.code} value={c.code}>
+                                {c.flag} {c.code} ({c.symbol}) — {c.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))
+                      )}
+                    </select>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         <div className="rv-bezel-shell">
           <div className="rv-bezel-core p-5 space-y-3 h-full flex flex-col justify-between">
@@ -751,11 +812,11 @@ export function SecurityVaultPanel({
                 </span>
               </div>
               <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)] mt-0.5">
-                FinFlow Pro — {getCountryTheme(countryCode).monthlyProPrice}
+                FinFlow Pro — R 50 / month
               </h3>
               <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
                 100% free during our 50-tester beta (no card needed). After beta, simple{' '}
-                <strong>{getCountryTheme(countryCode).monthlyProPrice}</strong> billing via{' '}
+                <strong>R 50 / month</strong> billing via{' '}
                 <strong>Paystack &amp; Yoco</strong> (SA Debit/Credit Card &amp; Instant EFT) with a 30-day free trial.
               </p>
             </div>
