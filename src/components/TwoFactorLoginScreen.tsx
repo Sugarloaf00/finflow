@@ -1071,15 +1071,18 @@ export function TwoFactorLoginScreen({
                 </button>
 
                 {onStartDemo && (
-                  <button
-                    type="button"
-                    data-testid="try-live-demo-btn"
-                    disabled={submitting}
-                    onClick={handleTryDemoClick}
-                    className="w-full h-9 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)]/80 text-[11.5px] font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:bg-[var(--rv-surface)] transition-colors cursor-pointer"
-                  >
-                    Try Live Demo (No Sign Up)
-                  </button>
+                  <div className="text-center pt-0.5">
+                    <button
+                      type="button"
+                      data-testid="try-live-demo-btn"
+                      disabled={submitting}
+                      onClick={handleTryDemoClick}
+                      className="inline-flex items-center gap-1 text-[11.5px] font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline disabled:opacity-50 cursor-pointer"
+                    >
+                      <span>Try Live Demo</span>
+                      <span aria-hidden="true">→</span>
+                    </button>
+                  </div>
                 )}
               </form>
             )}
