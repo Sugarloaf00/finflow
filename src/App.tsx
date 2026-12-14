@@ -101,6 +101,18 @@ import {
 } from './lib/saTaxConfigService';
 import type { SaTaxRulesConfig } from './config/saTaxRules';
 import {
+  getCountryTheme,
+  loadStoredCountryCode,
+  setActiveCountryCode,
+  type CountryCode,
+} from './config/countryThemes';
+import {
+  computePaydayWindow,
+  loadPaydayCycleDay,
+  savePaydayCycleDay,
+  type PaydayCycleDay,
+} from './utils/paydayCycle';
+import {
   SEED_ACCOUNTS,
   SEED_BUDGETS,
   SEED_GOALS,
@@ -111,6 +123,11 @@ import {
 const BankStatementImportModal = lazy(() =>
   import('./components/BankStatementImportModal').then((m) => ({
     default: m.BankStatementImportModal,
+  }))
+);
+const PaydayRoutineModal = lazy(() =>
+  import('./components/PaydayRoutineModal').then((m) => ({
+    default: m.PaydayRoutineModal,
   }))
 );
 
@@ -206,6 +223,9 @@ export default function App() {
   const [profileAvatarId, setProfileAvatarId] = useState<ProfileAvatarId>(() =>
     loadStoredProfileAvatar()
   );
+  const [countryCode, setCountryCode] = useState<CountryCode>(() => loadStoredCountryCode());
+  const [paydayDay, setPaydayDay] = useState<PaydayCycleDay>(() => loadPaydayCycleDay());
+  const [showPaydayModal, setShowPaydayModal] = useState(false);
   const [returningProfile, setReturningProfile] = useState<ReturningProfileHint | null>(() =>
     loadReturningProfile()
   );
@@ -272,6 +292,25 @@ export default function App() {
     document.body.classList.toggle('finflow-privacy-blur', privacyBlur);
     return () => document.body.classList.remove('finflow-privacy-blur');
   }, [privacyBlur]);
+
+  // Apply active country cultural theme CSS variables & attribute
+  useEffect(() => {
+    setActiveCountryCode(countryCode);
+  }, [countryCode, theme]);
+
+  const handleSelectCountryCode = (code: CountryCode) => {
+    setActiveCountryCode(code);
+    setCountryCode(code);
+    const chosen = getCountryTheme(code);
+    flashBanner(`Theme switched to ${chosen.flag} ${chosen.countryName} (${chosen.currency}).`);
+  };
+
+  const handleChangePaydayDay = (day: PaydayCycleDay) => {
+    setPaydayDay(day);
+    savePaydayCycleDay(day);
+    const win = computePaydayWindow(selectedMonthKey, day);
+    flashBanner(`Payday cycle updated: ${win.label}`);
+  };
 
   // Apply light/dark class on <html>
   useEffect(() => {
@@ -1553,6 +1592,8 @@ export default function App() {
         isCustomPassphrase={vaultMeta?.isCustomPassphrase ?? false}
         selectedAvatarId={profileAvatarId}
         onSelectAvatar={(id) => handleSelectProfileAvatar(id, false)}
+        selectedCountryCode={countryCode}
+        onSelectCountryCode={handleSelectCountryCode}
         returningProfile={returningProfile}
         canQuickResume={Boolean(authUser?.email)}
         onQuickResume={handleQuickResumeSession}
@@ -1670,6 +1711,10 @@ export default function App() {
               goals={goals}
               saTaxRules={saTaxRules}
               taxRulesSource={taxRulesSource}
+              selectedMonthKey={selectedMonthKey}
+              paydayDay={paydayDay}
+              onChangePaydayDay={handleChangePaydayDay}
+              onOpenPaydayRoutine={() => setShowPaydayModal(true)}
               onUpdateBudgetLimit={handleUpdateBudgetLimit}
               onContributeToGoal={handleContributeToGoal}
               onOpenAddGoal={() => setShowAddGoalModal(true)}
@@ -1690,6 +1735,8 @@ export default function App() {
               auditData={auditData}
               syncingServer={syncingServer}
               avatarId={profileAvatarId}
+              countryCode={countryCode}
+              onSelectCountryCode={handleSelectCountryCode}
               twoFactorStatus={twoFactorStatus}
               onSelectAvatar={(id) => handleSelectProfileAvatar(id, true)}
               onBeginTwoFactorSetup={handleBeginTwoFactorSetup}
@@ -1735,6 +1782,19 @@ export default function App() {
         <AddGoalModal
           onClose={() => setShowAddGoalModal(false)}
           onSubmit={handleAddGoal}
+        />
+      )}
+      {showPaydayModal && (
+        <PaydayRoutineModal
+          windowInfo={computePaydayWindow(selectedMonthKey, paydayDay)}
+          summary={portfolioSummary}
+          tfsa={tfsaProgress}
+          unpaidBillsCount={recurringBills.filter((b) => !b.paidForCurrentMonth).length}
+          unpaidBillsTotal={recurringBills
+            .filter((b) => !b.paidForCurrentMonth)
+            .reduce((sum, b) => sum + b.amount, 0)}
+          onOpenAddTx={() => setShowAddTxModal(true)}
+          onClose={() => setShowPaydayModal(false)}
         />
       )}
       {showImportModal && (

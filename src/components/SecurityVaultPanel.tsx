@@ -25,6 +25,11 @@ import type {
 import { NdebeleBeadStrip, ProteaCornerSprig } from './BotanicalIllustrations';
 import { ProfileAvatarPicker, type ProfileAvatarId } from './ProfileAvatarPicker';
 import { OtpCodeInput } from './OtpCodeInput';
+import {
+  COUNTRY_THEMES,
+  getCountryTheme,
+  type CountryCode,
+} from '../config/countryThemes';
 
 interface SecurityVaultPanelProps {
   meta: VaultMeta;
@@ -37,6 +42,8 @@ interface SecurityVaultPanelProps {
   auditData: SecurityAuditResponse | null;
   syncingServer: boolean;
   avatarId: ProfileAvatarId;
+  countryCode?: CountryCode;
+  onSelectCountryCode?: (code: CountryCode) => void;
   twoFactorStatus: TwoFactorStatusResponse;
   onSelectAvatar: (id: ProfileAvatarId) => void;
   onBeginTwoFactorSetup: () => Promise<TwoFactorSetupResponse>;
@@ -67,6 +74,8 @@ export function SecurityVaultPanel({
   userEmail,
   jwtSession,
   avatarId,
+  countryCode = 'ZA',
+  onSelectCountryCode,
   twoFactorStatus,
   onSelectAvatar,
   onBeginTwoFactorSetup,
@@ -686,6 +695,81 @@ export function SecurityVaultPanel({
                 Reset Everything to R 0
               </button>
             )}
+          </div>
+        </div>
+      </div>
+
+      {/* Country Cultural Theme & Founding 50 Beta → Paystack / Yoco Pro Billing Card */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {onSelectCountryCode && (
+          <div className="rv-bezel-shell">
+            <div className="rv-bezel-core p-5 space-y-3 h-full flex flex-col justify-between">
+              <div>
+                <p className="text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+                  Country &amp; Cultural Heritage Theme
+                </p>
+                <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
+                  {getCountryTheme(countryCode).flag} {getCountryTheme(countryCode).countryName} ({getCountryTheme(countryCode).currency})
+                </h3>
+                <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
+                  Switches your currency symbol and gently re-themes FinFlow to match your country&apos;s heritage palette.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {COUNTRY_THEMES.map((ct) => {
+                  const active = ct.code === countryCode;
+                  return (
+                    <button
+                      key={ct.code}
+                      type="button"
+                      onClick={() => onSelectCountryCode(ct.code)}
+                      className={`px-3 py-2.5 rounded-xl border text-xs font-display font-bold flex flex-col items-center gap-0.5 transition-all cursor-pointer ${
+                        active
+                          ? 'bg-[#1F513F] text-[#FFFDF8] border-[#C9AA72]'
+                          : 'bg-[var(--rv-surface)] text-[var(--rv-ink)] border-[var(--rv-border)] hover:border-[#1F513F]'
+                      }`}
+                    >
+                      <span className="text-base">{ct.flag}</span>
+                      <span>{ct.currency}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="rv-bezel-shell">
+          <div className="rv-bezel-core p-5 space-y-3 h-full flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+                  Subscription &amp; Billing
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#1F513F]/12 text-[#1F513F] dark:text-[#6EE7B7] text-[10.5px] font-bold">
+                  Founding 50 Beta · Free
+                </span>
+              </div>
+              <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)] mt-0.5">
+                FinFlow Pro — {getCountryTheme(countryCode).monthlyProPrice}
+              </h3>
+              <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
+                100% free during our 50-tester beta (no card needed). After beta, simple{' '}
+                <strong>{getCountryTheme(countryCode).monthlyProPrice}</strong> billing via{' '}
+                <strong>Paystack &amp; Yoco</strong> (SA Debit/Credit Card &amp; Instant EFT) with a 30-day free trial.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-display font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+              <span className="px-2.5 py-1 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)]">
+                ✓ Paystack Ready
+              </span>
+              <span className="px-2.5 py-1 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)]">
+                ✓ Yoco Ready
+              </span>
+              <span className="px-2.5 py-1 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)]">
+                ✓ Cancel Anytime
+              </span>
+            </div>
           </div>
         </div>
       </div>

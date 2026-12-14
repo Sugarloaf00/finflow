@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Download, FileJson, FileSpreadsheet, Lock, X } from 'lucide-react';
 import type {
+  AccountCurrency,
   AccountKind,
   BankAccount,
   ExpenseCategory,
@@ -15,6 +16,7 @@ import {
   formatZAR,
   validateTransactionInput,
 } from '../utils/finance';
+import { getCountryTheme } from '../config/countryThemes';
 import { DEMO_VAULT_PASSPHRASE } from '../utils/crypto';
 import { NdebeleBeadStrip } from './BotanicalIllustrations';
 import { RandiMascot } from './SouthAfricanArt';
@@ -415,6 +417,7 @@ export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
   const [name, setName] = useState('');
   const [bank, setBank] = useState<SouthAfricanBankCode>('fnb');
   const [kind, setKind] = useState<AccountKind>('savings');
+  const [currency, setCurrency] = useState<AccountCurrency>(() => getCountryTheme().currency);
   const [last4, setLast4] = useState('');
   const [balance, setBalance] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -449,6 +452,7 @@ export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
       name: name.trim(),
       bank,
       kind,
+      currency,
       last4: trimmedLast4 || '0000',
       balance: Math.round(parsedBal * 100) / 100,
       accentColor: accentByBank[bank],
@@ -532,10 +536,26 @@ export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label htmlFor="acc-currency" className="block text-xs font-bold mb-1">
+                  Currency
+                </label>
+                <select
+                  id="acc-currency"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value as AccountCurrency)}
+                  className="w-full h-10 px-2.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm font-mono-num font-bold"
+                >
+                  <option value="ZAR">🇿🇦 ZAR (R)</option>
+                  <option value="USD">🇺🇸 USD ($)</option>
+                  <option value="GBP">🇬🇧 GBP (£)</option>
+                  <option value="EUR">🇪🇺 EUR (€)</option>
+                </select>
+              </div>
               <div>
                 <label htmlFor="acc-last4" className="block text-xs font-bold mb-1">
-                  Last 4 Digits (Optional)
+                  Last 4 (Opt)
                 </label>
                 <input
                   id="acc-last4"
@@ -544,12 +564,12 @@ export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
                   value={last4}
                   onChange={(e) => setLast4(e.target.value.replace(/\D/g, ''))}
                   placeholder="4821"
-                  className="w-full h-10 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm font-mono-num"
+                  className="w-full h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm font-mono-num"
                 />
               </div>
               <div>
                 <label htmlFor="acc-balance" className="block text-xs font-bold mb-1">
-                  Balance (ZAR)
+                  Balance ({currency})
                 </label>
                 <input
                   id="acc-balance"
@@ -558,7 +578,7 @@ export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
                   value={balance}
                   onChange={(e) => setBalance(e.target.value)}
                   placeholder="15000.00"
-                  className="w-full h-10 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm font-mono-num"
+                  className="w-full h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm font-mono-num"
                 />
               </div>
             </div>

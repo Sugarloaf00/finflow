@@ -7,6 +7,12 @@ import type {
   TransactionType,
 } from '../types/finance';
 import { DEFAULT_SA_TAX_RULES, type SaTaxRulesConfig } from '../config/saTaxRules';
+import {
+  convertCurrency,
+  getActiveCurrencySymbol,
+  getCountryTheme,
+  type CurrencyCode,
+} from '../config/countryThemes';
 
 export const SARS_TFSA_ANNUAL_LIMIT = DEFAULT_SA_TAX_RULES.tfsaAnnualLimit;
 export const SARS_TFSA_LIFETIME_LIMIT = DEFAULT_SA_TAX_RULES.tfsaLifetimeLimit;
@@ -37,9 +43,10 @@ export const BANK_LABELS: Record<BankAccount['bank'], string> = {
 
 export function formatZAR(
   amount: number,
-  options: { signed?: boolean; compact?: boolean } = {}
+  options: { signed?: boolean; compact?: boolean; currencySymbol?: string } = {}
 ): string {
-  const { signed = false, compact = false } = options;
+  const { signed = false, compact = false, currencySymbol } = options;
+  const sym = currencySymbol ?? getActiveCurrencySymbol();
   const isNegative = amount < 0;
   const abs = Math.abs(amount);
 
@@ -55,13 +62,14 @@ export function formatZAR(
     });
   }
 
+  const gap = sym === 'R' ? ' ' : '';
   if (isNegative) {
-    return `-R ${formatted}`;
+    return `-${sym}${gap}${formatted}`;
   }
   if (signed && amount > 0) {
-    return `+R ${formatted}`;
+    return `+${sym}${gap}${formatted}`;
   }
-  return `R ${formatted}`;
+  return `${sym}${gap}${formatted}`;
 }
 
 export function getSarsTaxYear(dateIso: string): {
@@ -180,12 +188,18 @@ export function computePortfolioSummary(
 ): PortfolioSummary {
   let totalAssets = 0;
   let totalLiabilities = 0;
+  const homeCurrency: CurrencyCode = getCountryTheme().currency;
 
   for (const acc of accounts) {
-    if (acc.balance >= 0) {
-      totalAssets += acc.balance;
+    const accCurrency: CurrencyCode = acc.currency ?? homeCurrency;
+    const normalizedBalance =
+      accCurrency === homeCurrency
+        ? acc.balance
+        : convertCurrency(acc.balance, accCurrency, homeCurrency);
+    if (normalizedBalance >= 0) {
+      totalAssets += normalizedBalance;
     } else {
-      totalLiabilities += Math.abs(acc.balance);
+      totalLiabilities += Math.abs(normalizedBalance);
     }
   }
 

@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { Info, Plus, TrendingUp } from 'lucide-react';
+import { Calendar, Check, Copy, Info, Plus, Sparkles, TrendingUp, Users } from 'lucide-react';
+import {
+  computePaydayWindow,
+  loadHouseholdPartner,
+  saveHouseholdPartner,
+  type HouseholdPartnerConfig,
+  type PaydayCycleDay,
+} from '../utils/paydayCycle';
 import type { BudgetEnvelope, SavingsGoal } from '../types/finance';
 import {
   formatZAR,
@@ -23,6 +30,10 @@ interface BudgetsAndTfsaProps {
   goals: SavingsGoal[];
   saTaxRules?: SaTaxRulesConfig;
   taxRulesSource?: TaxRulesSource;
+  selectedMonthKey?: string;
+  paydayDay?: PaydayCycleDay;
+  onChangePaydayDay?: (day: PaydayCycleDay) => void;
+  onOpenPaydayRoutine?: () => void;
   onUpdateBudgetLimit: (budgetId: string, newLimit: number) => void;
   onContributeToGoal: (goalId: string, amount: number) => void;
   onOpenAddGoal: () => void;
@@ -35,6 +46,10 @@ export function BudgetsAndTfsa({
   goals,
   saTaxRules = DEFAULT_SA_TAX_RULES,
   taxRulesSource = 'bundled',
+  selectedMonthKey = '2026-12',
+  paydayDay = 1,
+  onChangePaydayDay,
+  onOpenPaydayRoutine,
   onUpdateBudgetLimit,
   onContributeToGoal,
   onOpenAddGoal,
@@ -42,6 +57,30 @@ export function BudgetsAndTfsa({
   const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
   const [activeInfoCategory, setActiveInfoCategory] = useState<string | null>(null);
+  const [partner, setPartner] = useState<HouseholdPartnerConfig>(() => loadHouseholdPartner());
+  const [copiedPartner, setCopiedPartner] = useState(false);
+
+  const paydayWindow = computePaydayWindow(selectedMonthKey, paydayDay);
+  const sharedTotal = categoryBreakdown
+    .filter((c) => partner.sharedCategories.includes(c.category))
+    .reduce((sum, c) => sum + (c.limit > 0 ? c.limit : c.spent), 0);
+  const yourShareAmount = Math.round(sharedTotal * (partner.yourSharePercent / 100) * 100) / 100;
+  const partnerShareAmount = Math.round((sharedTotal - yourShareAmount) * 100) / 100;
+
+  const updatePartner = (patch: Partial<HouseholdPartnerConfig>) => {
+    const next = { ...partner, ...patch };
+    setPartner(next);
+    saveHouseholdPartner(next);
+  };
+
+  const toggleSharedCategory = (cat: string) => {
+    const exists = partner.sharedCategories.includes(cat);
+    updatePartner({
+      sharedCategories: exists
+        ? partner.sharedCategories.filter((c) => c !== cat)
+        : [...partner.sharedCategories, cat],
+    });
+  };
 
   const taxYear = getSarsTaxYear(new Date().toISOString().slice(0, 10));
   const budgetIdByCategory = new Map(budgets.map((b) => [b.category, b.id]));
@@ -90,15 +129,68 @@ export function BudgetsAndTfsa({
             className="hidden sm:block w-12 h-12 -mb-1.5 -ml-0.5 shrink-0"
           />
         </div>
-        <button
-          type="button"
-          onClick={onOpenAddGoal}
-          className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer whitespace-nowrap self-start sm:self-auto"
-        >
-          <Plus className="w-3.5 h-3.5 text-[#E4A93C]" strokeWidth={2.5} />
-          <span>New Savings Goal</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {onOpenPaydayRoutine && (
+            <button
+              type="button"
+              data-testid="open-payday-routine-btn"
+              onClick={onOpenPaydayRoutine}
+              className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:bg-[var(--rv-surface)] cursor-pointer whitespace-nowrap"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#D89A32]" />
+              <span>5-Min Payday Routine</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onOpenAddGoal}
+            className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-3.5 h-3.5 text-[#E4A93C]" strokeWidth={2.5} />
+            <span>New Savings Goal</span>
+          </button>
+        </div>
       </div>
+
+      {/* Custom Payday Cycle Bar (1st / 15th / 25th / Last Day) */}
+      {onChangePaydayDay && (
+        <div className="rv-bezel-shell">
+          <div className="rv-bezel-core px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs">
+              <Calendar className="w-4 h-4 text-[#1F513F] dark:text-[#6EE7B7] shrink-0" />
+              <div>
+                <span className="font-display font-bold text-[var(--rv-ink)]">Your Payday Cycle: </span>
+                <span className="font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+                  {paydayWindow.label}
+                </span>
+              </div>
+            </div>
+            <div className="inline-flex items-center gap-1 p-1 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)]">
+              {(
+                [
+                  { day: 1, label: '1st' },
+                  { day: 15, label: '15th' },
+                  { day: 25, label: '25th' },
+                  { day: 31, label: 'Last day' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.day}
+                  type="button"
+                  onClick={() => onChangePaydayDay(opt.day)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-display font-bold transition-colors cursor-pointer ${
+                    paydayDay === opt.day
+                      ? 'bg-[#1F513F] text-[#FFFDF8]'
+                      : 'text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* South African Tax-Free Savings Card with Soft Inset Botanical Corners */}
       <div className="rv-bezel-shell">
@@ -458,6 +550,108 @@ export function BudgetsAndTfsa({
           })}
         </div>
         )}
+      </div>
+      {/* Household / Partner Shared Budget Mode ("For Dummies") */}
+      <div className="rv-bezel-shell">
+        <div className="rv-bezel-core p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Users className="w-5 h-5 text-[#1F513F] dark:text-[#6EE7B7]" />
+              <div>
+                <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
+                  Household / Partner Shared Budget
+                </h3>
+                <p className="text-xs text-[var(--rv-ink-muted)]">
+                  Split shared home costs cleanly while keeping personal accounts private.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const msg = `FinFlow Shared Budget (${paydayWindow.label}): Shared Total ${formatZAR(sharedTotal)} — My share (${partner.yourSharePercent}%): ${formatZAR(yourShareAmount)}, ${partner.partnerName || 'Partner'}'s share (${100 - partner.yourSharePercent}%): ${formatZAR(partnerShareAmount)}. Join free: https://finflow-za.web.app`;
+                void navigator.clipboard?.writeText(msg).then(() => {
+                  setCopiedPartner(true);
+                  window.setTimeout(() => setCopiedPartner(false), 2000);
+                });
+              }}
+              className="h-9 px-4 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold inline-flex items-center gap-1.5 hover:bg-[#1F513F] hover:text-[#FFFDF8] transition-colors cursor-pointer"
+            >
+              {copiedPartner ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedPartner ? 'Copied for WhatsApp!' : 'Copy Partner Summary'}</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <label className="space-y-1">
+              <span className="font-bold block">Partner&apos;s Name</span>
+              <input
+                type="text"
+                value={partner.partnerName}
+                onChange={(e) => updatePartner({ partnerName: e.target.value })}
+                placeholder="e.g. Alex"
+                className="w-full h-9 px-3 rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)]"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-bold block">
+                Your Split ({partner.yourSharePercent}% / {100 - partner.yourSharePercent}%)
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={partner.yourSharePercent}
+                onChange={(e) => updatePartner({ yourSharePercent: Number(e.target.value) })}
+                className="w-full accent-[#1F513F] mt-2 cursor-pointer"
+              />
+            </label>
+            <div className="rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)] px-3.5 py-2 flex flex-col justify-center">
+              <div className="text-[11px] text-[var(--rv-ink-muted)] font-semibold">
+                Shared Total:{' '}
+                <strong className="font-mono-num text-[var(--rv-ink)]">
+                  {formatZAR(sharedTotal)}
+                </strong>
+              </div>
+              <div className="text-xs font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+                You: {formatZAR(yourShareAmount)} · {partner.partnerName || 'Partner'}:{' '}
+                {formatZAR(partnerShareAmount)}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-bold text-[var(--rv-ink-muted)] mr-1">
+              Shared categories:
+            </span>
+            {[
+              'Groceries',
+              'Housing & Levies',
+              'Utilities & Eskom',
+              'Connectivity',
+              'Dining & Braai',
+              'Medical Aid',
+            ].map((cat) => {
+              const isShared = partner.sharedCategories.includes(cat);
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => toggleSharedCategory(cat)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-display font-bold border transition-colors cursor-pointer ${
+                    isShared
+                      ? 'bg-[#1F513F] text-[#FFFDF8] border-[#C9AA72]'
+                      : 'bg-[var(--rv-surface)] text-[var(--rv-ink-muted)] border-[var(--rv-border)]'
+                  }`}
+                >
+                  {isShared ? '✓ ' : '+ '}
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </section>
   );

@@ -9,6 +9,7 @@ export type SouthAfricanBankCode =
   | 'easyequities';
 
 export type AccountKind = 'cheque' | 'savings' | 'credit' | 'tfsa' | 'stokvel';
+export type AccountCurrency = 'ZAR' | 'USD' | 'GBP' | 'EUR';
 
 export type TransactionType = 'expense' | 'income' | 'transfer';
 
@@ -31,6 +32,7 @@ export interface BankAccount {
   kind: AccountKind;
   last4: string;
   balance: number;
+  currency?: AccountCurrency;
   creditLimit?: number;
   interestRate?: number;
   accentColor: 'green' | 'gold' | 'blue' | 'red';
