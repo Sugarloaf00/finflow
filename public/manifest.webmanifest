@@ -1,7 +1,7 @@
 {
-  "name": "FinFlow — Simple South African Money",
+  "name": "FinFlow — Simple & Secure Personal Finance Tracker",
   "short_name": "FinFlow",
-  "description": "Zero-knowledge South African personal finance, SARS TFSA, Stokvel, and budget tracker.",
+  "description": "A simple, secure personal finance tracker for your spending, budgets, and savings goals.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

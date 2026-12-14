@@ -98,3 +98,28 @@ Do **not** guess your price tag—use your 50 testers on **Day 10** with the **V
    - **Free Tier (`R 0/mo`):** Up to 2 bank accounts, manual spending tracker, basic monthly summary.
    - **FinFlow Pro (`R 49/mo` or `R 399/yr` — Founding 50 locked at `R 25/mo`):** Unlimited SA accounts, full SARS TFSA & Stokvel goal engine, CSV/JSON/E2EE exports, multi-device encrypted cloud sync, TOTP 2FA audit trail.
 3. **Go-Live Gate:** Launch your price tag once **≥ 60% of active testers** rate FinFlow `4/5` or higher AND **≥ 15 of 50 testers** say they'd be *"very disappointed"* if FinFlow went away (Sean Ellis PMF test).
+
+---
+
+## 6. "Simple & Secure" Everyday Marketing Pack (Zero Tech Jargon)
+
+Use these clean, approachable lines for everyday friends, family, Instagram bios, and WhatsApp broadcasts where people just want to know **what FinFlow is** and **that it's safe**:
+
+### One-Liners & Social Bios
+- **Bio / Tagline:** *FinFlow — Your simple, secure personal finance tracker. 🇿🇦*
+- **Short Pitch:** *A calm, secure personal finance tracker to see your spending, budgets, and savings clearly in one place.*
+- **WhatsApp Link Preview (auto-loaded via `og:image`):** *FinFlow — Simple & Secure Personal Finance Tracker (`finflow-za.web.app`)*
+
+### Quick Everyday WhatsApp Message (Copy & Paste)
+> Hey! I built **FinFlow**, a simple and secure personal finance tracker to help keep track of spending, budgets, and savings in one calm place.
+>
+> I'm looking for **50 people to test it for free** before I put a price tag on it. It works right on your phone or laptop:
+> 👉 https://finflow-za.web.app
+>
+> Would love your honest feedback if you have 2 minutes to try it!
+
+### 3-Slide Instagram / TikTok Carousel Script
+- **Slide 1 (Hook — `ad_05_simple_secure_1x1.jpg`):** *"A personal finance tracker you can actually trust."*
+- **Slide 2 (Value):** *"See your balances, monthly spending, and savings goals in seconds — without spreadsheets or clutter. Private, secure, and built for everyday life."*
+- **Slide 3 (CTA — `ad_04_beta_vip_invite_card_3x4.jpg`):** *"Free for our first 50 beta testers before we launch pricing. Try it on iPhone, Android, or Desktop at `finflow-za.web.app`."*
+
