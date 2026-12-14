@@ -1,104 +1,77 @@
-# FinFlow — Brand & Launch Campaign Playbook
+# FinFlow South Africa — Full-Funnel Commercial Marketing Campaign
 
-**Live App:** https://finflow-za.web.app  
-**Goal:** Get **50 real South African beta testers** using FinFlow for a week before setting the final price.  
-**Core Message:** *A simple, secure personal finance tracker.*
-
----
-
-## 1. The Brand Rule: Zero "AI Slop"
-
-Most finance apps sound like a robot or a bank brochure. FinFlow doesn't.
-
-| What FinFlow sounds like | What FinFlow NEVER says |
-|---|---|
-| *"Your money. Finally calm."* | *"Unlock your financial freedom today!"* |
-| *"Know where every rand goes."* | *"Supercharge your wealth-building journey!"* |
-| *"Private by design."* | *"Next-generation AI-powered fintech ecosystem."* |
-| *"Simple. Private. Secure."* | *"Revolutionary 10x game-changing platform."* |
-
-**Visual aesthetic:** Warm Karoo Ivory (`#FAF6EE`), Deep Fynbos Green (`#1B4332`), Golden Ochre (`#E5A93B`), subtle King Protea Pink (`#D65A7F`). Generous negative space, editorial typography, zero clutter.
+**Product:** FinFlow (`https://finflow-za.web.app`)  
+**Positioning:** *A simple, secure personal finance tracker built for South Africa.*  
+**Primary Objective:** Acquire **50 active South African beta testers** (7-day retention) to validate willingness-to-pay before launching paid tiers.
 
 ---
 
-## 2. Meet Pebbles — The Official FinFlow Mascot
+## 1. Creative Asset Matrix (Product Displays & Commercial Videos)
 
-**Who is Pebbles?**  
-A calm, sharp Cape African Penguin from Boulders Beach wearing a Golden Ochre woven scarf.
+Every creative shows **real FinFlow product displays, real South African Rand (`R`) examples, and clear security trust signals**—zero clutter, zero vague buzzwords.
 
-**Why a penguin?**  
-- Instantly South African without being a cliché.
-- Warm, memorable, and disarming — makes personal finance feel approachable instead of intimidating.
-- Works everywhere: app empty states, social posters, WhatsApp stickers, Reels, and launch emails.
-
-**Pebbles' personality:** Calm, dry wit, practical, never preachy. He sits on a warm rock with a flat white and quietly keeps your money sorted.
-
----
-
-## 3. Ready-to-Post Creative Suite
-
-### Editorial Posters (`marketing/ads/`)
-1. **`campaign_01_calm_money_3x4.jpg`** — *"Your money. Finally calm."* (Instagram Feed, LinkedIn, Threads)
-2. **`campaign_02_private_vault_1x1.jpg`** — *"Private by design."* (Instagram Square, Facebook, WhatsApp Groups)
-3. **`campaign_03_story_vertical_9x16.jpg`** — *"Know where every rand goes."* (Instagram Stories, WhatsApp Status, TikTok Cover)
-4. **`campaign_04_widescreen_banner_16x9.jpg`** — *"Personal finance, without the noise."* (LinkedIn Header, X Banner, Product Hunt)
-5. **`ad_06_og_social_share_16x9.jpg`** — Live automatic WhatsApp / X / Facebook link preview card (`https://finflow-za.web.app/og-image.jpg`)
-
-### Mascot & Brand Pack (`marketing/brand/`)
-- `mascot_pebbles_hero.jpg` — Official standalone Pebbles portrait
-- `finflow_logo_emblem.jpg` / `finflow_logo_emblem_transparent.png` — King Protea & Fynbos Crest
-- `finflow_logo_lockup.jpg` — Vertical `FinFlow / PERSONAL FINANCE` lockup
-
-### Promo Videos (`marketing/videos/`) — H.264 MP4 with Warm Acoustic Audio
-1. **`video_01_meet_pebbles_reel_9x16.mp4`** (12s, 9:16 Vertical) — Instagram Reels, TikTok, WhatsApp Status
-2. **`video_02_private_by_design_1x1.mp4`** (10s, 1:1 Square) — Instagram Feed, Facebook, WhatsApp Groups
-3. **`video_03_brand_teaser_16x9.mp4`** (12s, 16:9 Widescreen) — LinkedIn, X, YouTube Shorts/Teaser
-
----
-
-## 4. Human, Ready-to-Use Copy (Copy & Paste)
-
-### Bio Line (Instagram / TikTok / X / WhatsApp Business)
-> **FinFlow** — A simple, secure personal finance tracker. Built in South Africa.  
-> Try free: `finflow-za.web.app`
-
-### Casual WhatsApp Message (Friends, Family & Colleagues — Aim for first 15 testers)
-> Hey! I've been building a personal finance tracker called **FinFlow** — just a clean, private place to track your spending and savings goals without any clutter.
->
-> I'm looking for 50 people to try it free this week and tell me what they honestly think (even if something annoys you!). Takes 2 mins on your phone:
-> https://finflow-za.web.app
-
-### Instagram / TikTok Reel Caption (Pair with `video_01_meet_pebbles_reel_9x16.mp4`)
-> Built a calmer way to keep track of your money.  
-> Simple, private, and free to try while we're in beta.  
-> Link in bio (`finflow-za.web.app`) — meet Pebbles. 🐧
-
-### LinkedIn / X Launch Post (Pair with `video_03_brand_teaser_16x9.mp4` or `campaign_04_widescreen_banner_16x9.jpg`)
-> Most money apps feel like a cockpit. I wanted something calm.
->
-> So I built **FinFlow** — a simple, secure personal finance tracker for South Africans. Track your spending, set savings goals, and keep your data private.
->
-> Looking for 50 early testers to try it free for a week and give blunt feedback before I launch pricing:
-> https://finflow-za.web.app
-
-### r/PersonalFinanceZA Post (No hype, founder-to-community)
-> **Title:** I built a simple, private SA personal finance tracker — looking for 50 beta testers for honest feedback
->
-> **Body:**  
-> Hey everyone — I got tired of messy spreadsheets and bloated budgeting apps, so I built **FinFlow** (`https://finflow-za.web.app`).
->
-> It's a clean, secure personal finance tracker tailored for South Africa (ZAR, savings goals, monthly spending, installable on your phone).
->
-> It's completely free right now — I'd love 50 people to kick the tyres for a week and tell me what's missing or broken before I decide on pricing. Any feedback welcome!
-
----
-
-## 5. 14-Day Rollout Plan (0 to 50 Testers)
-
-| Days | Channel | Asset to Post | Target |
+### Commercial Display Ads (`marketing/ads/`)
+| Asset | Format | Funnel Stage | Best Channels |
 |---|---|---|---|
-| **Day 1–2** | Personal WhatsApp & WhatsApp Status | `video_01_meet_pebbles_reel_9x16.mp4` + casual DM | 15 testers |
-| **Day 3–5** | Instagram Reels & TikTok | `video_01_meet_pebbles_reel_9x16.mp4` + `campaign_01_calm_money_3x4.jpg` | 15 testers |
-| **Day 6–8** | LinkedIn & X | `video_03_brand_teaser_16x9.mp4` + `campaign_04_widescreen_banner_16x9.jpg` | 10 testers |
-| **Day 9–11** | r/PersonalFinanceZA & Facebook Groups | `campaign_02_private_vault_1x1.jpg` + `video_02_private_by_design_1x1.mp4` | 10 testers |
-| **Day 12–14** | Follow-up DM to testers | Send [BETA_FEEDBACK_SURVEY.md](file:///c:/Users/heinr/Downloads/Finflow/marketing/BETA_FEEDBACK_SURVEY.md) to set your final price | Price locked |
+| `pro_ad_01_hero_multidevice_16x9.jpg` | 1920×1080 (16:9) | Awareness / Hero | LinkedIn, YouTube, X, Product Hunt, Landing Hero |
+| `pro_ad_02_feature_showcase_1x1.jpg` | 1080×1080 (1:1) | Consideration | Instagram Feed, Facebook Feed, Meta Paid Ads |
+| `pro_ad_03_spending_examples_4x5.jpg` | 1080×1350 (4:5) | Conversion | Instagram 4:5 Feed (highest mobile screen real estate) |
+| `pro_ad_04_story_vertical_9x16.jpg` | 1080×1920 (9:16) | Direct Response | Instagram Stories, TikTok, WhatsApp Status |
+| `pro_ad_05_security_trust_1x1.jpg` | 1080×1080 (1:1) | Retargeting / Trust | Meta Retargeting, LinkedIn, Privacy-conscious users |
+| `ad_06_og_social_share_16x9.jpg` | 1200×630 (OG) | Link Previews | Automatic WhatsApp, X, Facebook & LinkedIn share card |
+
+### Product-Demo Promo Videos (`marketing/videos/`) — H.264 MP4 + Upbeat 114-BPM Commercial Audio
+| Video | Format & Length | What It Shows | Best Channels |
+|---|---|---|---|
+| `pro_video_01_product_reel_9x16.mp4` | 9:16 Vertical (14s) | Salary hook → live counting ZAR dashboard (`R 184,250`) → popping SA transactions (Woolworths, SARS TFSA) → animated goals & 2FA vault | TikTok, Instagram Reels, Meta Stories, WhatsApp Status |
+| `pro_video_02_feature_showcase_1x1.mp4` | 1:1 Square (12s) | Deep Fynbos Green iPhone showcase + floating live cards → MacBook desktop sync push-in → FinFlow CTA | Instagram Feed, Facebook, WhatsApp Groups |
+| `pro_video_03_launch_commercial_16x9.mp4` | 16:9 Widescreen (14s) | Split-screen MacBook + iPhone commercial cycling *Track every rand → Hit savings goals → Private by default* | LinkedIn, X, YouTube In-Stream, Product Hunt |
+
+*(Editorial brand posters featuring Pebbles the Cape Penguin are also preserved in `marketing/ads/campaign_01..04` and `marketing/brand/` for organic community posts and brand storytelling.)*
+
+---
+
+## 2. Paid & Organic Campaign Architecture (Meta, TikTok, LinkedIn, Community)
+
+### Target Audience Segments (South Africa)
+1. **Young Professionals (24–38, CPT / JHB / PTA / DBN):** Salaried earners banking with FNB, Capitec, Discovery Bank, or Nedbank who want a calmer alternative to spreadsheets.
+2. **Savers & TFSA Optimizers:** South Africans tracking emergency funds, Stokvels, and the R 36,000/yr SARS Tax-Free Savings limit (`r/PersonalFinanceZA`, SA fintech LinkedIn).
+3. **Privacy-First Users:** People who refuse to hand over raw bank passwords to ad-funded apps and want AES-256 encryption + 2FA.
+
+### A/B Test Ad Copy Variations (Ready for Meta Ads Manager / LinkedIn Campaign Manager)
+
+#### Variation A — Pain Point (Pair with `pro_video_01` or `pro_ad_03`)
+- **Primary Text:** Payday feels great until the 15th hits and you're wondering where half your salary went. FinFlow gives you one clean, private dashboard for your ZAR accounts, monthly spending, and savings goals—no spreadsheets, no ads, and protected with 2FA. Try the free South African beta today.
+- **Headline:** Stop guessing where your salary went.
+- **CTA Button:** `Try Free` → `https://finflow-za.web.app`
+
+#### Variation B — Product Clarity (Pair with `pro_ad_01` or `pro_video_03`)
+- **Primary Text:** See your whole financial picture—on desktop and mobile. Track FNB, Capitec, Discovery, monthly categories, emergency funds, and your SARS TFSA room in 30 seconds a day. Simple, secure, and free while we're in beta.
+- **Headline:** Your money, finally organized.
+- **CTA Button:** `Sign Up` → `https://finflow-za.web.app`
+
+#### Variation C — Security & Trust Retargeting (Pair with `pro_ad_05` or `pro_video_02`)
+- **Primary Text:** Your finances shouldn't be anyone else's business. FinFlow is built with AES-256 encryption and 2-Factor Authentication so your personal spending and savings stay strictly yours. Zero ads. Export your data anytime.
+- **Headline:** Built for privacy. Designed for calm.
+- **CTA Button:** `Learn More` → `https://finflow-za.web.app`
+
+---
+
+## 3. 14-Day Launch Schedule (0 → 50 Active Testers)
+
+| Phase | Days | Action | Target |
+|---|---|---|---|
+| **Phase 1: Warm Launch** | Day 1–3 | Share `pro_video_01` on WhatsApp Status + send personal DMs to 25 friends/colleagues | 15 testers |
+| **Phase 2: Reels & TikTok** | Day 4–6 | Post `pro_video_01` (Reel/TikTok) + `pro_ad_03` (4:5 carousel) + optional R 150/day Meta boost | 15 testers |
+| **Phase 3: LinkedIn & X** | Day 7–10 | Publish founder launch post with `pro_video_03` + `pro_ad_01` | 10 testers |
+| **Phase 4: SA Communities** | Day 11–12 | Post honest founder thread on `r/PersonalFinanceZA` + SA tech/startup Slack/Discord groups | 10 testers |
+| **Phase 5: Price Validation** | Day 13–14 | Send [BETA_FEEDBACK_SURVEY.md](file:///c:/Users/heinr/Downloads/Finflow/marketing/BETA_FEEDBACK_SURVEY.md) to all 50 testers to lock in pricing | Launch price set |
+
+---
+
+## 4. Target KPI Benchmarks (South Africa Fintech Beta)
+
+- **Landing / Signup Conversion Rate:** 18%–30% (direct-to-app, zero waitlist friction)
+- **Meta / Instagram Cost Per Beta Signup (if boosted):** R 12 – R 28 per signup
+- **7-Day Activation Target:** ≥ 60% of signups log at least 3 transactions or 1 savings goal
+- **Pricing Validation Target:** ≥ 25 completed Van Westendorp survey responses before setting monthly/annual ZAR price
