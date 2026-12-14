@@ -239,23 +239,6 @@ export function ProfileAvatarPicker({
             <ChevronRight className="w-4 h-4" strokeWidth={2.4} />
           </button>
         </div>
-
-        <div className="flex items-center justify-center gap-1 pt-0.5">
-          {PROFILE_AVATARS.map((avatar) => {
-            const active = avatar.id === selected.id;
-            return (
-              <button
-                key={avatar.id}
-                type="button"
-                aria-label={`Select ${avatar.name}`}
-                onClick={() => onSelect(avatar.id)}
-                className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                  active ? 'w-4 bg-[#1F513F]' : 'w-1.5 bg-[var(--rv-border)] hover:bg-[#1F513F]/50'
-                }`}
-              />
-            );
-          })}
-        </div>
       </div>
     );
   }
