@@ -5,6 +5,7 @@ import type {
   AccountKind,
   BankAccount,
   ExpenseCategory,
+  RecurringBill,
   SavingsGoal,
   SouthAfricanBankCode,
   TransactionRecord,
@@ -993,6 +994,281 @@ export function ExportDataModal({
               <Download className="w-4 h-4 text-[var(--rv-ink-muted)] shrink-0" />
             </button>
           </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface AddRecurringBillModalProps {
+  accounts: BankAccount[];
+  onClose: () => void;
+  onOpenAddAccount?: () => void;
+  onSubmit: (bill: Omit<RecurringBill, 'id' | 'paidForCurrentMonth'>) => void;
+}
+
+export function AddRecurringBillModal({
+  accounts,
+  onClose,
+  onOpenAddAccount,
+  onSubmit,
+}: AddRecurringBillModalProps) {
+  const [title, setTitle] = useState('');
+  const [provider, setProvider] = useState('');
+  const [type, setType] = useState<'expense' | 'income'>('expense');
+  const [category, setCategory] = useState<ExpenseCategory>('Housing & Levies');
+  const [accountId, setAccountId] = useState(accounts[0]?.id ?? '');
+  const [amount, setAmount] = useState('');
+  const [dueDay, setDueDay] = useState('25');
+  const [autoPost, setAutoPost] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsedAmount = Number(amount.replace(/[,\s]/g, ''));
+    const parsedDay = Math.max(1, Math.min(31, Math.round(Number(dueDay) || 1)));
+
+    if (!title.trim()) {
+      setError('Give this recurring item a short name (e.g. Home Fibre or Monthly Salary).');
+      return;
+    }
+    if (!accountId) {
+      setError('Choose which bank account this recurring entry belongs to.');
+      return;
+    }
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      setError('Enter a valid monthly amount greater than 0.');
+      return;
+    }
+
+    onSubmit({
+      title: title.trim(),
+      provider: provider.trim() || title.trim(),
+      category,
+      accountId,
+      amount: Math.round(parsedAmount * 100) / 100,
+      dueDay: parsedDay,
+      frequency: 'Monthly',
+      type,
+      autoPost,
+      reference: `AUTO-${parsedDay}`,
+      description: autoPost
+        ? `Automatically posts on day ${parsedDay} every month.`
+        : `Monthly reminder on day ${parsedDay} (manual confirmation).`,
+    });
+    onClose();
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="add-recurring-title"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div className="w-full max-w-md rv-bezel-shell max-h-[92dvh] overflow-y-auto">
+        <div className="rv-bezel-core overflow-hidden">
+          <NdebeleBeadStrip orientation="horizontal" className="!rounded-none !border-x-0 !border-t-0" />
+          <div className="p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 id="add-recurring-title" className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
+                  Add Auto-Recurring Entry
+                </h2>
+                <p className="text-xs text-[var(--rv-ink-muted)]">
+                  Set rent, fibre, insurance, or salary once — FinFlow posts it automatically every month.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close recurring dialog"
+                onClick={onClose}
+                className="w-9 h-9 rounded-full border-[1.5px] border-[var(--rv-border)] inline-flex items-center justify-center hover:bg-[var(--rv-surface)] cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {accounts.length === 0 ? (
+              <div className="rounded-2xl border border-[var(--rv-border)] bg-[var(--rv-surface)] p-5 text-center space-y-3">
+                <p className="text-xs text-[var(--rv-ink-muted)]">
+                  First add a bank account so your recurring debit order knows which balance to update.
+                </p>
+                {onOpenAddAccount && (
+                  <button
+                    type="button"
+                    onClick={onOpenAddAccount}
+                    className="h-9 px-4 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold cursor-pointer"
+                  >
+                    + Add Your First Account
+                  </button>
+                )}
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setType('expense');
+                      if (category === 'Income & Salary') setCategory('Housing & Levies');
+                    }}
+                    className={`h-9 rounded-full border text-xs font-display font-bold cursor-pointer ${
+                      type === 'expense'
+                        ? 'bg-[#C94A4A] text-white border-[#C94A4A]'
+                        : 'bg-[var(--rv-surface)] text-[var(--rv-ink)] border-[var(--rv-border)]'
+                    }`}
+                  >
+                    − Monthly Debit Order
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setType('income');
+                      setCategory('Income & Salary');
+                    }}
+                    className={`h-9 rounded-full border text-xs font-display font-bold cursor-pointer ${
+                      type === 'income'
+                        ? 'bg-[#1F513F] text-[#FFFDF8] border-[#C9AA72]'
+                        : 'bg-[var(--rv-surface)] text-[var(--rv-ink)] border-[var(--rv-border)]'
+                    }`}
+                  >
+                    + Monthly Salary / Income
+                  </button>
+                </div>
+
+                <div>
+                  <label htmlFor="rec-title" className="block text-xs font-bold mb-1">
+                    Name
+                  </label>
+                  <input
+                    id="rec-title"
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder={type === 'income' ? 'e.g. Monthly Salary' : 'e.g. Home Fibre / Rent'}
+                    className="w-full h-10 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="rec-amount" className="block text-xs font-bold mb-1">
+                      Monthly Amount
+                    </label>
+                    <input
+                      id="rec-amount"
+                      type="number"
+                      step="0.01"
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      placeholder="1200.00"
+                      className="w-full h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm font-mono-num"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="rec-day" className="block text-xs font-bold mb-1">
+                      Day of Month (1–31)
+                    </label>
+                    <input
+                      id="rec-day"
+                      type="number"
+                      min={1}
+                      max={31}
+                      value={dueDay}
+                      onChange={(e) => setDueDay(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm font-mono-num"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="rec-account" className="block text-xs font-bold mb-1">
+                      Bank Account
+                    </label>
+                    <select
+                      id="rec-account"
+                      value={accountId}
+                      onChange={(e) => setAccountId(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-bold"
+                    >
+                      {accounts.map((acc) => (
+                        <option key={acc.id} value={acc.id}>
+                          {acc.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="rec-cat" className="block text-xs font-bold mb-1">
+                      Category
+                    </label>
+                    <select
+                      id="rec-cat"
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
+                      className="w-full h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-bold"
+                    >
+                      {ALL_EXPENSE_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="rec-provider" className="block text-xs font-bold mb-1">
+                    Provider / Company (Optional)
+                  </label>
+                  <input
+                    id="rec-provider"
+                    type="text"
+                    value={provider}
+                    onChange={(e) => setProvider(e.target.value)}
+                    placeholder="e.g. Afrihost, Discovery, Employer"
+                    className="w-full h-10 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
+                  />
+                </div>
+
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoPost}
+                    onChange={(e) => setAutoPost(e.target.checked)}
+                    className="mt-0.5 accent-[#1F513F]"
+                  />
+                  <span className="text-xs leading-snug text-[var(--rv-ink)]">
+                    <strong>Auto-post every month</strong> — automatically add this entry and update my account balance on day {dueDay || '1'}.
+                  </span>
+                </label>
+
+                {error && (
+                  <p role="alert" className="text-xs text-[#C94A4A] font-semibold">
+                    {error}
+                  </p>
+                )}
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-4 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] text-xs font-display font-bold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] cursor-pointer"
+                  >
+                    Save Recurring Entry
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       </div>

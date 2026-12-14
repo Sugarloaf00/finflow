@@ -25,6 +25,9 @@ interface LedgerAndListboxProps {
   onDeleteTransaction: (tx: TransactionRecord) => void;
   onOpenAddTx: () => void;
   onOpenImportCsv?: () => void;
+  onOpenAddRecurring?: () => void;
+  onToggleBillAutoPost?: (bill: RecurringBill) => void;
+  onDeleteBill?: (bill: RecurringBill) => void;
   onMarkBillPaid: (bill: RecurringBill) => void;
 }
 
@@ -38,6 +41,9 @@ export function LedgerAndListbox({
   onDeleteTransaction,
   onOpenAddTx,
   onOpenImportCsv,
+  onOpenAddRecurring,
+  onToggleBillAutoPost,
+  onDeleteBill,
   onMarkBillPaid,
 }: LedgerAndListboxProps) {
   const accountMap = new Map(accounts.map((a) => [a.id, a]));
@@ -417,23 +423,44 @@ export function LedgerAndListbox({
         </div>
       </div>
 
-      {/* Upcoming Bills (Only shown when recurring bills exist) */}
-      {recurringBills.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <h3 className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
-                Upcoming Monthly Bills
-              </h3>
-              <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
-                Tap any bill to see details or mark it as paid.
-              </p>
-            </div>
-            <span className="font-mono-num text-xs font-bold text-[var(--rv-ink-muted)]">
-              {recurringBills.filter((b) => !b.paidForCurrentMonth).length} left this month
-            </span>
+      {/* Upcoming Monthly Bills & Auto-Recurring Debit Orders */}
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
+              Auto-Recurring Bills &amp; Debit Orders
+            </h3>
+            <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
+              Automate monthly debit orders (rent, fibre, insurance) or salary so they post on time every month.
+            </p>
           </div>
+          <div className="flex items-center gap-2.5">
+            {recurringBills.length > 0 && (
+              <span className="font-mono-num text-xs font-bold text-[var(--rv-ink-muted)]">
+                {recurringBills.filter((b) => !b.paidForCurrentMonth).length} left this month
+              </span>
+            )}
+            {onOpenAddRecurring && (
+              <button
+                type="button"
+                data-testid="add-recurring-bill-btn"
+                onClick={onOpenAddRecurring}
+                className="inline-flex items-center gap-1.5 px-4 h-9 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5 text-[#E4A93C]" strokeWidth={2.5} />
+                <span>Add Auto-Recurring</span>
+              </button>
+            )}
+          </div>
+        </div>
 
+        {recurringBills.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[var(--rv-border)] bg-[var(--rv-surface)]/50 p-5 text-center space-y-2">
+            <p className="text-xs text-[var(--rv-ink-muted)]">
+              No recurring debit orders or salaries set up yet. Add one to automate your monthly tracking.
+            </p>
+          </div>
+        ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
             {recurringBills.map((bill, idx) => (
               <details
@@ -444,11 +471,18 @@ export function LedgerAndListbox({
               >
                 <summary className="p-4 flex items-center justify-between gap-3 select-none">
                   <div className="min-w-0">
-                    <div className="font-display font-bold text-sm text-[var(--rv-ink)] truncate">
-                      {bill.title}
+                    <div className="flex items-center gap-2">
+                      <span className="font-display font-bold text-sm text-[var(--rv-ink)] truncate">
+                        {bill.title}
+                      </span>
+                      {bill.autoPost && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#1F513F]/12 text-[#1F513F] dark:text-[#6EE7B7] text-[10px] font-display font-extrabold shrink-0">
+                          Auto-Post
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
-                      {bill.provider} · Due {bill.dueDay} Dec ·{' '}
+                      {bill.provider} · Day {bill.dueDay} ·{' '}
                       <span
                         className={
                           bill.paidForCurrentMonth
@@ -456,12 +490,19 @@ export function LedgerAndListbox({
                             : 'font-semibold'
                         }
                       >
-                        {bill.paidForCurrentMonth ? 'Paid' : bill.frequency}
+                        {bill.paidForCurrentMonth ? 'Posted this month' : bill.frequency}
                       </span>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="font-mono-num text-sm font-bold text-[var(--rv-ink)]">
+                    <span
+                      className={`font-mono-num text-sm font-bold ${
+                        bill.type === 'income'
+                          ? 'text-[#1F513F] dark:text-[#6EE7B7]'
+                          : 'text-[var(--rv-ink)]'
+                      }`}
+                    >
+                      {bill.type === 'income' ? '+' : ''}
                       {formatZAR(bill.amount)}
                     </span>
                     <ChevronDown
@@ -476,7 +517,31 @@ export function LedgerAndListbox({
                     {bill.description}
                   </p>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-num">
-                    <span className="text-[var(--rv-ink-muted)]">Ref: {bill.reference}</span>
+                    <div className="flex items-center gap-2">
+                      {onToggleBillAutoPost && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleBillAutoPost(bill)}
+                          className={`px-3 py-1 rounded-full border font-display font-bold text-[11px] cursor-pointer ${
+                            bill.autoPost
+                              ? 'bg-[#1F513F]/12 border-[#1F513F]/30 text-[#1F513F] dark:text-[#6EE7B7]'
+                              : 'bg-[var(--rv-surface-elevated)] border-[var(--rv-border)] text-[var(--rv-ink-muted)]'
+                          }`}
+                        >
+                          {bill.autoPost ? '✓ Auto-Post ON' : 'Auto-Post OFF'}
+                        </button>
+                      )}
+                      {onDeleteBill && (
+                        <button
+                          type="button"
+                          aria-label={`Remove recurring ${bill.title}`}
+                          onClick={() => onDeleteBill(bill)}
+                          className="p-1.5 rounded-lg border border-[var(--rv-hairline)] text-[var(--rv-ink-muted)] hover:text-[#C94A4A] hover:border-[#C94A4A] cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                     {bill.paidForCurrentMonth ? (
                       <span className="inline-flex items-center gap-1.5 text-[#1F513F] dark:text-[#6EE7B7] font-bold">
                         <CheckCircle2 className="w-4 h-4" />
@@ -488,7 +553,7 @@ export function LedgerAndListbox({
                         onClick={() => onMarkBillPaid(bill)}
                         className="px-4 py-1.5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] font-display font-bold text-xs hover:bg-[#184132] cursor-pointer"
                       >
-                        Mark as Paid
+                        {bill.type === 'income' ? 'Post Income Now' : 'Mark as Paid'}
                       </button>
                     )}
                   </div>
@@ -496,8 +561,8 @@ export function LedgerAndListbox({
               </details>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }

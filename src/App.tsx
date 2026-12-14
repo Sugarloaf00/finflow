@@ -112,6 +112,15 @@ import {
   savePaydayCycleDay,
   type PaydayCycleDay,
 } from './utils/paydayCycle';
+import { processDueRecurringBills } from './utils/recurringEngine';
+import {
+  FREE_TIER_MAX_ACCOUNTS,
+  hasProAccess,
+  loadStoredSubscription,
+  saveStoredSubscription,
+  type BillingInterval,
+  type SubscriptionRecord,
+} from './config/subscriptionPlans';
 import {
   SEED_ACCOUNTS,
   SEED_BUDGETS,
@@ -128,6 +137,16 @@ const BankStatementImportModal = lazy(() =>
 const PaydayRoutineModal = lazy(() =>
   import('./components/PaydayRoutineModal').then((m) => ({
     default: m.PaydayRoutineModal,
+  }))
+);
+const ProUpgradeModal = lazy(() =>
+  import('./components/ProUpgradeModal').then((m) => ({
+    default: m.ProUpgradeModal,
+  }))
+);
+const AddRecurringBillModal = lazy(() =>
+  import('./components/VaultModals').then((m) => ({
+    default: m.AddRecurringBillModal,
   }))
 );
 
@@ -226,6 +245,13 @@ export default function App() {
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>(() => loadStoredCurrencyCode());
   const [paydayDay, setPaydayDay] = useState<PaydayCycleDay>(() => loadPaydayCycleDay());
   const [showPaydayModal, setShowPaydayModal] = useState(false);
+  const [subscription, setSubscription] = useState<SubscriptionRecord>(() =>
+    loadStoredSubscription()
+  );
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [upgradeReason, setUpgradeReason] = useState<string | null>(null);
+  const [showAddRecurringModal, setShowAddRecurringModal] = useState(false);
+  const autoPostRanRef = useRef(false);
   const [returningProfile, setReturningProfile] = useState<ReturningProfileHint | null>(() =>
     loadReturningProfile()
   );
@@ -310,6 +336,197 @@ export default function App() {
     savePaydayCycleDay(day);
     const win = computePaydayWindow(selectedMonthKey, day);
     flashBanner(`Payday cycle updated: ${win.label}`);
+  };
+
+  // Sync subscription from server when JWT session is active
+  useEffect(() => {
+    if (!jwtSession) return;
+    fetch('/api/billing/subscription', {
+      headers: { Authorization: `Bearer ${jwtSession.accessToken}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { subscription?: SubscriptionRecord } | null) => {
+        if (data?.subscription) {
+          setSubscription(data.subscription);
+          saveStoredSubscription(data.subscription);
+        }
+      })
+      .catch(() => {
+        // Offline / Firebase-only mode keeps stored subscription
+      });
+  }, [jwtSession]);
+
+  // Auto-post any due recurring debit orders / salaries once per authenticated session
+  useEffect(() => {
+    if (!isAuthenticated || autoPostRanRef.current) return;
+    if (!hasProAccess(subscription)) return;
+    if (recurringBills.length === 0 || accounts.length === 0) return;
+
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const res = processDueRecurringBills(recurringBills, accounts, todayIso);
+    autoPostRanRef.current = true;
+    if (res.autoPostedCount > 0) {
+      setRecurringBills(res.updatedBills);
+      setAccounts(res.updatedAccounts);
+      setTransactions((prev) => [...res.dueTransactions, ...prev]);
+      flashBanner(
+        `Auto-posted ${res.autoPostedCount} due recurring ${res.autoPostedCount === 1 ? 'entry' : 'entries'} for ${todayIso.slice(0, 7)}.`
+      );
+      const key = vaultKeyRef.current;
+      if (key && vaultMeta) {
+        void upsertLocalEncryptedRecords(key, vaultMeta, 'bills', res.updatedBills);
+        void upsertLocalEncryptedRecords(key, vaultMeta, 'accounts', res.updatedAccounts);
+        void upsertLocalEncryptedRecords(key, vaultMeta, 'transactions', res.dueTransactions);
+      }
+    }
+  }, [isAuthenticated, subscription, recurringBills, accounts, vaultMeta]);
+
+  const openUpgradePrompt = (reason?: string) => {
+    setUpgradeReason(reason ?? null);
+    setShowUpgradeModal(true);
+  };
+
+  const handleOpenAddAccountGated = () => {
+    if (!hasProAccess(subscription) && accounts.length >= FREE_TIER_MAX_ACCOUNTS) {
+      openUpgradePrompt(
+        `Free plan includes up to ${FREE_TIER_MAX_ACCOUNTS} accounts. Upgrade to FinFlow Pro (R 49/mo) for unlimited accounts.`
+      );
+      return;
+    }
+    setShowAddAccountModal(true);
+  };
+
+  const handleOpenImportCsvGated = () => {
+    if (!hasProAccess(subscription)) {
+      openUpgradePrompt(
+        'SA Bank Statement CSV Import is a FinFlow Pro feature. Upgrade for R 49/mo (or R 490/yr).'
+      );
+      return;
+    }
+    setShowImportModal(true);
+  };
+
+  const handleOpenAddRecurringGated = () => {
+    if (!hasProAccess(subscription)) {
+      openUpgradePrompt(
+        'Auto-Recurring Debit Orders & Salaries are a FinFlow Pro feature. Upgrade for R 49/mo.'
+      );
+      return;
+    }
+    setShowAddRecurringModal(true);
+  };
+
+  const handleAddRecurringBill = async (
+    draft: Omit<RecurringBill, 'id' | 'paidForCurrentMonth'>
+  ) => {
+    const newBill: RecurringBill = {
+      ...draft,
+      id: `bill_${Date.now()}`,
+      paidForCurrentMonth: false,
+    };
+    const nextBills = [newBill, ...recurringBills];
+    setRecurringBills(nextBills);
+    flashBanner(
+      newBill.autoPost
+        ? `Saved "${newBill.title}" — will auto-post on day ${newBill.dueDay} every month.`
+        : `Saved monthly reminder "${newBill.title}" for day ${newBill.dueDay}.`
+    );
+    const key = vaultKeyRef.current;
+    if (key && vaultMeta) {
+      const billEnv = await upsertLocalEncryptedRecords(key, vaultMeta, 'bills', [newBill]);
+      setEnvelopes((prev) => ({ ...prev, bills: billEnv }));
+    }
+    const cloudKey = getActiveCloudKey();
+    if (authUser && cloudKey && vaultMeta) {
+      void saveCloudEncryptedRecord(authUser.uid, 'bills', newBill, cloudKey, vaultMeta.keyVersion, false).catch(
+        console.error
+      );
+    }
+  };
+
+  const handleToggleBillAutoPost = async (bill: RecurringBill) => {
+    const updated: RecurringBill = { ...bill, autoPost: !bill.autoPost };
+    setRecurringBills((prev) => prev.map((b) => (b.id === bill.id ? updated : b)));
+    flashBanner(
+      updated.autoPost
+        ? `Auto-Post enabled for "${bill.title}" (day ${bill.dueDay}).`
+        : `Auto-Post paused for "${bill.title}".`
+    );
+    const key = vaultKeyRef.current;
+    if (key && vaultMeta) {
+      const billEnv = await upsertLocalEncryptedRecords(key, vaultMeta, 'bills', [updated]);
+      setEnvelopes((prev) => ({ ...prev, bills: billEnv }));
+    }
+  };
+
+  const handleDeleteBill = async (bill: RecurringBill) => {
+    setRecurringBills((prev) => prev.filter((b) => b.id !== bill.id));
+    flashBanner(`Removed recurring entry "${bill.title}".`);
+    const billEnv = removeLocalEncryptedRecord('bills', bill.id);
+    setEnvelopes((prev) => ({ ...prev, bills: billEnv }));
+    if (authUser) {
+      void deleteCloudEncryptedRecord(authUser.uid, 'bills', bill.id).catch(console.error);
+    }
+  };
+
+  const handleStartPaystackCheckout = async (interval: BillingInterval) => {
+    if (!jwtSession) {
+      return {
+        mode: 'setup_required' as const,
+        message:
+          'Paystack SA recurring billing (R 49/mo · R 490/yr) is wired and ready. Add PAYSTACK_SECRET_KEY + plan codes to your server to open live Paystack checkout.',
+      };
+    }
+    const res = await fetch('/api/billing/checkout', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${jwtSession.accessToken}`,
+      },
+      body: JSON.stringify({ interval }),
+    });
+    const data = (await res.json()) as {
+      mode?: 'live' | 'setup_required';
+      authorizationUrl?: string;
+      message?: string;
+      error?: string;
+    };
+    if (!res.ok) {
+      throw new Error(data.error || 'Paystack checkout failed.');
+    }
+    return {
+      mode: data.mode ?? 'setup_required',
+      authorizationUrl: data.authorizationUrl,
+      message: data.message,
+    };
+  };
+
+  const handleOpenPaystackPortal = async () => {
+    if (!jwtSession) return;
+    const res = await fetch('/api/billing/manage-link', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${jwtSession.accessToken}` },
+    });
+    const data = (await res.json()) as { link?: string; error?: string };
+    if (res.ok && data.link) {
+      window.open(data.link, '_blank', 'noopener,noreferrer');
+    } else {
+      flashBanner(data.error || 'Manage billing link is available once a live Paystack subscription is active.');
+    }
+  };
+
+  const handleTogglePreviewTier = () => {
+    const next: SubscriptionRecord =
+      subscription.tier === 'free'
+        ? { tier: 'beta', status: 'active', interval: null, updatedAtIso: new Date().toISOString() }
+        : { tier: 'free', status: 'none', interval: null, updatedAtIso: new Date().toISOString() };
+    setSubscription(next);
+    saveStoredSubscription(next);
+    flashBanner(
+      next.tier === 'free'
+        ? 'Previewing Free Tier (2-account limit, Pro features locked).'
+        : 'Switched back to Founding 50 Beta (Full Pro unlocked).'
+    );
   };
 
   // Apply light/dark class on <html>
@@ -1665,7 +1882,7 @@ export default function App() {
               onNavigateTab={setActiveTab}
               onFilterByCategory={handleFilterByCategory}
               onOpenAddTx={() => setShowAddTxModal(true)}
-              onOpenAddAccount={() => setShowAddAccountModal(true)}
+              onOpenAddAccount={handleOpenAddAccountGated}
               onOpenAddGoal={() => setShowAddGoalModal(true)}
             />
           )}
@@ -1679,7 +1896,7 @@ export default function App() {
               onUpdateFilters={handleUpdateFilters}
               onToggleAccountFilter={handleToggleAccountFilter}
               onDeleteAccount={(acc) => void handleDeleteAccount(acc)}
-              onOpenAddAccount={() => setShowAddAccountModal(true)}
+              onOpenAddAccount={handleOpenAddAccountGated}
               onOpenAddTx={() => setShowAddTxModal(true)}
               onOpenExport={() => setShowExportModal(true)}
             />
@@ -1696,7 +1913,10 @@ export default function App() {
               onResetFilters={() => setFilters(DEFAULT_FILTERS)}
               onDeleteTransaction={handleDeleteTransaction}
               onOpenAddTx={() => setShowAddTxModal(true)}
-              onOpenImportCsv={() => setShowImportModal(true)}
+              onOpenImportCsv={handleOpenImportCsvGated}
+              onOpenAddRecurring={handleOpenAddRecurringGated}
+              onToggleBillAutoPost={(bill) => void handleToggleBillAutoPost(bill)}
+              onDeleteBill={(bill) => void handleDeleteBill(bill)}
               onMarkBillPaid={handleMarkBillPaid}
             />
           )}
@@ -1735,6 +1955,10 @@ export default function App() {
               avatarId={profileAvatarId}
               currencyCode={currencyCode}
               onSelectCurrencyCode={handleSelectCurrencyCode}
+              subscription={subscription}
+              onOpenUpgradeModal={() => openUpgradePrompt()}
+              onOpenManageBilling={handleOpenPaystackPortal}
+              onTogglePreviewTier={handleTogglePreviewTier}
               twoFactorStatus={twoFactorStatus}
               onSelectAvatar={(id) => handleSelectProfileAvatar(id, true)}
               onBeginTwoFactorSetup={handleBeginTwoFactorSetup}
@@ -1815,6 +2039,25 @@ export default function App() {
           onExportCsv={handleExportCsvData}
           onExportJson={handleExportJsonData}
           onExportEncrypted={handleExportEncryptedBackup}
+        />
+      )}
+      {showAddRecurringModal && (
+        <AddRecurringBillModal
+          accounts={accounts}
+          onClose={() => setShowAddRecurringModal(false)}
+          onOpenAddAccount={() => {
+            setShowAddRecurringModal(false);
+            handleOpenAddAccountGated();
+          }}
+          onSubmit={(bill) => void handleAddRecurringBill(bill)}
+        />
+      )}
+      {showUpgradeModal && (
+        <ProUpgradeModal
+          subscription={subscription}
+          reason={upgradeReason}
+          onStartPaystackCheckout={handleStartPaystackCheckout}
+          onClose={() => setShowUpgradeModal(false)}
         />
       )}
     </Suspense>

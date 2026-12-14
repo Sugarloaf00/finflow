@@ -43,6 +43,13 @@ import {
   SEED_RECURRING_BILLS,
   SEED_TRANSACTIONS,
 } from './src/data/saSeedData.ts';
+import {
+  fetchPaystackManageLink,
+  initializePaystackCheckout,
+  mapPaystackWebhookEvent,
+  verifyPaystackSignature,
+} from './server/paystack.ts';
+import { FINFLOW_PLANS, type BillingInterval } from './src/config/subscriptionPlans.ts';
 import type {
   BankAccount,
   BudgetEnvelope,
@@ -1300,6 +1307,125 @@ export async function createApp(options: CreateAppOptions = {}) {
       claims.jti
     );
     res.json(vault);
+  });
+
+  // --- Paystack Recurring Subscription Billing Endpoints ---
+
+  app.get('/api/billing/subscription', requireBearerJwt, (req: AuthenticatedRequest, res: Response) => {
+    const claims = req.jwtClaims!;
+    const subscription = store.getSubscription(claims.sub);
+    res.json({
+      subscription,
+      paystackConfigured: Boolean(process.env.PAYSTACK_SECRET_KEY),
+      plans: FINFLOW_PLANS,
+    });
+  });
+
+  app.post('/api/billing/checkout', requireBearerJwt, async (req: AuthenticatedRequest, res: Response) => {
+    const claims = req.jwtClaims!;
+    const rawInterval = req.body?.interval;
+    const interval: BillingInterval = rawInterval === 'annual' ? 'annual' : 'monthly';
+    const plan = FINFLOW_PLANS[interval];
+    const secretKey = process.env.PAYSTACK_SECRET_KEY?.trim() || '';
+
+    if (!secretKey) {
+      res.json({
+        mode: 'setup_required',
+        plan,
+        message:
+          'Paystack is ready to connect. Add PAYSTACK_SECRET_KEY, PAYSTACK_PLAN_MONTHLY, and PAYSTACK_PLAN_ANNUAL to your server environment to open live ZAR checkout.',
+      });
+      return;
+    }
+
+    const user = store.getUserById(claims.sub);
+    if (!user) {
+      res.status(404).json({ error: 'User account not found.' });
+      return;
+    }
+
+    const planCode =
+      interval === 'annual'
+        ? process.env.PAYSTACK_PLAN_ANNUAL?.trim()
+        : process.env.PAYSTACK_PLAN_MONTHLY?.trim();
+    const callbackUrl =
+      process.env.PAYSTACK_CALLBACK_URL?.trim() ||
+      `${req.protocol}://${req.get('host')}/?billing=success`;
+
+    try {
+      const session = await initializePaystackCheckout({
+        secretKey,
+        email: user.email,
+        amountCents: plan.amountCents,
+        planCode,
+        userId: user.id,
+        interval,
+        callbackUrl,
+      });
+      appendAudit(
+        user.id,
+        'BILLING_CHECKOUT',
+        `Initialized Paystack ${interval} subscription checkout (${plan.priceLabel})`,
+        claims.jti
+      );
+      res.json({ mode: 'live', ...session });
+    } catch (err) {
+      res.status(502).json({
+        error: err instanceof Error ? err.message : 'Unable to start Paystack checkout.',
+      });
+    }
+  });
+
+  app.post('/api/billing/manage-link', requireBearerJwt, async (req: AuthenticatedRequest, res: Response) => {
+    const claims = req.jwtClaims!;
+    const secretKey = process.env.PAYSTACK_SECRET_KEY?.trim() || '';
+    const sub = store.getSubscription(claims.sub);
+    if (!secretKey || !sub.paystackSubscriptionCode) {
+      res.status(400).json({
+        error: 'No active Paystack subscription code found for this account yet.',
+      });
+      return;
+    }
+    try {
+      const link = await fetchPaystackManageLink(secretKey, sub.paystackSubscriptionCode);
+      res.json({ link });
+    } catch (err) {
+      res.status(502).json({
+        error: err instanceof Error ? err.message : 'Unable to open Paystack billing portal.',
+      });
+    }
+  });
+
+  app.post('/api/billing/webhook', (req: AuthenticatedRequest, res: Response) => {
+    const secretKey = process.env.PAYSTACK_SECRET_KEY?.trim() || '';
+    const signature = req.header('x-paystack-signature');
+    const rawBody = req.rawBodyString ?? JSON.stringify(req.body ?? {});
+
+    if (!verifyPaystackSignature(rawBody, signature, secretKey)) {
+      res.status(401).json({ error: 'Invalid Paystack webhook signature.' });
+      return;
+    }
+
+    const mapped = mapPaystackWebhookEvent(req.body);
+    if (!mapped) {
+      res.json({ ok: true, ignored: true });
+      return;
+    }
+
+    const targetUserId =
+      (mapped.userIdHint && store.getUserById(mapped.userIdHint)?.id) ||
+      store.findUserIdForPaystack(mapped.customerCode, mapped.customerEmail);
+
+    if (targetUserId) {
+      store.upsertSubscription(targetUserId, mapped.patch);
+      appendAudit(
+        targetUserId,
+        'BILLING_WEBHOOK',
+        `Processed Paystack event ${mapped.event}`
+      );
+    }
+
+    res.json({ ok: true, processed: Boolean(targetUserId), event: mapped.event });
   });
 
   if (!options.skipFrontendMiddleware) {

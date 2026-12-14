@@ -30,6 +30,7 @@ import {
   WORLD_CURRENCIES,
   type CurrencyCode,
 } from '../config/countryThemes';
+import { hasProAccess, type SubscriptionRecord } from '../config/subscriptionPlans';
 
 interface SecurityVaultPanelProps {
   meta: VaultMeta;
@@ -44,6 +45,10 @@ interface SecurityVaultPanelProps {
   avatarId: ProfileAvatarId;
   currencyCode?: CurrencyCode;
   onSelectCurrencyCode?: (code: CurrencyCode) => void;
+  subscription?: SubscriptionRecord;
+  onOpenUpgradeModal?: () => void;
+  onOpenManageBilling?: () => Promise<void>;
+  onTogglePreviewTier?: () => void;
   twoFactorStatus: TwoFactorStatusResponse;
   onSelectAvatar: (id: ProfileAvatarId) => void;
   onBeginTwoFactorSetup: () => Promise<TwoFactorSetupResponse>;
@@ -76,6 +81,10 @@ export function SecurityVaultPanel({
   avatarId,
   currencyCode = 'ZAR',
   onSelectCurrencyCode,
+  subscription,
+  onOpenUpgradeModal,
+  onOpenManageBilling,
+  onTogglePreviewTier,
   twoFactorStatus,
   onSelectAvatar,
   onBeginTwoFactorSetup,
@@ -800,36 +809,62 @@ export function SecurityVaultPanel({
           );
         })()}
 
-        <div className="rv-bezel-shell">
-          <div className="rv-bezel-core p-5 space-y-3 h-full flex flex-col justify-between">
+        <div className="rv-bezel-shell" data-testid="settings-billing-card">
+          <div className="rv-bezel-core p-5 space-y-3.5 h-full flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
                   Subscription &amp; Billing
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-[#1F513F]/12 text-[#1F513F] dark:text-[#6EE7B7] text-[10.5px] font-bold">
-                  Founding 50 Beta · Free
+                  {subscription?.tier === 'pro'
+                    ? `Pro · ${subscription.interval === 'annual' ? 'Annual' : 'Monthly'}`
+                    : subscription?.tier === 'free'
+                      ? 'Free Tier (2 Accounts)'
+                      : 'Founding 50 Beta · Pro Unlocked'}
                 </span>
               </div>
               <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)] mt-0.5">
-                FinFlow Pro — R 50 / month
+                {subscription?.tier === 'pro'
+                  ? 'FinFlow Pro — Active'
+                  : 'FinFlow Pro — R 49/mo or R 490/yr'}
               </h3>
-              <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
-                100% free during our 50-tester beta (no card needed). After beta, simple{' '}
-                <strong>R 50 / month</strong> billing via{' '}
-                <strong>Paystack &amp; Yoco</strong> (SA Debit/Credit Card &amp; Instant EFT) with a 30-day free trial.
+              <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5 leading-relaxed">
+                {hasProAccess(subscription)
+                  ? 'Includes unlimited accounts (63 currencies), auto-recurring debit orders, SA Bank CSV import, and SARS calculators. Powered by Paystack South Africa.'
+                  : 'Free includes up to 2 accounts and manual tracking. Upgrade for R 49/mo (or R 490/yr — 2 months free) to unlock unlimited accounts, CSV import & auto-recurring bills.'}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-display font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-              <span className="px-2.5 py-1 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)]">
-                ✓ Paystack Ready
-              </span>
-              <span className="px-2.5 py-1 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)]">
-                ✓ Yoco Ready
-              </span>
-              <span className="px-2.5 py-1 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)]">
-                ✓ Cancel Anytime
-              </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {onOpenUpgradeModal && (
+                <button
+                  type="button"
+                  data-testid="open-upgrade-modal-btn"
+                  onClick={onOpenUpgradeModal}
+                  className="h-9 px-4 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] cursor-pointer whitespace-nowrap"
+                >
+                  {subscription?.tier === 'pro' ? 'View Plans' : 'Upgrade to Pro'}
+                </button>
+              )}
+              {subscription?.paystackSubscriptionCode && onOpenManageBilling && (
+                <button
+                  type="button"
+                  onClick={() => void onOpenManageBilling()}
+                  className="h-9 px-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] hover:border-[#1F513F] cursor-pointer whitespace-nowrap"
+                >
+                  Manage Card / Cancel
+                </button>
+              )}
+              {onTogglePreviewTier && subscription?.tier !== 'pro' && (
+                <button
+                  type="button"
+                  data-testid="toggle-preview-tier-btn"
+                  onClick={onTogglePreviewTier}
+                  className="h-9 px-3.5 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-[11px] font-display font-bold text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] cursor-pointer whitespace-nowrap"
+                >
+                  {subscription?.tier === 'free' ? 'Switch Back to Beta Pro' : 'Preview Free Tier'}
+                </button>
+              )}
             </div>
           </div>
         </div>

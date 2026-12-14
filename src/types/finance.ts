@@ -82,6 +82,9 @@ export interface RecurringBill {
   amount: number;
   dueDay: number;
   frequency: 'Monthly' | 'Prepaid Top-Up';
+  type?: 'expense' | 'income';
+  autoPost?: boolean;
+  lastAutoPostedMonth?: string; // YYYY-MM (prevents duplicate auto-posting)
   paidForCurrentMonth: boolean;
   reference: string;
   description: string;

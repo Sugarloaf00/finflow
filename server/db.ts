@@ -10,6 +10,7 @@ import type {
   SavingsGoal,
   TransactionRecord,
 } from '../src/types/finance.ts';
+import type { SubscriptionRecord } from '../src/config/subscriptionPlans.ts';
 
 export interface StoredTwoFactorState {
   enabled: boolean;
@@ -75,7 +76,9 @@ export type AuditEventName =
   | 'VAULT_E2EE_SYNC'
   | 'VAULT_E2EE_FETCH'
   | 'WORKSPACE_MUTATION'
-  | 'WORKSPACE_RESET';
+  | 'WORKSPACE_RESET'
+  | 'BILLING_CHECKOUT'
+  | 'BILLING_WEBHOOK';
 
 export interface AuditLogEntry {
   id: string;
@@ -157,6 +160,18 @@ export class FinFlowDatabase {
       CREATE TABLE IF NOT EXISTS revoked_jtis (
         jti TEXT PRIMARY KEY,
         expires_at_sec INTEGER NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS subscriptions (
+        user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        tier TEXT NOT NULL DEFAULT 'beta',
+        status TEXT NOT NULL DEFAULT 'active',
+        interval TEXT,
+        paystack_customer_code TEXT,
+        paystack_subscription_code TEXT,
+        next_billing_date_iso TEXT,
+        cancel_at_period_end INTEGER NOT NULL DEFAULT 0,
+        updated_at_iso TEXT NOT NULL
       );
 
       CREATE TABLE IF NOT EXISTS audit_logs (
@@ -926,6 +941,98 @@ export class FinFlowDatabase {
     } catch {
       return null;
     }
+  }
+
+  // --- Subscription & Paystack Billing Storage ---
+
+  public getSubscription(userId: string): SubscriptionRecord {
+    const row = this.db
+      .prepare('SELECT * FROM subscriptions WHERE user_id = ?')
+      .get(userId) as
+      | {
+          tier: SubscriptionRecord['tier'];
+          status: SubscriptionRecord['status'];
+          interval: SubscriptionRecord['interval'];
+          paystack_customer_code: string | null;
+          paystack_subscription_code: string | null;
+          next_billing_date_iso: string | null;
+          cancel_at_period_end: number;
+          updated_at_iso: string;
+        }
+      | undefined;
+
+    if (!row) {
+      return {
+        tier: 'beta',
+        status: 'active',
+        interval: null,
+        updatedAtIso: new Date().toISOString(),
+      };
+    }
+
+    return {
+      tier: row.tier,
+      status: row.status,
+      interval: row.interval,
+      paystackCustomerCode: row.paystack_customer_code,
+      paystackSubscriptionCode: row.paystack_subscription_code,
+      nextBillingDateIso: row.next_billing_date_iso,
+      cancelAtPeriodEnd: row.cancel_at_period_end === 1,
+      updatedAtIso: row.updated_at_iso,
+    };
+  }
+
+  public upsertSubscription(userId: string, patch: Partial<SubscriptionRecord>): SubscriptionRecord {
+    const current = this.getSubscription(userId);
+    const merged: SubscriptionRecord = {
+      ...current,
+      ...patch,
+      updatedAtIso: patch.updatedAtIso || new Date().toISOString(),
+    };
+
+    this.db
+      .prepare(
+        `INSERT INTO subscriptions (
+           user_id, tier, status, interval, paystack_customer_code,
+           paystack_subscription_code, next_billing_date_iso, cancel_at_period_end, updated_at_iso
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(user_id) DO UPDATE SET
+           tier = excluded.tier,
+           status = excluded.status,
+           interval = excluded.interval,
+           paystack_customer_code = excluded.paystack_customer_code,
+           paystack_subscription_code = excluded.paystack_subscription_code,
+           next_billing_date_iso = excluded.next_billing_date_iso,
+           cancel_at_period_end = excluded.cancel_at_period_end,
+           updated_at_iso = excluded.updated_at_iso`
+      )
+      .run(
+        userId,
+        merged.tier,
+        merged.status,
+        merged.interval ?? null,
+        merged.paystackCustomerCode ?? null,
+        merged.paystackSubscriptionCode ?? null,
+        merged.nextBillingDateIso ?? null,
+        merged.cancelAtPeriodEnd ? 1 : 0,
+        merged.updatedAtIso
+      );
+
+    return merged;
+  }
+
+  public findUserIdForPaystack(customerCode?: string, email?: string): string | null {
+    if (customerCode) {
+      const subRow = this.db
+        .prepare('SELECT user_id FROM subscriptions WHERE paystack_customer_code = ?')
+        .get(customerCode) as { user_id: string } | undefined;
+      if (subRow) return subRow.user_id;
+    }
+    if (email) {
+      const user = this.getUserByEmail(email);
+      if (user) return user.id;
+    }
+    return null;
   }
 
   public close(): void {
