@@ -95,6 +95,7 @@ export interface TfsaProgress {
   annualRemaining: number;
   annualPercent: number;
   overAnnualLimit: number;
+  overLifetimeLimit: number;
   lifetimeContributed: number;
   lifetimeLimit: number;
   lifetimePercent: number;
@@ -105,17 +106,22 @@ export function calculateTfsaProgress(
   annualContributed: number,
   lifetimeContributed: number
 ): TfsaProgress {
-  const safeAnnual = Math.max(0, annualContributed);
-  const safeLifetime = Math.max(0, lifetimeContributed);
-  const overAnnualLimit = Math.max(0, safeAnnual - SARS_TFSA_ANNUAL_LIMIT);
-  const annualRemaining = Math.max(0, SARS_TFSA_ANNUAL_LIMIT - safeAnnual);
+  const safeAnnual = Math.max(0, Math.round(annualContributed * 100) / 100);
+  const safeLifetime = Math.max(safeAnnual, Math.max(0, Math.round(lifetimeContributed * 100) / 100));
+  const overAnnualLimit = Math.max(0, Math.round((safeAnnual - SARS_TFSA_ANNUAL_LIMIT) * 100) / 100);
+  const overLifetimeLimit = Math.max(
+    0,
+    Math.round((safeLifetime - SARS_TFSA_LIFETIME_LIMIT) * 100) / 100
+  );
+  const annualRemaining = Math.max(0, Math.round((SARS_TFSA_ANNUAL_LIMIT - safeAnnual) * 100) / 100);
   const annualPercent = Math.min(100, Math.round((safeAnnual / SARS_TFSA_ANNUAL_LIMIT) * 100));
   const lifetimePercent = Math.min(
     100,
     Math.round((safeLifetime / SARS_TFSA_LIFETIME_LIMIT) * 100)
   );
-  // SARS imposes a 40% tax penalty on TFSA contributions exceeding R36,000 per tax year
-  const potentialSarsPenalty = Math.round(overAnnualLimit * 0.4 * 100) / 100;
+  // SARS imposes a 40% tax penalty on TFSA contributions exceeding R36,000/yr or R500,000 lifetime
+  const taxableExcess = Math.max(overAnnualLimit, overLifetimeLimit);
+  const potentialSarsPenalty = Math.round(taxableExcess * 0.4 * 100) / 100;
 
   return {
     annualContributed: safeAnnual,
@@ -123,6 +129,7 @@ export function calculateTfsaProgress(
     annualRemaining,
     annualPercent,
     overAnnualLimit,
+    overLifetimeLimit,
     lifetimeContributed: safeLifetime,
     lifetimeLimit: SARS_TFSA_LIFETIME_LIMIT,
     lifetimePercent,
@@ -190,7 +197,9 @@ export function computePortfolioSummary(
   monthlyExpenses = Math.round(monthlyExpenses * 100) / 100;
   const monthlyCashflow = Math.round((monthlyIncome - monthlyExpenses) * 100) / 100;
   const savingsRatePercent =
-    monthlyIncome > 0 ? Math.max(0, Math.round((monthlyCashflow / monthlyIncome) * 100)) : 0;
+    monthlyIncome > 0
+      ? Math.max(-100, Math.min(100, Math.round((monthlyCashflow / monthlyIncome) * 100)))
+      : 0;
 
   const totalMonthlyBudget = budgets.reduce((sum, b) => sum + b.monthlyLimit, 0);
   const budgetUtilizationPercent =
@@ -269,7 +278,7 @@ export function filterTransactions(
     }
     if (filters.period === 'quarter') {
       const txTime = new Date(`${tx.date}T00:00:00Z`).getTime();
-      if (Number.isNaN(txTime) || refTime - txTime > ninetyDaysMs) {
+      if (Number.isNaN(txTime) || txTime > refTime || refTime - txTime > ninetyDaysMs) {
         return false;
       }
     }
@@ -368,6 +377,10 @@ export function applyTransactionToBalance(
   tx: Pick<TransactionRecord, 'accountId' | 'type' | 'amount'>,
   direction: 1 | -1
 ): BankAccount[] {
+  // Internal transfers are net-worth neutral unless explicitly modeled as paired debit/credit legs
+  if (tx.type === 'transfer') {
+    return accounts;
+  }
   return accounts.map((acc) => {
     if (acc.id !== tx.accountId) return acc;
     const delta = tx.type === 'income' ? tx.amount * direction : -tx.amount * direction;

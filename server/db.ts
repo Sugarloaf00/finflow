@@ -99,6 +99,7 @@ export function createEmptyTwoFactorState(): StoredTwoFactorState {
 }
 
 function computeBalanceDelta(tx: Pick<TransactionRecord, 'type' | 'amount'>, dir: 1 | -1): number {
+  if (tx.type === 'transfer') return 0;
   const signed = tx.type === 'income' ? tx.amount : -tx.amount;
   return signed * dir;
 }

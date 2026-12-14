@@ -9,6 +9,7 @@ import {
   PiggyBank,
   Plus,
   Settings,
+  Smartphone,
   Wallet,
   X,
 } from 'lucide-react';
@@ -62,6 +63,11 @@ const TAB_TITLES: Record<DashboardTab, { title: string; shortTitle: string; subt
   security: { title: 'Settings & Backup', shortTitle: 'Settings', subtitle: 'Export your data, connect Google, or start fresh' },
 };
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 export function DashboardShell({
   activeTab,
   onSelectTab,
@@ -75,14 +81,65 @@ export function DashboardShell({
   children,
 }: DashboardShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [showIosInstallHint, setShowIosInstallHint] = useState(false);
+  const [installDismissed, setInstallDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('finflow_pwa_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMobileNavOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      if (!isStandalone) {
+        setInstallPrompt(e as BeforeInstallPromptEvent);
+      }
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+
+    const ua = window.navigator.userAgent;
+    const isIos = /iPhone|iPad|iPod/i.test(ua);
+    if (isIos && !isStandalone) {
+      setShowIosInstallHint(true);
+    }
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+    };
   }, []);
+
+  const handleInstallPwa = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === 'accepted') {
+      setInstallPrompt(null);
+    }
+  };
+
+  const dismissInstallBanner = () => {
+    setInstallDismissed(true);
+    setInstallPrompt(null);
+    setShowIosInstallHint(false);
+    try {
+      localStorage.setItem('finflow_pwa_dismissed', '1');
+    } catch {
+      // ignore
+    }
+  };
 
   const handleNavClick = (tab: DashboardTab) => {
     setMobileNavOpen(false);
@@ -302,12 +359,88 @@ export function DashboardShell({
             </div>
           )}
 
-          {/* Active Dashboard View Canvas */}
-          <main className="flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-7 py-4 md:py-5 rv-view-panel">
+          {/* Installable Mobile App Banner (Android Chrome prompt or iOS Add-to-Home-Screen hint) */}
+          {!installDismissed && (installPrompt || showIosInstallHint) && (
+            <div className="md:hidden bg-[var(--rv-surface)] border-b border-[var(--rv-border)] px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-7 h-7 rounded-full bg-[#1F513F] text-[#FFFDF8] inline-flex items-center justify-center shrink-0">
+                  <Smartphone className="w-3.5 h-3.5" />
+                </span>
+                <p className="text-[var(--rv-ink)] leading-snug">
+                  {installPrompt ? (
+                    <span>
+                      <strong>Install FinFlow</strong> for instant app access.
+                    </span>
+                  ) : (
+                    <span>
+                      Tap <strong>Share</strong> → <strong>Add to Home Screen</strong> to install FinFlow.
+                    </span>
+                  )}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {installPrompt && (
+                  <button
+                    type="button"
+                    onClick={() => void handleInstallPwa()}
+                    className="px-3 h-7 rounded-full bg-[#1F513F] text-[#FFFDF8] font-display font-bold text-[11px] cursor-pointer"
+                  >
+                    Install
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label="Dismiss install banner"
+                  onClick={dismissInstallBanner}
+                  className="p-1 text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Active Dashboard View Canvas (padded for mobile bottom navigation bar) */}
+          <main className="flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-7 py-4 md:py-5 pb-24 md:pb-6 rv-view-panel">
             {children}
           </main>
         </div>
       </div>
+
+      {/* Native-Feel Mobile Bottom Navigation Bar (< md) */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--rv-surface-elevated)]/96 backdrop-blur-md border-t border-[var(--rv-border)] shadow-[0_-8px_24px_-12px_rgba(31,81,63,0.22)] pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-5 h-16 max-w-lg mx-auto px-1">
+          {SIDEBAR_ITEMS.slice(0, 5).map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={() => handleNavClick(item.id)}
+                className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-display font-bold transition-colors cursor-pointer ${
+                  active
+                    ? 'text-[#1F513F] dark:text-[#6EE7B7]'
+                    : 'text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)]'
+                }`}
+              >
+                <span
+                  className={`w-9 h-7 rounded-full inline-flex items-center justify-center transition-colors ${
+                    active ? 'bg-[#1F513F]/12 dark:bg-[#6EE7B7]/15' : ''
+                  }`}
+                >
+                  <Icon className="w-4 h-4" strokeWidth={active ? 2.2 : 1.8} />
+                </span>
+                <span className="truncate">{item.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </>
   );
 }

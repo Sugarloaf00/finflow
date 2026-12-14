@@ -657,7 +657,10 @@ export default function App() {
 
   const getActiveCloudKey = () => cloudKeyRef.current ?? vaultKeyRef.current;
 
-  const handleAddTransaction = async (draft: Omit<TransactionRecord, 'id' | 'cleared'>) => {
+  const handleAddTransaction = async (
+    draft: Omit<TransactionRecord, 'id' | 'cleared'>,
+    opts?: { skipRest?: boolean }
+  ) => {
     const newTx: TransactionRecord = {
       ...draft,
       id: `tx_${Date.now()}`,
@@ -686,7 +689,7 @@ export default function App() {
       setEnvelopes((prev) => ({ ...prev, transactions: txEnv, accounts: accEnv }));
     }
 
-    if (jwtSession) {
+    if (jwtSession && !opts?.skipRest) {
       void restCreateTransaction(jwtSession.accessToken, newTx).catch(console.error);
     }
 
@@ -790,16 +793,19 @@ export default function App() {
       void restPayBill(jwtSession.accessToken, paidBill).catch(() => {});
     }
 
-    await handleAddTransaction({
-      merchant: `${bill.provider} — ${bill.title}`,
-      category: bill.category,
-      accountId: bill.accountId,
-      type: 'expense',
-      amount: bill.amount,
-      date: new Date().toISOString().slice(0, 10),
-      note: `Paid recurring debit order (${bill.reference})`,
-      referenceCode: bill.reference,
-    });
+    await handleAddTransaction(
+      {
+        merchant: `${bill.provider} — ${bill.title}`,
+        category: bill.category,
+        accountId: bill.accountId,
+        type: 'expense',
+        amount: bill.amount,
+        date: new Date().toISOString().slice(0, 10),
+        note: `Paid recurring debit order (${bill.reference})`,
+        referenceCode: bill.reference,
+      },
+      { skipRest: Boolean(jwtSession) }
+    );
   };
 
   const handleAddAccount = async (draft: Omit<BankAccount, 'id' | 'updatedAtIso'>) => {
@@ -1273,15 +1279,23 @@ export default function App() {
     [accounts, transactions, budgets, selectedMonthKey]
   );
 
-  const tfsaGoal = goals.find((g) => g.kind === 'tfsa');
-  const tfsaAccount = accounts.find((a) => a.kind === 'tfsa');
-  const tfsaProgress = useMemo(
+  const tfsaAnnualTotal = useMemo(
     () =>
-      calculateTfsaProgress(
-        tfsaGoal?.currentAmount ?? 0,
-        tfsaAccount?.balance ?? 0
-      ),
-    [tfsaGoal?.currentAmount, tfsaAccount?.balance]
+      goals
+        .filter((g) => g.kind === 'tfsa')
+        .reduce((sum, g) => sum + Math.max(0, g.currentAmount), 0),
+    [goals]
+  );
+  const tfsaLifetimeTotal = useMemo(
+    () =>
+      accounts
+        .filter((a) => a.kind === 'tfsa')
+        .reduce((sum, a) => sum + Math.max(0, a.balance), 0),
+    [accounts]
+  );
+  const tfsaProgress = useMemo(
+    () => calculateTfsaProgress(tfsaAnnualTotal, tfsaLifetimeTotal),
+    [tfsaAnnualTotal, tfsaLifetimeTotal]
   );
 
   const filteredTransactions = useMemo(

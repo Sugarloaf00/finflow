@@ -117,4 +117,96 @@ test('applyTransactionToBalance updates target bank balance cleanly on add and r
     -1
   );
   assert.equal(reverted.find((a) => a.id === 'acc_fnb_cheque')!.balance, 48650.4);
+
+  // Transfers must remain net-worth neutral
+  const afterTransfer = applyTransactionToBalance(
+    SEED_ACCOUNTS,
+    { accountId: 'acc_easy_tfsa', type: 'transfer', amount: 3000 },
+    1
+  );
+  assert.equal(afterTransfer.find((a) => a.id === 'acc_easy_tfsa')!.balance, 164200);
+});
+
+test('math audit regressions: lifetime TFSA penalty, negative savings rate, and quarter future-date guard', () => {
+  // Lifetime TFSA excess > R500,000 triggers 40% penalty even when annual <= R36,000
+  const overLifetime = calculateTfsaProgress(20_000, 510_000);
+  assert.equal(overLifetime.overAnnualLimit, 0);
+  assert.equal(overLifetime.overLifetimeLimit, 10_000);
+  assert.equal(overLifetime.potentialSarsPenalty, 4_000);
+
+  // Lifetime contributed never falls below annual contributed
+  const floorCheck = calculateTfsaProgress(15_000, 0);
+  assert.equal(floorCheck.lifetimeContributed, 15_000);
+
+  // Negative monthly savings rate stays consistent with charts (-100%..100%)
+  const deficitSummary = computePortfolioSummary(
+    SEED_ACCOUNTS,
+    [
+      {
+        id: 'tx_inc',
+        merchant: 'Salary',
+        category: 'Income & Salary',
+        accountId: 'acc_fnb_cheque',
+        type: 'income',
+        amount: 10_000,
+        date: '2026-12-01',
+        note: '',
+        cleared: true,
+      },
+      {
+        id: 'tx_exp',
+        merchant: 'Emergency Repair',
+        category: 'Housing & Levies',
+        accountId: 'acc_fnb_cheque',
+        type: 'expense',
+        amount: 12_500,
+        date: '2026-12-02',
+        note: '',
+        cleared: true,
+      },
+    ],
+    SEED_BUDGETS,
+    '2026-12'
+  );
+  assert.equal(deficitSummary.monthlyCashflow, -2500);
+  assert.equal(deficitSummary.savingsRatePercent, -25);
+
+  // 90-day quarter filter excludes future-dated transactions
+  const quarterFiltered = filterTransactions(
+    [
+      {
+        id: 'tx_recent',
+        merchant: 'Recent',
+        category: 'Groceries',
+        accountId: 'acc_fnb_cheque',
+        type: 'expense',
+        amount: 200,
+        date: '2026-11-20',
+        note: '',
+        cleared: true,
+      },
+      {
+        id: 'tx_future',
+        merchant: 'Future 2028',
+        category: 'Groceries',
+        accountId: 'acc_fnb_cheque',
+        type: 'expense',
+        amount: 500,
+        date: '2028-06-01',
+        note: '',
+        cleared: true,
+      },
+    ],
+    {
+      type: 'all',
+      accountIds: [],
+      categories: [],
+      search: '',
+      sortBy: 'date-desc',
+      period: 'quarter',
+    },
+    '2026-12-08'
+  );
+  assert.equal(quarterFiltered.length, 1);
+  assert.equal(quarterFiltered[0].id, 'tx_recent');
 });

@@ -37,7 +37,7 @@ export function BudgetsAndTfsa({
   const [editValue, setEditValue] = useState('');
   const [activeInfoCategory, setActiveInfoCategory] = useState<string | null>(null);
 
-  const taxYear = getSarsTaxYear('2026-12-08');
+  const taxYear = getSarsTaxYear(new Date().toISOString().slice(0, 10));
   const budgetIdByCategory = new Map(budgets.map((b) => [b.category, b.id]));
 
   const accentFill: Record<'green' | 'gold' | 'blue' | 'red', string> = {
@@ -150,7 +150,7 @@ export function BudgetsAndTfsa({
                     </span>
                   ) : (
                     <span>
-                      Remaining tax-free room before 28 Feb 2027:{' '}
+                      Remaining tax-free room before {taxYear.endIso}:{' '}
                       <strong className="text-[var(--rv-ink)]">{formatZAR(tfsa.annualRemaining)}</strong>
                     </span>
                   )}
@@ -265,13 +265,15 @@ export function BudgetsAndTfsa({
                         </button>
                       </div>
                       <div className="text-xs font-mono-num text-[var(--rv-ink-muted)] mt-0.5">
-                        {formatZAR(item.spent)} spent of {formatZAR(item.limit)}
+                        {item.limit > 0
+                          ? `${formatZAR(item.spent)} spent of ${formatZAR(item.limit)}`
+                          : `${formatZAR(item.spent)} spent · No cap set`}
                       </div>
                     </div>
 
                     <div className="text-right">
-                      <div className={`text-xs font-bold ${statusColor}`}>
-                        {statusText} · {item.utilizationPercent}%
+                      <div className={`text-xs font-bold ${item.limit > 0 ? statusColor : 'text-[var(--rv-ink-muted)]'}`}>
+                        {item.limit > 0 ? `${statusText} · ${item.utilizationPercent}%` : 'Uncapped'}
                       </div>
                       {isEditing ? (
                         <form
