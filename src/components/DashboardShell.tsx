@@ -8,6 +8,8 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   PiggyBank,
   Plus,
   Settings,
@@ -89,6 +91,24 @@ export function DashboardShell({
   children,
 }: DashboardShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarHidden, setSidebarHidden] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('finflow_sidebar_hidden') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleSidebar = () => {
+    setSidebarHidden((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('finflow_sidebar_hidden', next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showIosInstallHint, setShowIosInstallHint] = useState(false);
   const [installDismissed, setInstallDismissed] = useState<boolean>(() => {
@@ -271,12 +291,25 @@ export function DashboardShell({
   return (
     <>
       <div className="ff-dash-enter min-h-[100dvh] bg-[var(--rv-canvas)] text-[var(--rv-ink)] flex">
-        {/* Persistent Left Botanical Sidebar + Vertical Ndebele Beadwork Divider on md+ */}
-        <div className="hidden md:flex sticky top-0 h-[100dvh] shrink-0 z-40">
-          <aside className="md:w-56 lg:w-[248px] bg-[var(--rv-surface)] h-full overflow-y-auto">
-            {renderSidebarBody()}
-          </aside>
-          <NdebeleBeadStrip orientation="vertical" className="h-full" />
+        {/* Collapsible Left Botanical Sidebar + Vertical Ndebele Beadwork Divider on md+ */}
+        <div
+          aria-hidden={sidebarHidden}
+          className={`hidden md:block sticky top-0 h-[100dvh] shrink-0 z-40 overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+            sidebarHidden ? 'w-0' : 'md:w-[234px] lg:w-[258px]'
+          }`}
+        >
+          <div
+            className={`flex h-full md:w-[234px] lg:w-[258px] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+              sidebarHidden
+                ? '-translate-x-4 opacity-0 pointer-events-none'
+                : 'translate-x-0 opacity-100'
+            }`}
+          >
+            <aside className="md:w-56 lg:w-[248px] shrink-0 bg-[var(--rv-surface)] h-full overflow-y-auto">
+              {renderSidebarBody()}
+            </aside>
+            <NdebeleBeadStrip orientation="vertical" className="h-full shrink-0" />
+          </div>
         </div>
 
         {/* Phone Drawer Overlay (< md) */}
@@ -312,6 +345,22 @@ export function DashboardShell({
                 className="md:hidden w-9 h-9 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] inline-flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <Menu className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                data-testid="toggle-sidebar-btn"
+                aria-label={sidebarHidden ? 'Show side panel' : 'Hide side panel'}
+                aria-expanded={!sidebarHidden}
+                title={sidebarHidden ? 'Show side panel' : 'Hide side panel'}
+                onClick={toggleSidebar}
+                className="hidden md:inline-flex items-center justify-center w-9 h-9 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] hover:bg-[var(--rv-surface)] active:scale-[0.96] transition-all shrink-0 cursor-pointer"
+              >
+                {sidebarHidden ? (
+                  <PanelLeftOpen className="w-4 h-4" strokeWidth={2} />
+                ) : (
+                  <PanelLeftClose className="w-4 h-4" strokeWidth={2} />
+                )}
               </button>
 
               <SidebarBrandEmblem className="w-10 h-9 md:hidden" />
