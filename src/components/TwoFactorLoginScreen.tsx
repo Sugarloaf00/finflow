@@ -38,6 +38,7 @@ interface TwoFactorLoginScreenProps {
   isCustomPassphrase: boolean;
   selectedAvatarId: ProfileAvatarId;
   onSelectAvatar: (id: ProfileAvatarId) => void;
+  initialMode?: 'login' | 'register' | null;
   returningProfile?: ReturningProfileHint | null;
   canQuickResume?: boolean;
   onQuickResume?: (opts?: { beforeEnter?: () => Promise<void> }) => Promise<void>;
@@ -371,6 +372,7 @@ export function TwoFactorLoginScreen({
   isCustomPassphrase,
   selectedAvatarId,
   onSelectAvatar,
+  initialMode = null,
   returningProfile = null,
   canQuickResume = false,
   onQuickResume,
@@ -383,9 +385,10 @@ export function TwoFactorLoginScreen({
   onCompleteRegistrationEntry,
   onCancelPendingRegistration,
 }: TwoFactorLoginScreenProps) {
-  const [view, setView] = useState<AuthView>(() =>
-    returningProfile ? 'welcome-back' : 'login'
-  );
+  const [view, setView] = useState<AuthView>(() => {
+    if (initialMode) return initialMode;
+    return returningProfile ? 'welcome-back' : 'login';
+  });
   const [isEntering3D, setIsEntering3D] = useState(false);
 
   // Credential fields
@@ -395,10 +398,10 @@ export function TwoFactorLoginScreen({
 
   // If Firebase restores an active user right after mount while inputs are still blank, show Welcome Back
   useEffect(() => {
-    if (returningProfile && view === 'login' && !email && !password) {
+    if (!initialMode && returningProfile && view === 'login' && !email && !password) {
       setView('welcome-back');
     }
-  }, [returningProfile, view, email, password]);
+  }, [initialMode, returningProfile, view, email, password]);
 
   const handleWelcomeBackSignIn = async () => {
     setError(null);

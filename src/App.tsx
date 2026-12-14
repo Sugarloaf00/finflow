@@ -257,6 +257,7 @@ export default function App() {
   const [showLandingRoute, setShowLandingRoute] = useState<boolean>(() =>
     typeof window !== 'undefined' ? isLandingRoutePath(window.location.pathname) : false
   );
+  const [landingAuthMode, setLandingAuthMode] = useState<'login' | 'register' | null>(null);
   const [theme, setTheme] = useState<'light' | 'dark'>(readInitialTheme);
   const currentMonthKey = useMemo(() => getCurrentMonthKey(), []);
   const [selectedMonthKey, setSelectedMonthKey] = useState<string>(() => getCurrentMonthKey());
@@ -1846,12 +1847,13 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const handleOpenAuthFromLanding = () => {
+  const handleOpenAuthFromLanding = (mode?: 'login' | 'register') => {
     try {
       window.history.pushState({}, '', '/');
     } catch {
       // ignore
     }
+    setLandingAuthMode(mode ?? 'register');
     setShowLandingRoute(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -1886,6 +1888,7 @@ export default function App() {
         isCustomPassphrase={vaultMeta?.isCustomPassphrase ?? false}
         selectedAvatarId={profileAvatarId}
         onSelectAvatar={(id) => handleSelectProfileAvatar(id, false)}
+        initialMode={landingAuthMode}
         returningProfile={returningProfile}
         canQuickResume={Boolean(authUser?.email)}
         onQuickResume={handleQuickResumeSession}
