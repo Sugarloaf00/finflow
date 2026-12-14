@@ -1,0 +1,35 @@
+{
+  "version": "2026.1",
+  "taxYearLabel": "FY 2026/27",
+  "effectiveFrom": "2026-03-01",
+  "effectiveTo": "2027-02-28",
+  "tfsaAnnualLimit": 36000,
+  "tfsaLifetimeLimit": 500000,
+  "tfsaPenaltyRate": 0.4,
+  "raDeductionRate": 0.275,
+  "raAnnualCap": 350000,
+  "interestExemptionUnder65": 23800,
+  "interestExemptionOver65": 34500,
+  "cgtAnnualExclusion": 40000,
+  "medicalCreditMain": 364,
+  "medicalCreditFirstDependant": 364,
+  "medicalCreditAdditionalDependant": 246,
+  "uifRate": 0.01,
+  "uifMonthlyCeiling": 177.12,
+  "payeRebates": {
+    "primary": 17235,
+    "secondary65Plus": 9444,
+    "tertiary75Plus": 3145
+  },
+  "payeBrackets": [
+    { "min": 0, "max": 237100, "baseTax": 0, "marginalRate": 0.18 },
+    { "min": 237100, "max": 370500, "baseTax": 42678, "marginalRate": 0.26 },
+    { "min": 370500, "max": 512800, "baseTax": 77362, "marginalRate": 0.31 },
+    { "min": 512800, "max": 673000, "baseTax": 121475, "marginalRate": 0.36 },
+    { "min": 673000, "max": 857900, "baseTax": 179147, "marginalRate": 0.39 },
+    { "min": 857900, "max": 1817000, "baseTax": 251258, "marginalRate": 0.41 },
+    { "min": 1817000, "max": null, "baseTax": 644489, "marginalRate": 0.45 }
+  ],
+  "sourceUrl": "https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/",
+  "lastUpdatedIso": "2026-03-01T00:00:00Z"
+}

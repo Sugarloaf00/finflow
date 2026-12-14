@@ -89,7 +89,7 @@ export function DashboardOverviewView({
             {
               label: 'Tax-Free Left',
               value: formatZAR(tfsa.annualRemaining),
-              sub: `${tfsa.annualPercent}% of R 36,000 cap used`,
+              sub: `${tfsa.annualPercent}% of ${formatZAR(tfsa.annualLimit)} cap used`,
               barColor: 'bg-[#2B629E]',
             },
           ].map((kpi) => (

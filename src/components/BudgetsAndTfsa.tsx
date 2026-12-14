@@ -7,6 +7,8 @@ import {
   type CategorySpendItem,
   type TfsaProgress,
 } from '../utils/finance';
+import { DEFAULT_SA_TAX_RULES, type SaTaxRulesConfig } from '../config/saTaxRules';
+import type { TaxRulesSource } from '../lib/saTaxConfigService';
 import {
   CategorySugarbirdBasketScene,
   PerchedSunbirdIllustration,
@@ -19,6 +21,8 @@ interface BudgetsAndTfsaProps {
   categoryBreakdown: CategorySpendItem[];
   tfsa: TfsaProgress;
   goals: SavingsGoal[];
+  saTaxRules?: SaTaxRulesConfig;
+  taxRulesSource?: TaxRulesSource;
   onUpdateBudgetLimit: (budgetId: string, newLimit: number) => void;
   onContributeToGoal: (goalId: string, amount: number) => void;
   onOpenAddGoal: () => void;
@@ -29,6 +33,8 @@ export function BudgetsAndTfsa({
   categoryBreakdown,
   tfsa,
   goals,
+  saTaxRules = DEFAULT_SA_TAX_RULES,
+  taxRulesSource = 'bundled',
   onUpdateBudgetLimit,
   onContributeToGoal,
   onOpenAddGoal,
@@ -114,15 +120,22 @@ export function BudgetsAndTfsa({
                 <span>
                   {taxYear.startIso} to {taxYear.endIso}
                 </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#1F513F]/10 dark:bg-[#6EE7B7]/15 text-[#1F513F] dark:text-[#6EE7B7] text-[10.5px] font-bold">
+                  {taxRulesSource === 'live-firestore' || taxRulesSource === 'live-rest'
+                    ? `SARS ${saTaxRules.version} · Live`
+                    : `SARS ${saTaxRules.version}`}
+                </span>
               </div>
               <h3 className="font-display text-2xl font-extrabold tracking-tight text-[var(--rv-ink)]">
                 Your Tax-Free Savings (TFSA) Allowance
               </h3>
               <p className="text-sm text-[var(--rv-ink-muted)] leading-relaxed">
-                Every South African can put up to <strong>R 36,000 per year</strong> (and{' '}
-                <strong>R 500,000 over your lifetime</strong>) into a Tax-Free Savings Account and
-                never pay tax on the growth. Just stay under R 36,000 each year so SARS does not charge
-                a penalty.
+                Every South African can put up to{' '}
+                <strong>{formatZAR(saTaxRules.tfsaAnnualLimit)} per year</strong> (and{' '}
+                <strong>{formatZAR(saTaxRules.tfsaLifetimeLimit)} over your lifetime</strong>) into a
+                Tax-Free Savings Account and never pay tax on the growth. Stay under{' '}
+                {formatZAR(saTaxRules.tfsaAnnualLimit)} each year so SARS does not charge a{' '}
+                {Math.round(saTaxRules.tfsaPenaltyRate * 100)}% penalty.
               </p>
             </div>
 

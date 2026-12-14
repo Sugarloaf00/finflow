@@ -65,6 +65,10 @@ rules_version = '2';
 //   - createdAt: timestamp (required, == request.time)
 //   - jtiPrefix: string (optional, 0..32 chars)
 //
+// Collection: /config/{docId}
+// Document ID: must equal 'saTaxRules' (public read-only SARS tax rules;
+//   no PII; list denied; all client writes denied — admin-only via Console/Admin SDK/CLI)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -328,6 +332,17 @@ service cloud.firestore {
         && data.timestampIso.size() <= 64
         && data.createdAt is timestamp
         && (!('jtiPrefix' in data) || (data.jtiPrefix is string && data.jtiPrefix.size() >= 0 && data.jtiPrefix.size() <= 32));
+    }
+
+    // ===============================================================
+    // Collection: /config/{docId} (Public Read-Only SARS Tax Rules)
+    // ===============================================================
+    match /config/{docId} {
+      // Strictly allow single-document get for official SARS South African tax rules
+      // (TFSA caps, PAYE brackets, RA limits, medical credits). No PII is stored here.
+      allow get: if docId == 'saTaxRules';
+      allow list: if false;
+      allow create, update, delete: if false;
     }
 
     // ===============================================================

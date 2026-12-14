@@ -18,6 +18,7 @@ test('rules start with rules_version = 2 and global default-deny catch-all', () 
 });
 
 test('all FinFlow collections and subcollections have explicit match blocks', () => {
+  assert.match(rulesContent, /match \/config\/\{docId\}/);
   assert.match(rulesContent, /match \/users\/\{userId\}/);
   assert.match(rulesContent, /match \/accounts\/\{accountId\}/);
   assert.match(rulesContent, /match \/transactions\/\{transactionId\}/);
@@ -74,4 +75,16 @@ test('enforces server-time temporal integrity and blocks blanket list queries', 
   assert.match(rulesContent, /incoming\(\)\.updatedAt == request\.time/);
   assert.doesNotMatch(rulesContent, /allow read:\s*if true/);
   assert.doesNotMatch(rulesContent, /allow list:\s*if isAuthenticated\(\);/);
+});
+
+test('config/{docId} allows get only for saTaxRules and denies list, create, update, and delete', () => {
+  const configBlockMatch = rulesContent.match(/match \/config\/\{docId\}\s*\{([\s\S]*?)\}/);
+  assert.ok(configBlockMatch, 'Expected match /config/{docId} block to exist');
+  const configBlock = configBlockMatch[1];
+
+  assert.match(configBlock, /allow get:\s*if docId == 'saTaxRules';/);
+  assert.match(configBlock, /allow list:\s*if false;/);
+  assert.match(configBlock, /allow create, update, delete:\s*if false;/);
+  assert.doesNotMatch(configBlock, /allow read:/);
+  assert.doesNotMatch(configBlock, /allow write:/);
 });

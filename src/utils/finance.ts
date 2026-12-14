@@ -6,9 +6,10 @@ import type {
   TransactionRecord,
   TransactionType,
 } from '../types/finance';
+import { DEFAULT_SA_TAX_RULES, type SaTaxRulesConfig } from '../config/saTaxRules';
 
-export const SARS_TFSA_ANNUAL_LIMIT = 36_000;
-export const SARS_TFSA_LIFETIME_LIMIT = 500_000;
+export const SARS_TFSA_ANNUAL_LIMIT = DEFAULT_SA_TAX_RULES.tfsaAnnualLimit;
+export const SARS_TFSA_LIFETIME_LIMIT = DEFAULT_SA_TAX_RULES.tfsaLifetimeLimit;
 
 export const ALL_EXPENSE_CATEGORIES: ExpenseCategory[] = [
   'Groceries',
@@ -104,34 +105,42 @@ export interface TfsaProgress {
 
 export function calculateTfsaProgress(
   annualContributed: number,
-  lifetimeContributed: number
+  lifetimeContributed: number,
+  rules: Pick<
+    SaTaxRulesConfig,
+    'tfsaAnnualLimit' | 'tfsaLifetimeLimit' | 'tfsaPenaltyRate'
+  > = DEFAULT_SA_TAX_RULES
 ): TfsaProgress {
+  const annualLimit = rules.tfsaAnnualLimit;
+  const lifetimeLimit = rules.tfsaLifetimeLimit;
+  const penaltyRate = rules.tfsaPenaltyRate;
+
   const safeAnnual = Math.max(0, Math.round(annualContributed * 100) / 100);
   const safeLifetime = Math.max(safeAnnual, Math.max(0, Math.round(lifetimeContributed * 100) / 100));
-  const overAnnualLimit = Math.max(0, Math.round((safeAnnual - SARS_TFSA_ANNUAL_LIMIT) * 100) / 100);
+  const overAnnualLimit = Math.max(0, Math.round((safeAnnual - annualLimit) * 100) / 100);
   const overLifetimeLimit = Math.max(
     0,
-    Math.round((safeLifetime - SARS_TFSA_LIFETIME_LIMIT) * 100) / 100
+    Math.round((safeLifetime - lifetimeLimit) * 100) / 100
   );
-  const annualRemaining = Math.max(0, Math.round((SARS_TFSA_ANNUAL_LIMIT - safeAnnual) * 100) / 100);
-  const annualPercent = Math.min(100, Math.round((safeAnnual / SARS_TFSA_ANNUAL_LIMIT) * 100));
+  const annualRemaining = Math.max(0, Math.round((annualLimit - safeAnnual) * 100) / 100);
+  const annualPercent = Math.min(100, Math.round((safeAnnual / annualLimit) * 100));
   const lifetimePercent = Math.min(
     100,
-    Math.round((safeLifetime / SARS_TFSA_LIFETIME_LIMIT) * 100)
+    Math.round((safeLifetime / lifetimeLimit) * 100)
   );
-  // SARS imposes a 40% tax penalty on TFSA contributions exceeding R36,000/yr or R500,000 lifetime
+  // SARS imposes a penalty (currently 40%) on TFSA contributions exceeding annual or lifetime cap
   const taxableExcess = Math.max(overAnnualLimit, overLifetimeLimit);
-  const potentialSarsPenalty = Math.round(taxableExcess * 0.4 * 100) / 100;
+  const potentialSarsPenalty = Math.round(taxableExcess * penaltyRate * 100) / 100;
 
   return {
     annualContributed: safeAnnual,
-    annualLimit: SARS_TFSA_ANNUAL_LIMIT,
+    annualLimit,
     annualRemaining,
     annualPercent,
     overAnnualLimit,
     overLifetimeLimit,
     lifetimeContributed: safeLifetime,
-    lifetimeLimit: SARS_TFSA_LIFETIME_LIMIT,
+    lifetimeLimit,
     lifetimePercent,
     potentialSarsPenalty,
   };

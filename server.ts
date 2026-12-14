@@ -199,6 +199,18 @@ export async function createApp(options: CreateAppOptions = {}) {
     });
   });
 
+  // --- API: Live South African SARS Tax & Regulatory Rules (Hot-Reloaded from config/sa-tax-rules.json) ---
+  app.get('/api/config/sa-tax-rules', (_req, res) => {
+    try {
+      const rulesPath = path.resolve(__dirname, 'config', 'sa-tax-rules.json');
+      const raw = fs.readFileSync(rulesPath, 'utf8');
+      res.setHeader('Content-Type', 'application/json');
+      res.send(raw);
+    } catch {
+      res.status(500).json({ error: 'Unable to load SARS tax rules config.' });
+    }
+  });
+
   // --- API: Security Posture ---
   app.get('/api/security/status', (_req, res) => {
     res.json({

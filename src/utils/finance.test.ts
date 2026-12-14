@@ -209,4 +209,15 @@ test('math audit regressions: lifetime TFSA penalty, negative savings rate, and 
   );
   assert.equal(quarterFiltered.length, 1);
   assert.equal(quarterFiltered[0].id, 'tx_recent');
+
+  // Dynamic live SARS rules update (e.g. if Budget Speech raises TFSA cap to R46,000)
+  const updatedBudgetRules = calculateTfsaProgress(40_000, 120_000, {
+    tfsaAnnualLimit: 46_000,
+    tfsaLifetimeLimit: 600_000,
+    tfsaPenaltyRate: 0.4,
+  });
+  assert.equal(updatedBudgetRules.annualLimit, 46_000);
+  assert.equal(updatedBudgetRules.annualRemaining, 6_000);
+  assert.equal(updatedBudgetRules.overAnnualLimit, 0);
+  assert.equal(updatedBudgetRules.potentialSarsPenalty, 0);
 });
