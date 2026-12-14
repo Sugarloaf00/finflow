@@ -329,6 +329,7 @@ export interface TransactionDraftInput {
   type: TransactionType;
   category: ExpenseCategory;
   accountId: string;
+  toAccountId?: string;
   date: string;
   note: string;
 }
@@ -358,7 +359,15 @@ export function validateTransactionInput(
   }
 
   if (!draft.accountId.trim()) {
-    errors.accountId = 'Select a South African bank account.';
+    errors.accountId = 'Add and select a bank account first.';
+  }
+
+  if (
+    draft.type === 'transfer' &&
+    draft.toAccountId &&
+    draft.toAccountId === draft.accountId
+  ) {
+    errors.toAccountId = 'Choose a different destination account.';
   }
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date)) {
@@ -383,6 +392,9 @@ export function validateTransactionInput(
       type: draft.type,
       category: draft.category,
       accountId: draft.accountId,
+      ...(draft.type === 'transfer' && draft.toAccountId
+        ? { toAccountId: draft.toAccountId }
+        : {}),
       date: draft.date,
       note,
     },
@@ -391,12 +403,28 @@ export function validateTransactionInput(
 
 export function applyTransactionToBalance(
   accounts: BankAccount[],
-  tx: Pick<TransactionRecord, 'accountId' | 'type' | 'amount'>,
+  tx: Pick<TransactionRecord, 'accountId' | 'toAccountId' | 'type' | 'amount'>,
   direction: 1 | -1
 ): BankAccount[] {
-  // Internal transfers are net-worth neutral unless explicitly modeled as paired debit/credit legs
   if (tx.type === 'transfer') {
-    return accounts;
+    if (!tx.toAccountId || tx.toAccountId === tx.accountId) {
+      return accounts;
+    }
+    return accounts.map((acc) => {
+      if (acc.id === tx.accountId) {
+        return {
+          ...acc,
+          balance: Math.round((acc.balance - tx.amount * direction) * 100) / 100,
+        };
+      }
+      if (acc.id === tx.toAccountId) {
+        return {
+          ...acc,
+          balance: Math.round((acc.balance + tx.amount * direction) * 100) / 100,
+        };
+      }
+      return acc;
+    });
   }
   return accounts.map((acc) => {
     if (acc.id !== tx.accountId) return acc;

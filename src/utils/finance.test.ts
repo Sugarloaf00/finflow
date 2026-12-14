@@ -253,4 +253,31 @@ test('math audit regressions: lifetime TFSA penalty, negative savings rate, and 
     '2026-12'
   );
   assert.equal(tinyOverSummary.categoryBreakdown[0].status, 'over');
+
+  // Paired transfer moves money cleanly between accounts without changing net worth or monthly income/expense
+  const startTotal = SEED_ACCOUNTS.reduce((s, a) => s + a.balance, 0);
+  const afterTransfer = applyTransactionToBalance(
+    SEED_ACCOUNTS,
+    {
+      accountId: 'acc_fnb_cheque',
+      toAccountId: 'acc_capitec_global',
+      type: 'transfer',
+      amount: 2_500,
+    },
+    1
+  );
+  const fnbBefore = SEED_ACCOUNTS.find((a) => a.id === 'acc_fnb_cheque')!.balance;
+  const capBefore = SEED_ACCOUNTS.find((a) => a.id === 'acc_capitec_global')!.balance;
+  assert.equal(
+    afterTransfer.find((a) => a.id === 'acc_fnb_cheque')!.balance,
+    Math.round((fnbBefore - 2_500) * 100) / 100
+  );
+  assert.equal(
+    afterTransfer.find((a) => a.id === 'acc_capitec_global')!.balance,
+    Math.round((capBefore + 2_500) * 100) / 100
+  );
+  assert.equal(
+    Math.round(afterTransfer.reduce((s, a) => s + a.balance, 0) * 100) / 100,
+    Math.round(startTotal * 100) / 100
+  );
 });

@@ -646,13 +646,59 @@ export default function App() {
   };
 
   const handleImportBankRows = async (
-    _accountId: string,
+    accountId: string,
     rows: Array<Omit<TransactionRecord, 'id' | 'cleared'>>
   ) => {
-    for (const row of rows) {
-      await handleAddTransaction(row);
+    const baseTs = Date.now();
+    const newTxs: TransactionRecord[] = rows.map((row, idx) => ({
+      ...row,
+      id: `tx_${baseTs}_${idx}`,
+      cleared: true,
+    }));
+
+    // Atomically reduce all imported rows onto current accounts so every single cent syncs!
+    let nextAccounts = accounts;
+    for (const tx of newTxs) {
+      nextAccounts = applyTransactionToBalance(nextAccounts, tx, 1);
     }
-    flashBanner(`Imported ${rows.length} bank statement ${rows.length === 1 ? 'entry' : 'entries'}.`);
+    const nextTransactions = [...newTxs, ...transactions];
+
+    setTransactions(nextTransactions);
+    setAccounts(nextAccounts);
+    const latestMonth = newTxs[0]?.date.slice(0, 7);
+    if (latestMonth && /^\d{4}-\d{2}$/.test(latestMonth)) {
+      setSelectedMonthKey(latestMonth);
+    }
+
+    const key = vaultKeyRef.current;
+    if (key && vaultMeta) {
+      const [txEnv, accEnv] = await Promise.all([
+        upsertLocalEncryptedRecords(key, vaultMeta, 'transactions', newTxs),
+        upsertLocalEncryptedRecords(key, vaultMeta, 'accounts', nextAccounts),
+      ]);
+      setEnvelopes((prev) => ({ ...prev, transactions: txEnv, accounts: accEnv }));
+    }
+
+    if (jwtSession) {
+      for (const tx of newTxs) {
+        void restCreateTransaction(jwtSession.accessToken, tx).catch(console.error);
+      }
+    }
+
+    const cloudKey = getActiveCloudKey();
+    if (authUser && cloudKey && vaultMeta) {
+      const updatedAcc = nextAccounts.find((a) => a.id === accountId);
+      await Promise.all([
+        ...newTxs.map((tx) =>
+          saveCloudEncryptedRecord(authUser.uid, 'transactions', tx, cloudKey, vaultMeta.keyVersion, false)
+        ),
+        updatedAcc
+          ? saveCloudEncryptedRecord(authUser.uid, 'accounts', updatedAcc, cloudKey, vaultMeta.keyVersion, true)
+          : Promise.resolve(),
+      ]).catch(console.error);
+    }
+
+    flashBanner(`Imported ${rows.length} bank statement ${rows.length === 1 ? 'entry' : 'entries'} — balances synced.`);
   };
 
   const handleGatePasswordLogin = async (input: {
@@ -1672,6 +1718,10 @@ export default function App() {
         <AddTransactionModal
           accounts={accounts}
           onClose={() => setShowAddTxModal(false)}
+          onOpenAddAccount={() => {
+            setShowAddTxModal(false);
+            setShowAddAccountModal(true);
+          }}
           onSubmit={handleAddTransaction}
         />
       )}

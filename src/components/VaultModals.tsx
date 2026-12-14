@@ -12,6 +12,7 @@ import type {
 import {
   ALL_EXPENSE_CATEGORIES,
   BANK_LABELS,
+  formatZAR,
   validateTransactionInput,
 } from '../utils/finance';
 import { DEMO_VAULT_PASSPHRASE } from '../utils/crypto';
@@ -21,18 +22,30 @@ import { RandiMascot } from './SouthAfricanArt';
 interface AddTransactionModalProps {
   accounts: BankAccount[];
   onClose: () => void;
+  onOpenAddAccount?: () => void;
   onSubmit: (tx: Omit<TransactionRecord, 'id' | 'cleared'>) => void;
 }
 
-export function AddTransactionModal({ accounts, onClose, onSubmit }: AddTransactionModalProps) {
+export function AddTransactionModal({
+  accounts,
+  onClose,
+  onOpenAddAccount,
+  onSubmit,
+}: AddTransactionModalProps) {
   const [merchant, setMerchant] = useState('');
   const [amount, setAmount] = useState('');
   const [type, setType] = useState<TransactionType>('expense');
   const [category, setCategory] = useState<ExpenseCategory>('Groceries');
-  const [accountId, setAccountId] = useState(accounts[0]?.id ?? 'cash');
+  const [accountId, setAccountId] = useState(accounts[0]?.id ?? '');
+  const [toAccountId, setToAccountId] = useState(accounts[1]?.id ?? '');
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const selectedAccount = accounts.find((a) => a.id === accountId) ?? accounts[0] ?? null;
+  const destinationAccount = accounts.find((a) => a.id === toAccountId) ?? null;
+  const parsedPreviewAmount = Number(amount.replace(/[,\s]/g, ''));
+  const hasValidPreviewAmount = Number.isFinite(parsedPreviewAmount) && parsedPreviewAmount > 0;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,7 +54,8 @@ export function AddTransactionModal({ accounts, onClose, onSubmit }: AddTransact
       amount,
       type,
       category,
-      accountId,
+      accountId: selectedAccount?.id ?? '',
+      toAccountId: type === 'transfer' ? toAccountId : undefined,
       date,
       note,
     });
@@ -83,43 +97,100 @@ export function AddTransactionModal({ accounts, onClose, onSubmit }: AddTransact
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            {/* Type Segmented Control */}
-            <div className="grid grid-cols-3 gap-2">
-              {(['expense', 'income', 'transfer'] as const).map((t) => (
+          {accounts.length === 0 ? (
+            <div
+              data-testid="add-tx-requires-account"
+              className="rounded-2xl border border-[var(--rv-border)] bg-[var(--rv-surface)] p-6 text-center space-y-4"
+            >
+              <div className="space-y-1.5">
+                <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
+                  First, add a bank account
+                </h3>
+                <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed max-w-sm mx-auto">
+                  To keep your Total Balance, Money In, and Money Out 100% in sync, every entry
+                  needs a real account to add to or subtract from.
+                </p>
+              </div>
+              <div className="flex items-center justify-center gap-2.5">
                 <button
-                  key={t}
                   type="button"
-                  aria-pressed={type === t}
+                  onClick={onClose}
+                  className="h-10 px-4 rounded-full border border-[var(--rv-border)] text-xs font-display font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                {onOpenAddAccount && (
+                  <button
+                    type="button"
+                    data-testid="add-first-account-cta"
+                    onClick={onOpenAddAccount}
+                    className="h-10 px-5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] cursor-pointer"
+                  >
+                    + Add Your First Account
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            {/* Clear Color-Coded Money Out (-) vs Money In (+) vs Move Money Tabs */}
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: 'expense', label: '− Money Out', activeCls: 'border-[#C94A4A] bg-[#C94A4A] text-white' },
+                  { id: 'income', label: '+ Money In', activeCls: 'border-[#C9AA72] bg-[#1F513F] text-[#FFFDF8]' },
+                  { id: 'transfer', label: '⇄ Move Money', activeCls: 'border-[#2B629E] bg-[#2B629E] text-white' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={type === item.id}
                   onClick={() => {
-                    setType(t);
-                    if (t === 'income') {
+                    setType(item.id);
+                    if (item.id === 'income') {
                       setCategory('Income & Salary');
+                    } else if (item.id === 'transfer') {
+                      setCategory('Stokvel & Savings');
+                      if (!toAccountId || toAccountId === accountId) {
+                        const other = accounts.find((a) => a.id !== accountId);
+                        setToAccountId(other?.id ?? '');
+                      }
                     } else if (category === 'Income & Salary') {
                       setCategory('Groceries');
                     }
                   }}
-                  className={`h-10 rounded-full border-[1.5px] text-xs font-display font-bold capitalize cursor-pointer transition-colors ${
-                    type === t
-                      ? 'border-[#C9AA72] bg-[#1F513F] text-[#FFFDF8] dark:bg-[#DDA234] dark:text-[#17211B]'
+                  className={`h-10 rounded-full border-[1.5px] text-xs font-display font-bold cursor-pointer transition-colors ${
+                    type === item.id
+                      ? item.activeCls
                       : 'border-[var(--rv-hairline)] bg-[var(--rv-surface)] text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)]'
                   }`}
                 >
-                  {t}
+                  {item.label}
                 </button>
               ))}
             </div>
 
             <div>
               <label htmlFor="tx-merchant" className="block text-xs font-bold mb-1">
-                Merchant / Payee
+                {type === 'income'
+                  ? 'Where did this money come from?'
+                  : type === 'transfer'
+                    ? 'Transfer Description'
+                    : 'Where did you spend?'}
               </label>
               <input
                 id="tx-merchant"
                 type="text"
                 value={merchant}
                 onChange={(e) => setMerchant(e.target.value)}
-                placeholder="e.g. Checkers Sixty60, Engen, Eskom Prepaid"
+                placeholder={
+                  type === 'income'
+                    ? 'e.g. Monthly Salary, Freelance Client, Bonus'
+                    : type === 'transfer'
+                      ? 'e.g. Move to Emergency Savings'
+                      : 'e.g. Checkers Sixty60, Engen, Eskom Prepaid'
+                }
                 className="w-full h-10 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
               />
               {errors.merchant && (
@@ -191,26 +262,23 @@ export function AddTransactionModal({ accounts, onClose, onSubmit }: AddTransact
 
               <div>
                 <label htmlFor="tx-account" className="block text-xs font-bold mb-1">
-                  Account
+                  {type === 'transfer'
+                    ? 'From Account'
+                    : type === 'income'
+                      ? 'Paid Into Account'
+                      : 'Paid From Account'}
                 </label>
                 <select
                   id="tx-account"
-                  value={accountId}
+                  value={selectedAccount?.id ?? ''}
                   onChange={(e) => setAccountId(e.target.value)}
                   className="w-full h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
                 >
-                  {accounts.length === 0 ? (
-                    <option value="cash">Cash / General (No Bank Added Yet)</option>
-                  ) : (
-                    <>
-                      {accounts.map((acc) => (
-                        <option key={acc.id} value={acc.id}>
-                          {acc.name}
-                        </option>
-                      ))}
-                      <option value="cash">Cash / General</option>
-                    </>
-                  )}
+                  {accounts.map((acc) => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.name} ({formatZAR(acc.balance)})
+                    </option>
+                  ))}
                 </select>
                 {errors.accountId && (
                   <p role="alert" className="text-xs text-[#DE3831] font-semibold mt-1">
@@ -219,6 +287,76 @@ export function AddTransactionModal({ accounts, onClose, onSubmit }: AddTransact
                 )}
               </div>
             </div>
+
+            {type === 'transfer' && (
+              <div>
+                <label htmlFor="tx-to-account" className="block text-xs font-bold mb-1">
+                  To Account (Destination)
+                </label>
+                <select
+                  id="tx-to-account"
+                  value={toAccountId}
+                  onChange={(e) => setToAccountId(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
+                >
+                  {accounts.filter((a) => a.id !== selectedAccount?.id).length === 0 ? (
+                    <option value="">Add a second account to transfer between accounts</option>
+                  ) : (
+                    accounts
+                      .filter((a) => a.id !== selectedAccount?.id)
+                      .map((acc) => (
+                        <option key={acc.id} value={acc.id}>
+                          {acc.name} ({formatZAR(acc.balance)})
+                        </option>
+                      ))
+                  )}
+                </select>
+                {errors.toAccountId && (
+                  <p role="alert" className="text-xs text-[#DE3831] font-semibold mt-1">
+                    {errors.toAccountId}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Live Balance Sync Preview ("For Dummies") */}
+            {selectedAccount && hasValidPreviewAmount && (
+              <div
+                data-testid="tx-live-math-preview"
+                className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                  type === 'income'
+                    ? 'bg-[#1F513F]/8 border-[#1F513F]/30 text-[#1F513F] dark:text-[#6EE7B7]'
+                    : type === 'expense'
+                      ? 'bg-[#C94A4A]/8 border-[#C94A4A]/30 text-[#B42318] dark:text-[#FCA5A5]'
+                      : 'bg-[#2B629E]/8 border-[#2B629E]/30 text-[#1E4A7A] dark:text-[#93C5FD]'
+                }`}
+              >
+                {type === 'income' && (
+                  <span>
+                    Adds <strong>+{formatZAR(parsedPreviewAmount)}</strong> to {selectedAccount.name}:{' '}
+                    <span className="font-mono-num">
+                      {formatZAR(selectedAccount.balance)} →{' '}
+                      {formatZAR(Math.round((selectedAccount.balance + parsedPreviewAmount) * 100) / 100)}
+                    </span>
+                  </span>
+                )}
+                {type === 'expense' && (
+                  <span>
+                    Subtracts <strong>−{formatZAR(parsedPreviewAmount)}</strong> from {selectedAccount.name}:{' '}
+                    <span className="font-mono-num">
+                      {formatZAR(selectedAccount.balance)} →{' '}
+                      {formatZAR(Math.round((selectedAccount.balance - parsedPreviewAmount) * 100) / 100)}
+                    </span>
+                  </span>
+                )}
+                {type === 'transfer' && destinationAccount && (
+                  <span>
+                    Moves <strong>{formatZAR(parsedPreviewAmount)}</strong> from {selectedAccount.name} to{' '}
+                    {destinationAccount.name} (Total Balance stays unchanged).
+                  </span>
+                )}
+              </div>
+            )}
 
             <div>
               <label htmlFor="tx-note" className="block text-xs font-bold mb-1">
@@ -244,12 +382,23 @@ export function AddTransactionModal({ accounts, onClose, onSubmit }: AddTransact
               </button>
               <button
                 type="submit"
-                className="px-6 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer"
+                className={`px-6 h-10 rounded-full text-[#FFFDF8] border text-xs font-display font-bold shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer ${
+                  type === 'expense'
+                    ? 'bg-[#C94A4A] border-[#C94A4A] hover:opacity-95'
+                    : type === 'transfer'
+                      ? 'bg-[#2B629E] border-[#2B629E] hover:opacity-95'
+                      : 'bg-[#1F513F] border-[#C9AA72] hover:bg-[#184132]'
+                }`}
               >
-                Save Entry
+                {type === 'income'
+                  ? 'Save Money In (+)'
+                  : type === 'transfer'
+                    ? 'Save Transfer'
+                    : 'Save Money Out (−)'}
               </button>
             </div>
           </form>
+          )}
           </div>
         </div>
       </div>

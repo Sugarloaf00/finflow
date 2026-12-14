@@ -42,6 +42,7 @@ export interface TransactionRecord {
   merchant: string;
   category: ExpenseCategory;
   accountId: string;
+  toAccountId?: string;
   type: TransactionType;
   amount: number;
   date: string; // YYYY-MM-DD
