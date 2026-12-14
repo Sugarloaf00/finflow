@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Check,
+  ChevronDown,
   Cloud,
   Copy,
   Download,
@@ -10,6 +11,7 @@ import {
   LogOut,
   RefreshCw,
   RotateCcw,
+  Search,
   ShieldAlert,
   ShieldCheck,
   ShieldOff,
@@ -100,6 +102,29 @@ export function SecurityVaultPanel({
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [currencySearch, setCurrencySearch] = useState('');
+  const [currencyMenuOpen, setCurrencyMenuOpen] = useState(false);
+  const currencyDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!currencyMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        currencyDropdownRef.current &&
+        !currencyDropdownRef.current.contains(e.target as Node)
+      ) {
+        setCurrencyMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCurrencyMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [currencyMenuOpen]);
 
   // Two-Factor Auth management state
   const [tfaMode, setTfaMode] = useState<TwoFactorPanelMode>('idle');
@@ -709,7 +734,7 @@ export function SecurityVaultPanel({
         </div>
       </div>
 
-      {/* Display Currency (63 World Currencies) & Founding 50 Beta → Paystack / Yoco Pro Billing Card */}
+      {/* Currency & Subscription Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {onSelectCurrencyCode && (() => {
           const activeCurrency = getCurrencyOption(currencyCode);
@@ -719,90 +744,107 @@ export function SecurityVaultPanel({
                 (c) =>
                   c.code.toLowerCase().includes(q) ||
                   c.name.toLowerCase().includes(q) ||
-                  c.symbol.toLowerCase().includes(q) ||
-                  c.region.toLowerCase().includes(q)
+                  c.symbol.toLowerCase().includes(q)
               )
             : WORLD_CURRENCIES;
-          const regions = ['Africa', 'Major Global', 'Americas', 'Europe', 'Asia & Middle East'] as const;
-          const popularCodes = ['ZAR', 'USD', 'EUR', 'GBP', 'AUD', 'CAD'] as const;
 
           return (
             <div className="rv-bezel-shell" data-testid="settings-currency-card">
-              <div className="rv-bezel-core p-5 space-y-3.5 h-full flex flex-col justify-between">
+              <div className="rv-bezel-core p-5 space-y-3.5 h-full flex flex-col justify-between overflow-visible">
                 <div>
                   <p className="text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-                    Display Currency ({WORLD_CURRENCIES.length} World Currencies)
+                    Currency
                   </p>
-                  <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
-                    {activeCurrency.flag} {activeCurrency.name} ({activeCurrency.code} · {activeCurrency.symbol})
+                  <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)] mt-0.5">
+                    {activeCurrency.name} ({activeCurrency.code})
                   </h3>
                   <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
-                    Pick any currency you want to see your balances in. Your FinFlow theme stays clean and consistent.
+                    Default currency for balances and totals.
                   </p>
                 </div>
 
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap gap-1.5">
-                    {popularCodes.map((code) => {
-                      const opt = getCurrencyOption(code);
-                      const isActive = activeCurrency.code === opt.code;
-                      return (
-                        <button
-                          key={opt.code}
-                          type="button"
-                          onClick={() => onSelectCurrencyCode(opt.code)}
-                          className={`px-2.5 h-8 rounded-full border text-[11px] font-display font-bold inline-flex items-center gap-1 transition-all cursor-pointer ${
-                            isActive
-                              ? 'bg-[#1F513F] text-[#FFFDF8] border-[#C9AA72]'
-                              : 'bg-[var(--rv-surface)] text-[var(--rv-ink)] border-[var(--rv-border)] hover:border-[#1F513F]'
-                          }`}
-                        >
-                          <span>{opt.flag}</span>
-                          <span>{opt.code}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input
-                      type="search"
-                      aria-label="Search currencies"
-                      value={currencySearch}
-                      onChange={(e) => setCurrencySearch(e.target.value)}
-                      placeholder="Search currency (e.g. Yen, Naira, USD)…"
-                      className="h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs text-[var(--rv-ink)] focus:outline-none focus:border-[#1F513F]"
+                <div ref={currencyDropdownRef} className="relative">
+                  <button
+                    type="button"
+                    data-testid="settings-currency-select"
+                    aria-haspopup="listbox"
+                    aria-expanded={currencyMenuOpen}
+                    onClick={() => {
+                      setCurrencyMenuOpen((prev) => !prev);
+                      setCurrencySearch('');
+                    }}
+                    className="w-full h-11 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] hover:border-[#1F513F] text-xs font-display font-bold text-[var(--rv-ink)] flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                  >
+                    <span className="truncate">
+                      <span className="font-mono-num text-[#1F513F] dark:text-[#6EE7B7]">
+                        {activeCurrency.code}
+                      </span>{' '}
+                      ({activeCurrency.symbol}) — {activeCurrency.name}
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-[var(--rv-ink-muted)] shrink-0 transition-transform duration-200 ${
+                        currencyMenuOpen ? 'rotate-180' : ''
+                      }`}
                     />
-                    <select
-                      aria-label="Select display currency"
-                      data-testid="settings-currency-select"
-                      value={activeCurrency.code}
-                      onChange={(e) => onSelectCurrencyCode(e.target.value)}
-                      className="h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] focus:outline-none focus:border-[#1F513F]"
+                  </button>
+
+                  {currencyMenuOpen && (
+                    <div
+                      role="listbox"
+                      aria-label="Select currency"
+                      className="absolute left-0 right-0 mt-1.5 z-40 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] shadow-xl overflow-hidden"
                     >
-                      {q ? (
-                        filteredCurrencies.length > 0 ? (
-                          filteredCurrencies.map((c) => (
-                            <option key={c.code} value={c.code}>
-                              {c.flag} {c.code} ({c.symbol}) — {c.name}
-                            </option>
-                          ))
+                      <div className="p-2 border-b border-[var(--rv-hairline)] bg-[var(--rv-surface)]">
+                        <div className="relative">
+                          <Search className="w-3.5 h-3.5 text-[var(--rv-ink-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            type="search"
+                            autoFocus
+                            aria-label="Search currency"
+                            value={currencySearch}
+                            onChange={(e) => setCurrencySearch(e.target.value)}
+                            placeholder="Search currency..."
+                            className="w-full h-8 pl-8 pr-2.5 rounded-lg border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs text-[var(--rv-ink)] focus:outline-none focus:border-[#1F513F]"
+                          />
+                        </div>
+                      </div>
+                      <div className="max-h-60 overflow-y-auto py-1">
+                        {filteredCurrencies.length === 0 ? (
+                          <div className="px-3 py-4 text-center text-xs text-[var(--rv-ink-muted)]">
+                            No currency found
+                          </div>
                         ) : (
-                          <option value={activeCurrency.code}>No matching currency</option>
-                        )
-                      ) : (
-                        regions.map((region) => (
-                          <optgroup key={region} label={region}>
-                            {WORLD_CURRENCIES.filter((c) => c.region === region).map((c) => (
-                              <option key={c.code} value={c.code}>
-                                {c.flag} {c.code} ({c.symbol}) — {c.name}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ))
-                      )}
-                    </select>
-                  </div>
+                          filteredCurrencies.map((c) => {
+                            const selected = c.code === activeCurrency.code;
+                            return (
+                              <button
+                                key={c.code}
+                                type="button"
+                                role="option"
+                                aria-selected={selected}
+                                onClick={() => {
+                                  onSelectCurrencyCode(c.code);
+                                  setCurrencyMenuOpen(false);
+                                  setCurrencySearch('');
+                                }}
+                                className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                  selected
+                                    ? 'bg-[#1F513F]/10 text-[#1F513F] dark:text-[#6EE7B7] font-bold'
+                                    : 'text-[var(--rv-ink)] hover:bg-[var(--rv-surface)]'
+                                }`}
+                              >
+                                <span className="truncate">
+                                  <span className="font-mono-num font-bold">{c.code}</span>{' '}
+                                  <span className="text-[var(--rv-ink-muted)]">({c.symbol})</span> — {c.name}
+                                </span>
+                                {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
