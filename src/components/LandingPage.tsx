@@ -17,7 +17,6 @@ import {
   Phone,
   ShieldCheck,
 } from 'lucide-react';
-import finflowLoginLogo from '../assets/images/finflow_login_logo.webp';
 import mountainHorizonImg from '../assets/images/finflow_sa_mountain_horizon.webp';
 import categorySugarbirdImg from '../assets/images/category_sugarbird_basket.webp';
 import goalsPenguinsImg from '../assets/images/goals_penguins_signpost.webp';
@@ -227,29 +226,13 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
           </div>
 
           <div className="max-w-6xl mx-auto px-4 sm:px-8 relative z-10">
-            {/* Editorial Opening Centered Around Your Exact Soaring Sunbird Crest */}
-            <div className="max-w-3xl mx-auto text-center space-y-5">
-              <motion.div
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 10, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                className="flex justify-center"
-              >
-                <img
-                  src={finflowLoginLogo}
-                  alt="FinFlow Soaring Sunbird emblem"
-                  width={132}
-                  height={112}
-                  fetchPriority="high"
-                  className="w-24 sm:w-28 h-auto object-contain select-none drop-shadow-[0_10px_22px_rgba(31,81,63,0.16)]"
-                />
-              </motion.div>
-
+            {/* Editorial Opening (Single clean logo lives in the header — zero duplicate logos) */}
+            <div className="max-w-3xl mx-auto text-center space-y-5 pt-3 sm:pt-6">
               <motion.h1
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-                className="font-display text-[2.35rem] sm:text-[3.5rem] lg:text-[4.15rem] font-extrabold tracking-[-0.04em] leading-[1.04] text-[var(--rv-ink)]"
+                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                className="font-display text-[2.45rem] sm:text-[3.65rem] lg:text-[4.3rem] font-extrabold tracking-[-0.04em] leading-[1.03] text-[var(--rv-ink)]"
               >
                 Track every Rand across all your{' '}
                 <span className="text-[#1F513F] dark:text-[#6EE7B7]">South African banks.</span>
@@ -258,22 +241,27 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
               <motion.p
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
                 className="text-sm sm:text-lg text-[var(--rv-ink-muted)] leading-relaxed max-w-xl mx-auto"
               >
                 Import CSV statements, automate monthly debit orders, and track your R 36,000 SARS tax-free cap — without ever sharing your banking password.
               </motion.p>
 
-              {/* 4-Color Sunbird Heritage Accent Line (Emerald · Gold · Table Bay Blue · Protea Crimson) */}
-              <div
-                aria-hidden="true"
-                className="flex items-center justify-center gap-1.5 pt-0.5"
+              {/* Real Official South African Bank Logos Row */}
+              <motion.div
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                className="flex flex-wrap items-center justify-center gap-2.5 pt-1"
               >
-                <span className="h-1.5 w-10 rounded-full bg-[#1F513F]" />
-                <span className="h-1.5 w-7 rounded-full bg-[#E4A93C]" />
-                <span className="h-1.5 w-6 rounded-full bg-[#2B629E]" />
-                <span className="h-1.5 w-5 rounded-full bg-[#D65572]" />
-              </div>
+                {ALL_SA_BANKS.map((b) => (
+                  <BankBadgeIcon
+                    key={b.code}
+                    bank={b.code}
+                    className="w-8 h-8 sm:w-9 sm:h-9 transition-transform duration-200 hover:-translate-y-0.5 hover:scale-105"
+                  />
+                ))}
+              </motion.div>
 
               <motion.div
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
@@ -331,16 +319,13 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                       <SidebarBotanicalWatermark className="absolute inset-0 pointer-events-none" />
                       <div className="relative z-10 flex-1 flex flex-col justify-between p-5">
                         <div className="space-y-4">
-                          <div className="flex items-center gap-2">
-                            <SidebarBrandEmblem className="w-9 h-8" />
-                            <div>
-                              <span className="block font-display text-sm font-extrabold text-[var(--rv-ink)] leading-none">
-                                FinFlow
-                              </span>
-                              <span className="block text-[10px] text-[var(--rv-ink-muted)] mt-0.5">
-                                Simple Money
-                              </span>
-                            </div>
+                          <div className="px-1">
+                            <span className="block font-display text-xs font-extrabold uppercase tracking-wider text-[#1F513F] dark:text-[#6EE7B7]">
+                              Dashboard Preview
+                            </span>
+                            <span className="block text-[11px] text-[var(--rv-ink-muted)] mt-0.5">
+                              Simple Money
+                            </span>
                           </div>
                           <NdebeleBeadStrip orientation="horizontal" className="!h-[8px]" />
                           <div className="space-y-1 text-xs font-display font-bold">

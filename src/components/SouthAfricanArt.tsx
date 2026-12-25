@@ -1,5 +1,13 @@
 import type { SouthAfricanBankCode } from '../types/finance';
 import finflowBrandLogoPng from '../assets/images/finflow_brand_logo.png';
+import fnbLogo from '../assets/banks/fnb.png';
+import capitecLogo from '../assets/banks/capitec.png';
+import standardLogo from '../assets/banks/standard.png';
+import absaLogo from '../assets/banks/absa.png';
+import nedbankLogo from '../assets/banks/nedbank.png';
+import discoveryLogo from '../assets/banks/discovery.png';
+import tymebankLogo from '../assets/banks/tymebank.png';
+import easyequitiesLogo from '../assets/banks/easyequities.png';
 
 export function RandVaultLogo({ className = 'w-9 h-9' }: { className?: string }) {
   return (
@@ -358,8 +366,19 @@ export function LedgerCardsIllustration({ className = 'w-full h-full' }: { class
   );
 }
 
+const BANK_LOGO_MAP: Record<SouthAfricanBankCode, { src: string; label: string }> = {
+  fnb: { src: fnbLogo, label: 'FNB' },
+  capitec: { src: capitecLogo, label: 'Capitec' },
+  standard: { src: standardLogo, label: 'Standard Bank' },
+  absa: { src: absaLogo, label: 'Absa' },
+  nedbank: { src: nedbankLogo, label: 'Nedbank' },
+  discovery: { src: discoveryLogo, label: 'Discovery Bank' },
+  tymebank: { src: tymebankLogo, label: 'TymeBank' },
+  easyequities: { src: easyequitiesLogo, label: 'EasyEquities' },
+};
+
 /**
- * Custom crisp SVG monograms for major South African banks
+ * Official South African bank logos bundled locally for instant Retina rendering
  */
 export function BankBadgeIcon({
   bank,
@@ -368,41 +387,16 @@ export function BankBadgeIcon({
   bank: SouthAfricanBankCode;
   className?: string;
 }) {
-  const palette: Record<SouthAfricanBankCode, { bg: string; fg: string; abbr: string }> = {
-    fnb: { bg: '#00969E', fg: '#FFFFFF', abbr: 'FNB' },
-    capitec: { bg: '#00486D', fg: '#FFFFFF', abbr: 'CAP' },
-    standard: { bg: '#0033A1', fg: '#FFFFFF', abbr: 'SB' },
-    absa: { bg: '#AF144B', fg: '#FFFFFF', abbr: 'ABSA' },
-    nedbank: { bg: '#006341', fg: '#FFFFFF', abbr: 'NED' },
-    discovery: { bg: '#1E293B', fg: '#FFB81C', abbr: 'DSC' },
-    tymebank: { bg: '#FFB81C', fg: '#030507', abbr: 'TYME' },
-    easyequities: { bg: '#E11D48', fg: '#FFFFFF', abbr: 'EE' },
-  };
-  const info = palette[bank];
+  const info = BANK_LOGO_MAP[bank];
 
   return (
-    <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
-      <rect
-        x="2"
-        y="2"
-        width="36"
-        height="36"
-        rx="10"
-        fill={info.bg}
-        stroke="#030507"
-        strokeWidth="2.5"
-      />
-      <text
-        x="20"
-        y="24"
-        textAnchor="middle"
-        fontFamily="Plus Jakarta Sans, sans-serif"
-        fontWeight="800"
-        fontSize={info.abbr.length > 3 ? '9.5' : '11.5'}
-        fill={info.fg}
-      >
-        {info.abbr}
-      </text>
-    </svg>
+    <img
+      src={info.src}
+      alt={info.label}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      className={`rounded-xl object-cover bg-white border border-[var(--rv-border)]/75 shadow-xs select-none shrink-0 ${className}`}
+    />
   );
 }
