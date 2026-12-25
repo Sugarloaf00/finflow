@@ -5,10 +5,13 @@ import {
   useReducedMotion,
   useScroll,
   useTransform,
+  type MotionValue,
 } from 'motion/react';
 import {
+  ArrowRight,
   ArrowUpRight,
   Check,
+  ChevronDown,
   Eye,
   EyeOff,
   Lock,
@@ -35,6 +38,8 @@ interface LandingPageProps {
   onStartDemo: () => Promise<void>;
 }
 
+const BASE_EASE = [0.22, 1, 0.36, 1] as const;
+
 const BANK_PREVIEWS: Record<
   'fnb' | 'capitec' | 'discovery' | 'easyequities',
   {
@@ -51,9 +56,9 @@ const BANK_PREVIEWS: Record<
     currency: 'ZAR',
     balance: 'R 64,200.00',
     rows: [
-      { merchant: 'Monthly Salary', category: 'Auto-Recurring', date: '25 Nov', amount: '+R 42,500.00', positive: true },
+      { merchant: 'Monthly Salary', category: 'Recurring income', date: '25 Nov', amount: '+R 42,500.00', positive: true },
       { merchant: 'Woolworths Food', category: 'Groceries', date: '02 Dec', amount: '−R 1,420.50' },
-      { merchant: 'Afrihost Fibre', category: 'Day 1 · Auto', date: '01 Dec', amount: '−R 899.00' },
+      { merchant: 'Afrihost Fibre', category: 'Day 1 debit order', date: '01 Dec', amount: '−R 899.00' },
     ],
   },
   capitec: {
@@ -62,7 +67,7 @@ const BANK_PREVIEWS: Record<
     currency: 'ZAR',
     balance: 'R 52,250.00',
     rows: [
-      { merchant: 'Emergency Savings', category: 'Transfer', date: '26 Nov', amount: '+R 5,000.00', positive: true },
+      { merchant: 'Emergency Savings', category: 'Account transfer', date: '26 Nov', amount: '+R 5,000.00', positive: true },
       { merchant: 'Engen Forecourt', category: 'Fuel & Transport', date: '04 Dec', amount: '−R 1,180.00' },
       { merchant: 'City Power Prepaid', category: 'Utilities', date: '01 Dec', amount: '−R 950.00' },
     ],
@@ -75,7 +80,7 @@ const BANK_PREVIEWS: Record<
     rows: [
       { merchant: 'Vitality CashBack', category: 'Rewards', date: '01 Dec', amount: '+R 640.00', positive: true },
       { merchant: 'Checkers Sixty60', category: 'Groceries', date: '05 Dec', amount: '−R 785.00' },
-      { merchant: 'Discovery Health', category: 'Day 25 · Auto', date: '25 Nov', amount: '−R 3,450.00' },
+      { merchant: 'Discovery Health', category: 'Day 25 debit order', date: '25 Nov', amount: '−R 3,450.00' },
     ],
   },
   easyequities: {
@@ -86,15 +91,15 @@ const BANK_PREVIEWS: Record<
     rows: [
       { merchant: 'Satrix MSCI World', category: 'SARS TFSA', date: '01 Dec', amount: '+R 3,000.00', positive: true },
       { merchant: 'Vanguard S&P 500', category: 'USD Wallet', date: '01 Dec', amount: '+$ 180.00', positive: true },
-      { merchant: 'Quarterly Dividend', category: 'Tax-Free', date: '28 Nov', amount: '+R 412.80', positive: true },
+      { merchant: 'Quarterly Dividend', category: 'Tax free growth', date: '28 Nov', amount: '+R 412.80', positive: true },
     ],
   },
 };
 
 const PAYDAY_CYCLES = {
-  '25': { window: '25 Nov – 24 Dec', status: '10 days remaining', safeToSpend: 'R 11,420.00' },
-  '15': { window: '15 Nov – 14 Dec', status: 'Resets tomorrow', safeToSpend: 'R 3,180.00' },
-  '1': { window: '01 Dec – 31 Dec', status: '17 days remaining', safeToSpend: 'R 18,320.00' },
+  '25': { window: '25 Nov to 24 Dec', status: '10 days remaining', safeToSpend: 'R 11,420.00' },
+  '15': { window: '15 Nov to 14 Dec', status: 'Resets tomorrow', safeToSpend: 'R 3,180.00' },
+  '1': { window: '01 Dec to 31 Dec', status: '17 days remaining', safeToSpend: 'R 18,320.00' },
 } as const;
 
 const RECURRING_SCHEDULE = [
@@ -115,7 +120,51 @@ const ALL_SA_BANKS: { code: SouthAfricanBankCode; name: string }[] = [
   { code: 'easyequities', name: 'EasyEquities' },
 ];
 
-// Stock bar heights echoing the ascending bars inside the FinFlow Soaring Sunbird logo
+const HOW_IT_WORKS_STEPS = [
+  {
+    step: '01',
+    title: 'Add your accounts or drop a CSV',
+    desc: 'Create your cheque, savings, credit card, or TFSA accounts, then import CSV statements from any major South African bank. Duplicate lines are skipped automatically.',
+  },
+  {
+    step: '02',
+    title: 'Set your payday and debit orders',
+    desc: 'Pick the 25th, 15th, or 1st as your budget start date. Add rent, fibre, medical aid, and salary once so they post on schedule every month.',
+  },
+  {
+    step: '03',
+    title: 'Track spending and SARS limits',
+    desc: 'See your true safe to spend total, monitor your R 36,000 annual tax free savings cap, and export clean Excel backups whenever you want.',
+  },
+] as const;
+
+const FAQ_ITEMS = [
+  {
+    q: 'Do I have to give FinFlow my banking password?',
+    a: 'Never. FinFlow does not use screen scraping bots or ask for your banking PIN or login details. You import standard CSV statements from your bank app or add transactions directly, while your vault stays encrypted with AES 256 GCM.',
+  },
+  {
+    q: 'Which South African banks work with CSV import?',
+    a: 'FinFlow recognises statement exports from FNB, Capitec, Standard Bank, Absa, Nedbank, Discovery Bank, TymeBank, and EasyEquities. Local merchants such as Woolworths, Checkers, Engen, Vodacom, and Eskom are tagged automatically.',
+  },
+  {
+    q: 'How does the SARS Tax Free Savings tracker work?',
+    a: 'Every contribution you tag to a Tax Free Savings Account counts against the R 36,000 annual SARS limit and the R 500,000 lifetime limit, so you can see exactly how much room remains before triggering the 40% penalty.',
+  },
+  {
+    q: 'How does billing work, and can I cancel anytime?',
+    a: 'Subscriptions are billed in South African Rand via Paystack using your SA debit card, credit card, or Instant EFT. Choose R 49 per month or R 490 per year (two months free). You can cancel in one click from Settings with no cancellation fees.',
+  },
+  {
+    q: 'Can I export my data if I decide to leave?',
+    a: 'Yes. Your financial history belongs to you. You can download your full transaction ledger as an Excel CSV or JSON backup in one click at any time.',
+  },
+  {
+    q: 'Does FinFlow support USD, EUR, or GBP accounts?',
+    a: 'Yes. You can hold accounts and switch your display currency across 63 world currencies in Settings, including ZAR, USD, EUR, GBP, AUD, and CAD for offshore investments or remote income.',
+  },
+] as const;
+
 const LOGO_INSPIRED_BARS = [
   { month: 'Jul', h: 38, color: '#2B629E' },
   { month: 'Aug', h: 52, color: '#D65572' },
@@ -125,9 +174,43 @@ const LOGO_INSPIRED_BARS = [
   { month: 'Dec', h: 100, color: '#1F513F' },
 ] as const;
 
+const TAGLINE_WORDS =
+  'Spreadsheets break by March. Banking apps only show one account at a time. FinFlow brings every South African account, debit order, and tax free goal into one calm workspace.'.split(
+    ' '
+  );
+
+function RevealWord({
+  word,
+  index,
+  total,
+  progress,
+  reduced,
+}: {
+  word: string;
+  index: number;
+  total: number;
+  progress: MotionValue<number>;
+  reduced: boolean;
+}) {
+  const start = index / total;
+  const end = Math.min(1, start + 1 / Math.max(total * 0.45, 1));
+  const opacity = useTransform(progress, [start, end], [0.24, 1]);
+
+  if (reduced) {
+    return <span className="inline-block mr-[0.28em]">{word}</span>;
+  }
+
+  return (
+    <motion.span style={{ opacity }} className="inline-block mr-[0.28em] will-change-[opacity]">
+      {word}
+    </motion.span>
+  );
+}
+
 export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = Boolean(useReducedMotion());
   const stageRef = useRef<HTMLDivElement>(null);
+  const taglineRef = useRef<HTMLDivElement>(null);
 
   const [blurred, setBlurred] = useState(false);
   const [selectedBank, setSelectedBank] = useState<keyof typeof BANK_PREVIEWS>('fnb');
@@ -141,13 +224,18 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
   const stageRotateX = useTransform(
     scrollYProgress,
     [0, 1],
-    prefersReducedMotion ? [0, 0] : [9, 0]
+    prefersReducedMotion ? [0, 0] : [8, 0]
   );
   const stageScale = useTransform(
     scrollYProgress,
     [0, 1],
-    prefersReducedMotion ? [1, 1] : [0.965, 1]
+    prefersReducedMotion ? [1, 1] : [0.97, 1]
   );
+
+  const { scrollYProgress: taglineProgress } = useScroll({
+    target: taglineRef,
+    offset: ['start 85%', 'end 48%'],
+  });
 
   const activeBank = BANK_PREVIEWS[selectedBank];
   const activeCycle = PAYDAY_CYCLES[payday];
@@ -157,34 +245,54 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
       data-testid="finflow-landing-page"
       className="min-h-[100dvh] bg-[var(--rv-canvas)] text-[var(--rv-ink)] flex flex-col selection:bg-[#1F513F] selection:text-[#FFFDF8] overflow-x-clip"
     >
-      {/* Signature Botanical Parchment Top Bar with Centered Protea & Sunbird Garland */}
-      <header className="sticky top-0 z-50 h-[74px] bg-[var(--rv-canvas)]/94 backdrop-blur-md border-b border-[var(--rv-border)] overflow-hidden">
+      {/* Keyboard Skip Link */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#1F513F] focus:text-[#FFFDF8] focus:text-sm focus:font-semibold"
+      >
+        Skip to main content
+      </a>
+
+      {/* Signature Botanical Parchment Top Bar (Single Brand Emblem — Zero Duplicate Logos) */}
+      <header className="sticky top-0 z-50 h-[74px] bg-[var(--rv-canvas)]/95 backdrop-blur-md border-b border-[var(--rv-border)] overflow-hidden">
         <div className="max-w-6xl mx-auto h-full px-4 sm:px-8 flex items-center justify-between gap-3">
           <a
-            href="#top"
+            href="#main-content"
             className="relative z-10 flex items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
           >
             <SidebarBrandEmblem className="w-12 h-11 -ml-1" />
             <div>
-              <span className="block font-display text-lg font-extrabold tracking-[-0.03em] leading-none text-[var(--rv-ink)]">
+              <span className="block font-display text-lg font-bold tracking-[-0.03em] leading-none text-[var(--rv-ink)]">
                 FinFlow
               </span>
-              <span className="block text-[11px] font-medium text-[var(--rv-ink-muted)] mt-0.5">
+              <span className="block text-xs font-medium text-[var(--rv-ink-muted)] mt-0.5">
                 Simple Money
               </span>
             </div>
           </a>
 
-          {/* Exact FinFlow Watercolor Botanical Garland (King Proteas, Bird of Paradise & Sunbird) */}
+          {/* Exact FinFlow Watercolor Botanical Garland */}
           <div className="hidden lg:flex items-center justify-center pointer-events-none select-none flex-1 max-w-[440px] h-full overflow-visible">
             <HeaderBotanicalGarland className="w-[430px] h-[132px] scale-[1.18] translate-y-1.5" />
           </div>
 
-          <div className="relative z-10 flex items-center gap-2 sm:gap-2.5">
+          <nav aria-label="Primary navigation" className="relative z-10 flex items-center gap-2 sm:gap-3">
+            <a
+              href="#how-it-works"
+              className="hidden md:inline-block px-3 py-2 text-sm font-medium text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] transition-colors duration-300 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
+            >
+              How it works
+            </a>
+            <a
+              href="#pricing"
+              className="hidden md:inline-block px-3 py-2 text-sm font-medium text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] transition-colors duration-300 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
+            >
+              Pricing
+            </a>
             <button
               type="button"
               onClick={() => onOpenAuth('login')}
-              className="px-3.5 h-10 rounded-full text-xs sm:text-sm font-display font-bold text-[var(--rv-ink)] hover:bg-[var(--rv-surface)] transition-colors cursor-pointer"
+              className="px-3.5 h-10 rounded-full text-xs sm:text-sm font-display font-semibold text-[var(--rv-ink)] hover:bg-[var(--rv-surface)] active:scale-[0.98] transition-all duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
             >
               Sign in
             </button>
@@ -192,21 +300,21 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
               type="button"
               data-testid="landing-nav-cta"
               onClick={() => onOpenAuth('register')}
-              className="group inline-flex items-center gap-2 pl-4 pr-1.5 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs sm:text-sm font-display font-bold hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_10px_22px_-10px_rgba(31,81,63,0.65)] cursor-pointer whitespace-nowrap"
+              className="group inline-flex items-center gap-2 pl-4 pr-1.5 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs sm:text-sm font-display font-semibold hover:bg-[#184132] active:scale-[0.98] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_10px_22px_-10px_rgba(31,81,63,0.65)] cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
             >
-              <span>Create account</span>
-              <span className="w-7 h-7 rounded-full bg-[#E4A93C] text-[#1D2B22] flex items-center justify-center transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+              <span>Start your account</span>
+              <span className="w-7 h-7 rounded-full bg-[#E4A93C] text-[#1D2B22] flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                 <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.5} />
               </span>
             </button>
-          </div>
+          </nav>
         </div>
       </header>
 
-      <main id="top" className="flex-1">
-        {/* 1. HERO — Inspired Directly by the Soaring Sunbird Logo & Table Mountain Horizon */}
-        <section className="relative pt-12 sm:pt-16 pb-16 sm:pb-24 overflow-hidden">
-          {/* Soft Table Mountain Watercolor Horizon Anchoring the Hero */}
+      <main id="main-content" className="flex-1">
+        {/* 1. HERO — Single Clear Offer, One Primary Action, Real Bank Logos Above the Fold */}
+        <section className="relative pt-10 sm:pt-16 pb-16 sm:pb-24 overflow-hidden">
+          {/* Soft Table Mountain Watercolor Horizon */}
           <div
             aria-hidden="true"
             className="pointer-events-none select-none absolute inset-x-0 bottom-0 h-[320px] sm:h-[380px] overflow-hidden opacity-75 dark:opacity-30"
@@ -226,73 +334,95 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
           </div>
 
           <div className="max-w-6xl mx-auto px-4 sm:px-8 relative z-10">
-            {/* Editorial Opening (Single clean logo lives in the header — zero duplicate logos) */}
-            <div className="max-w-3xl mx-auto text-center space-y-5 pt-3 sm:pt-6">
+            <div className="max-w-[680px] mx-auto text-center space-y-5 pt-2 sm:pt-4">
+              {/* Hero Eyebrow (Category + Audience) */}
+              <motion.p
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, ease: BASE_EASE }}
+                className="text-xs sm:text-sm font-mono-num font-semibold tracking-wide text-[#1F513F] dark:text-[#6EE7B7]"
+              >
+                Personal finance tracker for South Africa
+              </motion.p>
+
+              {/* Hero H1 — Clean Tailwind Scale, Balanced Wrap, Meaningful Breaks */}
               <motion.h1
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                className="font-display text-[2.45rem] sm:text-[3.65rem] lg:text-[4.3rem] font-extrabold tracking-[-0.04em] leading-[1.03] text-[var(--rv-ink)]"
+                transition={{ duration: 0.55, delay: 0.04, ease: BASE_EASE }}
+                className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.03em] leading-[1.08] text-balance text-[var(--rv-ink)]"
               >
-                Track every Rand across all your{' '}
-                <span className="text-[#1F513F] dark:text-[#6EE7B7]">South African banks.</span>
+                See every Rand across all your{' '}
+                <span className="text-[#1F513F] dark:text-[#6EE7B7]">
+                  South African banks.
+                </span>
               </motion.h1>
 
+              {/* Hero Subhead — Specific Outcome + Pain Removed, Zero Em Dashes */}
               <motion.p
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-                className="text-sm sm:text-lg text-[var(--rv-ink-muted)] leading-relaxed max-w-xl mx-auto"
+                transition={{ duration: 0.55, delay: 0.08, ease: BASE_EASE }}
+                className="text-base sm:text-lg text-[var(--rv-ink-muted)] leading-relaxed text-pretty max-w-[600px] mx-auto"
               >
-                Import CSV statements, automate monthly debit orders, and track your R 36,000 SARS tax-free cap — without ever sharing your banking password.
+                Import bank CSV statements, automate monthly debit orders, and track your R 36,000 SARS tax free cap without ever sharing your banking password.
               </motion.p>
 
-              {/* Real Official South African Bank Logos Row */}
+              {/* Real Official South African Bank Logos — Visible on First Phone Screen */}
               <motion.div
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-                className="flex flex-wrap items-center justify-center gap-2.5 pt-1"
+                transition={{ duration: 0.5, delay: 0.12, ease: BASE_EASE }}
+                aria-label="Supported South African banks"
+                className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 pt-1"
               >
                 {ALL_SA_BANKS.map((b) => (
                   <BankBadgeIcon
                     key={b.code}
                     bank={b.code}
-                    className="w-8 h-8 sm:w-9 sm:h-9 transition-transform duration-200 hover:-translate-y-0.5 hover:scale-105"
+                    className="w-8 h-8 sm:w-9 sm:h-9 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:scale-105"
                   />
                 ))}
               </motion.div>
 
+              {/* Single Primary CTA + Quiet Secondary Text Link (Zero Competing Boxed Buttons) */}
               <motion.div
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="flex flex-wrap items-center justify-center gap-3.5 pt-2"
+                transition={{ duration: 0.5, delay: 0.16, ease: BASE_EASE }}
+                className="flex flex-col items-center gap-3 pt-2"
               >
-                <button
-                  type="button"
-                  data-testid="landing-hero-start-btn"
-                  onClick={() => onOpenAuth('register')}
-                  className="group inline-flex items-center gap-3 pl-6 pr-1.5 h-12 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-sm font-display font-bold hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_14px_28px_-12px_rgba(31,81,63,0.65)] cursor-pointer"
-                >
-                  <span>Create account</span>
-                  <span className="w-9 h-9 rounded-full bg-[#E4A93C] text-[#1D2B22] flex items-center justify-center transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                    <ArrowUpRight className="w-4 h-4" strokeWidth={2.5} />
-                  </span>
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-4">
+                  <button
+                    type="button"
+                    data-testid="landing-hero-start-btn"
+                    onClick={() => onOpenAuth('register')}
+                    className="group inline-flex items-center gap-3 pl-6 pr-1.5 h-12 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-sm font-display font-semibold hover:bg-[#184132] active:scale-[0.98] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_14px_28px_-12px_rgba(31,81,63,0.65)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
+                  >
+                    <span>Start your account</span>
+                    <span className="w-9 h-9 rounded-full bg-[#E4A93C] text-[#1D2B22] flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                      <ArrowUpRight className="w-4 h-4" strokeWidth={2.5} />
+                    </span>
+                  </button>
 
-                <button
-                  type="button"
-                  data-testid="landing-demo-btn"
-                  onClick={() => void onStartDemo()}
-                  className="px-6 h-12 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)]/92 backdrop-blur-sm text-sm font-display font-bold text-[var(--rv-ink)] hover:border-[#1F513F] transition-colors cursor-pointer"
-                >
-                  Try live demo
-                </button>
+                  <button
+                    type="button"
+                    data-testid="landing-demo-btn"
+                    onClick={() => void onStartDemo()}
+                    className="group inline-flex items-center gap-1.5 px-2 py-2 text-sm font-display font-semibold text-[#1F513F] dark:text-[#6EE7B7] hover:underline underline-offset-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F] rounded-lg"
+                  >
+                    <span>Try live demo</span>
+                    <ArrowRight className="w-4 h-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5" />
+                  </button>
+                </div>
+
+                <p className="text-xs text-[var(--rv-ink-muted)]">
+                  R 49 per month via Paystack · Cancel anytime in one click · Export to Excel anytime
+                </p>
               </motion.div>
             </div>
 
-            {/* Authentic FinFlow Dashboard Showcase Framed with King Protea Sprigs & Ndebele Beadwork */}
+            {/* Interactive FinFlow Dashboard Preview Framed with King Protea Sprigs & Ndebele Beadwork */}
             <div ref={stageRef} style={{ perspective: 1500 }} className="relative mt-12 sm:mt-16">
               <ProteaCornerSprig
                 variant="top-left"
@@ -314,21 +444,21 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                   />
 
                   <div className="grid grid-cols-1 lg:grid-cols-12">
-                    {/* Authentic Botanical Left Sidebar with Watermark + Vertical Ndebele Divider */}
+                    {/* Botanical Left Sidebar Preview */}
                     <div className="hidden lg:flex lg:col-span-3 relative bg-[var(--rv-surface)] overflow-hidden">
                       <SidebarBotanicalWatermark className="absolute inset-0 pointer-events-none" />
                       <div className="relative z-10 flex-1 flex flex-col justify-between p-5">
                         <div className="space-y-4">
                           <div className="px-1">
-                            <span className="block font-display text-xs font-extrabold uppercase tracking-wider text-[#1F513F] dark:text-[#6EE7B7]">
-                              Dashboard Preview
+                            <span className="block font-display text-xs font-bold uppercase tracking-wider text-[#1F513F] dark:text-[#6EE7B7]">
+                              Dashboard preview
                             </span>
-                            <span className="block text-[11px] text-[var(--rv-ink-muted)] mt-0.5">
-                              Simple Money
+                            <span className="block text-xs text-[var(--rv-ink-muted)] mt-0.5">
+                              Sample Rand ledger
                             </span>
                           </div>
                           <NdebeleBeadStrip orientation="horizontal" className="!h-[8px]" />
-                          <div className="space-y-1 text-xs font-display font-bold">
+                          <div className="space-y-1 text-xs font-display font-semibold">
                             {[
                               'Home',
                               'My Banks',
@@ -351,7 +481,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                           </div>
                         </div>
 
-                        <div className="rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)]/90 px-3 py-2 text-[11px] font-mono-num text-[var(--rv-ink-muted)]">
+                        <div className="rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)]/90 px-3 py-2 text-xs font-mono-num text-[var(--rv-ink-muted)]">
                           63 World Currencies
                         </div>
                       </div>
@@ -362,18 +492,18 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                     <div className="lg:col-span-9 p-5 sm:p-8 space-y-6 bg-[var(--rv-surface-elevated)]">
                       <div className="flex flex-wrap items-center justify-between gap-4">
                         <div>
-                          <p className="text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+                          <p className="text-xs font-mono-num font-semibold text-[#1F513F] dark:text-[#6EE7B7]">
                             Sawubona · Your Money Snapshot
                           </p>
-                          <div className="flex items-baseline gap-3 mt-1">
+                          <div className="flex flex-wrap items-baseline gap-3 mt-1">
                             <span
-                              className={`font-mono-num text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--rv-ink)] transition-[filter] duration-200 ${
+                              className={`font-mono-num text-3xl sm:text-4xl font-bold tracking-tight text-[var(--rv-ink)] transition-[filter] duration-300 ${
                                 blurred ? 'blur-[8px] select-none' : ''
                               }`}
                             >
                               R 148,450.00
                             </span>
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#E2EFE7] dark:bg-[#1F513F]/35 text-xs font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#E2EFE7] dark:bg-[#1F513F]/35 text-xs font-mono-num font-semibold text-[#1F513F] dark:text-[#6EE7B7]">
                               +R 18,320 this month
                             </span>
                           </div>
@@ -383,7 +513,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                           type="button"
                           aria-pressed={blurred}
                           onClick={() => setBlurred((v) => !v)}
-                          className="inline-flex items-center gap-2 px-4 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] hover:border-[#1F513F] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-2 px-4 h-10 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-semibold text-[var(--rv-ink)] hover:border-[#1F513F] active:scale-[0.98] transition-all duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
                         >
                           {blurred ? (
                             <>
@@ -405,18 +535,18 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                           { label: 'Total Balance', value: 'R 148,450', color: 'bg-[#1F513F]' },
                           { label: 'Money In', value: 'R 42,500', color: 'bg-[#DDA234]' },
                           { label: 'Money Out', value: 'R 24,180', color: 'bg-[#D65572]' },
-                          { label: 'Tax-Free Left', value: 'R 18,000', color: 'bg-[#2B629E]' },
+                          { label: 'Tax Free Left', value: 'R 18,000', color: 'bg-[#2B629E]' },
                         ].map((kpi) => (
                           <div
                             key={kpi.label}
                             className="rounded-2xl border border-[var(--rv-border)]/75 bg-[var(--rv-surface)]/55 p-3.5 relative overflow-hidden"
                           >
                             <div className={`absolute top-0 inset-x-0 h-1.5 ${kpi.color}`} />
-                            <div className="text-[11px] font-medium text-[var(--rv-ink-muted)] mt-0.5">
+                            <div className="text-xs font-medium text-[var(--rv-ink-muted)] mt-0.5">
                               {kpi.label}
                             </div>
                             <div
-                              className={`font-mono-num text-base font-extrabold text-[var(--rv-ink)] mt-1 transition-[filter] duration-200 ${
+                              className={`font-mono-num text-base font-bold text-[var(--rv-ink)] mt-1 transition-[filter] duration-300 ${
                                 blurred ? 'blur-[6px] select-none' : ''
                               }`}
                             >
@@ -426,12 +556,12 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                         ))}
                       </div>
 
-                      {/* Logo-Inspired Ascending Stock Bars + Soaring Emerald Growth Curve */}
+                      {/* Logo-Inspired Ascending Stock Bars */}
                       <div className="rounded-2xl border border-[var(--rv-border)]/70 bg-[var(--rv-surface)]/45 p-4 sm:p-5">
-                        <div className="flex items-center justify-between text-[11px] font-mono-num text-[var(--rv-ink-muted)] mb-3">
-                          <span>6-Month Growth · Sample Ledger</span>
-                          <span className="text-[#1F513F] dark:text-[#6EE7B7] font-bold">
-                            Savings Rate 43%
+                        <div className="flex items-center justify-between text-xs font-mono-num text-[var(--rv-ink-muted)] mb-3">
+                          <span>Six month growth · Sample ledger</span>
+                          <span className="text-[#1F513F] dark:text-[#6EE7B7] font-semibold">
+                            Savings rate 43%
                           </span>
                         </div>
 
@@ -448,12 +578,12 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                                 transition={{
                                   duration: 0.65,
                                   delay: idx * 0.06,
-                                  ease: [0.22, 1, 0.36, 1],
+                                  ease: BASE_EASE,
                                 }}
                                 style={{ backgroundColor: bar.color }}
                                 className="w-full max-w-[44px] rounded-t-xl border border-[#23211D]/15 shadow-xs"
                               />
-                              <span className="text-[10.5px] font-mono-num text-[var(--rv-ink-muted)]">
+                              <span className="text-xs font-mono-num text-[var(--rv-ink-muted)]">
                                 {bar.month}
                               </span>
                             </div>
@@ -471,11 +601,48 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
         {/* Signature Ndebele Heritage Divider */}
         <NdebeleBeadStrip orientation="horizontal" className="!rounded-none !border-x-0" />
 
-        {/* 2. SOUTH AFRICAN BANKS & CSV IMPORT — Framed in Your Double-Hairline Botanical Parchment */}
-        <section id="banks" className="max-w-6xl mx-auto px-4 sm:px-8 py-16 sm:py-24">
+        {/* 2. HOW IT WORKS — 3 Concrete Steps */}
+        <section id="how-it-works" className="max-w-6xl mx-auto px-4 sm:px-8 pt-16 sm:pt-24 pb-8">
+          <div className="max-w-[680px] space-y-3 mb-10">
+            <p className="text-xs font-mono-num font-semibold uppercase tracking-wider text-[#1F513F] dark:text-[#6EE7B7]">
+              How it works
+            </p>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-balance text-[var(--rv-ink)]">
+              Up and running in three simple steps.
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {HOW_IT_WORKS_STEPS.map((item, idx) => (
+              <motion.article
+                key={item.step}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.65, delay: idx * 0.08, ease: BASE_EASE }}
+                className="rv-bezel-shell"
+              >
+                <div className="rv-bezel-core p-6 h-full flex flex-col gap-3">
+                  <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#1F513F] text-[#FFFDF8] font-mono-num text-xs font-bold">
+                    {item.step}
+                  </span>
+                  <h3 className="font-display text-lg font-bold text-[var(--rv-ink)] text-balance">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-[var(--rv-ink-muted)] leading-relaxed text-pretty">
+                    {item.desc}
+                  </p>
+                </div>
+              </motion.article>
+            ))}
+          </div>
+        </section>
+
+        {/* 3. SOUTH AFRICAN BANKS & CSV IMPORT — Botanical Parchment Frame */}
+        <section id="banks" className="max-w-6xl mx-auto px-4 sm:px-8 py-12 sm:py-20">
           <div className="rv-parchment-double-frame">
             <div className="rv-parchment-double-inner p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              <div className="lg:col-span-5 space-y-5">
+              <div className="lg:col-span-5 space-y-4">
                 <img
                   src={categorySugarbirdImg}
                   alt="Cape Sugarbird perched on King Protea botanical watercolor"
@@ -484,18 +651,21 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                   loading="lazy"
                   className="w-52 sm:w-60 h-auto object-contain select-none -ml-2"
                 />
-                <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--rv-ink)]">
-                  Drop a bank CSV. Every retailer tagged automatically.
+                <p className="text-xs font-mono-num font-semibold uppercase tracking-wider text-[#1F513F] dark:text-[#6EE7B7]">
+                  Bank CSV import
+                </p>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-balance text-[var(--rv-ink)]">
+                  Drop a bank statement and see every retailer tagged automatically.
                 </h2>
-                <p className="text-sm sm:text-base text-[var(--rv-ink-muted)] leading-relaxed">
-                  Works with FNB, Capitec, Standard Bank, Absa, Nedbank, Discovery Bank, TymeBank, and EasyEquities. Duplicates are flagged automatically so balances stay exact.
+                <p className="text-sm sm:text-base text-[var(--rv-ink-muted)] leading-relaxed text-pretty">
+                  Built for FNB, Capitec, Standard Bank, Absa, Nedbank, Discovery Bank, TymeBank, and EasyEquities. Overlapping rows are detected automatically so your balances stay exact.
                 </p>
 
                 <div className="flex flex-wrap gap-2 pt-1">
                   {ALL_SA_BANKS.map((b) => (
                     <span
                       key={b.code}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-[11px] font-display font-bold text-[var(--rv-ink)]"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-semibold text-[var(--rv-ink)]"
                     >
                       <BankBadgeIcon bank={b.code} className="w-5 h-5" />
                       <span>{b.name}</span>
@@ -516,7 +686,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                             type="button"
                             aria-pressed={active}
                             onClick={() => setSelectedBank(key)}
-                            className={`px-3.5 h-9 rounded-full text-xs font-display font-bold transition-colors cursor-pointer ${
+                            className={`px-3.5 h-9 rounded-full text-xs font-display font-semibold transition-colors duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F] ${
                               active
                                 ? 'bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72]'
                                 : 'bg-[var(--rv-surface)] text-[var(--rv-ink-muted)] border border-[var(--rv-border)]/70 hover:text-[var(--rv-ink)]'
@@ -539,14 +709,14 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                         initial={prefersReducedMotion ? false : { opacity: 0, y: 5 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={prefersReducedMotion ? undefined : { opacity: 0, y: -5 }}
-                        transition={{ duration: 0.16 }}
+                        transition={{ duration: 0.22, ease: BASE_EASE }}
                         className="space-y-4"
                       >
                         <div className="flex items-center justify-between pb-3 border-b border-[var(--rv-hairline)]">
                           <div className="flex items-center gap-3">
                             <BankBadgeIcon bank={selectedBank} className="w-8 h-8" />
                             <div>
-                              <div className="font-display text-sm font-extrabold text-[var(--rv-ink)]">
+                              <div className="font-display text-sm font-bold text-[var(--rv-ink)]">
                                 {activeBank.account}
                               </div>
                               <div className="font-mono-num text-xs text-[var(--rv-ink-muted)]">
@@ -554,7 +724,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                               </div>
                             </div>
                           </div>
-                          <div className="font-mono-num text-base font-extrabold text-[var(--rv-ink)]">
+                          <div className="font-mono-num text-base font-bold text-[var(--rv-ink)]">
                             {activeBank.balance}
                           </div>
                         </div>
@@ -569,12 +739,12 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                                 <div className="font-semibold text-[var(--rv-ink)] truncate">
                                   {r.merchant}
                                 </div>
-                                <div className="text-[11px] text-[var(--rv-ink-muted)]">
+                                <div className="text-xs text-[var(--rv-ink-muted)]">
                                   {r.category} · {r.date}
                                 </div>
                               </div>
                               <span
-                                className={`font-mono-num font-bold shrink-0 ${
+                                className={`font-mono-num font-semibold shrink-0 ${
                                   r.positive
                                     ? 'text-[#1F513F] dark:text-[#6EE7B7]'
                                     : 'text-[var(--rv-ink)]'
@@ -594,25 +764,48 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
           </div>
         </section>
 
-        {/* 3. PAYDAY CYCLES, SAVINGS GOALS & SARS TFSA — Framed in Your Signature Ndebele Triangle Band */}
+        {/* 4. MANDATORY TAGLINE REVEAL SECTION — Word-by-Word Scroll Illumination */}
+        <section
+          ref={taglineRef}
+          aria-label="Why FinFlow exists"
+          className="max-w-4xl mx-auto px-4 sm:px-8 py-14 sm:py-24"
+        >
+          <p className="font-display text-2xl sm:text-4xl lg:text-5xl font-semibold tracking-[-0.025em] leading-[1.2] text-[var(--rv-ink)] max-w-[680px] mx-auto text-center">
+            {TAGLINE_WORDS.map((word, idx) => (
+              <RevealWord
+                key={`${word}-${idx}`}
+                word={word}
+                index={idx}
+                total={TAGLINE_WORDS.length}
+                progress={taglineProgress}
+                reduced={prefersReducedMotion}
+              />
+            ))}
+          </p>
+        </section>
+
+        {/* 5. PAYDAY CYCLES, SAVINGS GOALS & SARS TFSA — Signature Ndebele Triangle Band */}
         <section id="payday" className="max-w-6xl mx-auto px-4 sm:px-8 pb-16 sm:pb-24">
           <div className="rv-ndebele-triangle-outer">
             <div className="rv-ndebele-triangle-band">
               <div className="rv-ndebele-triangle-inner p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-                <div className="lg:col-span-6 space-y-5">
+                <div className="lg:col-span-6 space-y-4">
                   <img
                     src={goalsPenguinsImg}
-                    alt="Boulders Beach penguins with Emergency Fund, Stokvel, Holiday, and Tax-Free signpost"
+                    alt="Boulders Beach penguins with Emergency Fund, Stokvel, Holiday, and Tax Free signpost"
                     width={340}
                     height={190}
                     loading="lazy"
                     className="w-64 sm:w-72 h-auto object-contain rounded-xl select-none"
                   />
-                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--rv-ink)]">
-                    Built for the 25th, stokvels, and SARS tax-free limits.
+                  <p className="text-xs font-mono-num font-semibold uppercase tracking-wider text-[#1F513F] dark:text-[#6EE7B7]">
+                    Payday cycles and SARS tools
+                  </p>
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-balance text-[var(--rv-ink)]">
+                    Built for the 25th, stokvels, and SARS tax free limits.
                   </h2>
-                  <p className="text-sm sm:text-base text-[var(--rv-ink-muted)] leading-relaxed">
-                    Align your monthly budget to your real payday, track your R 36,000 annual &amp; R 500,000 lifetime TFSA limits before triggering penalties, and simulate your RA tax refund.
+                  <p className="text-sm sm:text-base text-[var(--rv-ink-muted)] leading-relaxed text-pretty">
+                    Align your monthly budget to your actual payday, track your R 36,000 annual and R 500,000 lifetime TFSA caps before triggering penalties, and estimate your Retirement Annuity tax refund.
                   </p>
                 </div>
 
@@ -627,7 +820,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                             type="button"
                             aria-pressed={active}
                             onClick={() => setPayday(d)}
-                            className={`h-9 rounded-full text-xs font-display font-bold transition-colors cursor-pointer ${
+                            className={`h-9 rounded-full text-xs font-display font-semibold transition-colors duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F] ${
                               active
                                 ? 'bg-[#1F513F] text-[#FFFDF8]'
                                 : 'text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)]'
@@ -641,7 +834,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
 
                     <div className="rounded-2xl border border-[var(--rv-hairline)] bg-[var(--rv-surface)]/65 p-5 space-y-4">
                       <div className="flex items-center justify-between text-xs sm:text-sm">
-                        <span className="font-mono-num font-bold text-[var(--rv-ink)]">
+                        <span className="font-mono-num font-semibold text-[var(--rv-ink)]">
                           {activeCycle.window}
                         </span>
                         <span className="font-semibold text-[#1F513F] dark:text-[#6EE7B7]">
@@ -650,7 +843,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                       </div>
                       <div className="flex items-baseline justify-between">
                         <span className="text-xs text-[var(--rv-ink-muted)]">Safe to spend</span>
-                        <span className="font-mono-num text-2xl font-extrabold text-[var(--rv-ink)]">
+                        <span className="font-mono-num text-2xl font-bold text-[var(--rv-ink)]">
                           {activeCycle.safeToSpend}
                         </span>
                       </div>
@@ -658,7 +851,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                       <div className="pt-3 border-t border-[var(--rv-hairline)] space-y-2">
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-[var(--rv-ink-muted)]">SARS TFSA Tax Year Cap</span>
-                          <span className="font-mono-num font-bold text-[var(--rv-ink)]">
+                          <span className="font-mono-num font-semibold text-[var(--rv-ink)]">
                             R 18,000 / R 36,000
                           </span>
                         </div>
@@ -674,17 +867,23 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
           </div>
         </section>
 
-        {/* 4. AUTO-RECURRING DEBIT ORDERS + DEEP EMERALD SECURITY VAULT */}
-        <section id="security" className="max-w-6xl mx-auto px-4 sm:px-8 pb-16 sm:pb-24 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Left: Auto-Recurring Schedule */}
+        {/* 6. RECURRING DEBIT ORDERS + PRIVATE SECURITY VAULT */}
+        <section
+          id="security"
+          className="max-w-6xl mx-auto px-4 sm:px-8 pb-16 sm:pb-24 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+        >
+          {/* Left: Recurring Schedule */}
           <div className="lg:col-span-6 rv-bezel-shell">
             <div className="rv-bezel-core p-6 sm:p-8 h-full flex flex-col justify-between gap-6">
               <div className="space-y-2">
-                <h2 className="font-display text-2xl font-extrabold tracking-tight text-[var(--rv-ink)]">
+                <p className="text-xs font-mono-num font-semibold uppercase tracking-wider text-[#1F513F] dark:text-[#6EE7B7]">
+                  Recurring bills
+                </p>
+                <h2 className="font-display text-2xl font-bold tracking-tight text-balance text-[var(--rv-ink)]">
                   Debit orders post themselves on time.
                 </h2>
-                <p className="text-sm text-[var(--rv-ink-muted)] leading-relaxed">
-                  Set rent, fibre, medical aid, or monthly salary once. FinFlow posts each entry automatically on its due day and keeps every balance reconciled.
+                <p className="text-sm text-[var(--rv-ink-muted)] leading-relaxed text-pretty">
+                  Set rent, fibre, medical aid, or monthly salary once. FinFlow posts each entry automatically on its due day and keeps every account balance reconciled.
                 </p>
               </div>
 
@@ -695,18 +894,18 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                     className="px-4 py-3.5 flex items-center justify-between gap-3 text-xs sm:text-sm"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="font-mono-num text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[var(--rv-surface-elevated)] border border-[var(--rv-hairline)] text-[var(--rv-ink-muted)] shrink-0">
+                      <span className="font-mono-num text-xs font-semibold px-2.5 py-1 rounded-lg bg-[var(--rv-surface-elevated)] border border-[var(--rv-hairline)] text-[var(--rv-ink-muted)] shrink-0">
                         {item.day}
                       </span>
                       <div className="min-w-0">
-                        <div className="font-display font-bold text-[var(--rv-ink)] truncate">
+                        <div className="font-display font-semibold text-[var(--rv-ink)] truncate">
                           {item.title}
                         </div>
-                        <div className="text-[11px] text-[var(--rv-ink-muted)]">{item.type}</div>
+                        <div className="text-xs text-[var(--rv-ink-muted)]">{item.type}</div>
                       </div>
                     </div>
                     <span
-                      className={`font-mono-num font-bold shrink-0 ${
+                      className={`font-mono-num font-semibold shrink-0 ${
                         'positive' in item && item.positive
                           ? 'text-[#1F513F] dark:text-[#6EE7B7]'
                           : 'text-[var(--rv-ink)]'
@@ -721,18 +920,18 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
           </div>
 
           {/* Right: Deep Fynbos Emerald & Gold Security Vault Panel */}
-          <div className="lg:col-span-6 rounded-[1.25rem] p-[2px] border-[1.5px] border-[#C9AA72] bg-[#153B2D] text-[#FBF7EE] shadow-[0_24px_54px_-22px_rgba(16,45,34,0.65)]">
-            <div className="h-full rounded-[calc(1.25rem-2px)] border border-[#E4A93C]/35 p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div className="lg:col-span-6 rounded-2xl p-[2px] border border-[#C9AA72] bg-[#153B2D] text-[#FBF7EE] shadow-[0_24px_54px_-22px_rgba(16,45,34,0.65)]">
+            <div className="h-full rounded-[14px] border border-[#E4A93C]/35 p-6 sm:p-8 flex flex-col justify-between gap-6">
               <div className="space-y-2">
-                <div className="inline-flex items-center gap-2 text-xs font-mono-num font-bold text-[#E4A93C]">
+                <div className="inline-flex items-center gap-2 text-xs font-mono-num font-semibold text-[#E4A93C]">
                   <ShieldCheck className="w-4 h-4" />
                   <span>Private Vault Architecture</span>
                 </div>
-                <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#FFFDF8]">
+                <h2 className="font-display text-2xl font-bold tracking-tight text-balance text-[#FFFDF8]">
                   Zero bank passwords. Always exportable.
                 </h2>
-                <p className="text-sm text-[#D6E2DC] leading-relaxed">
-                  No screen-scraping bots, no stored banking PINs, and no lock-in. Your numbers stay encrypted on your device.
+                <p className="text-sm text-[#D6E2DC] leading-relaxed text-pretty">
+                  Your banking PINs stay off our servers and your numbers remain encrypted inside your private workspace.
                 </p>
               </div>
 
@@ -740,28 +939,28 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                 {[
                   {
                     icon: Lock,
-                    title: 'AES-256-GCM Device Encryption',
-                    desc: 'Protected by Authenticator App 2FA and single-use recovery codes.',
+                    title: 'AES 256 GCM device encryption',
+                    desc: 'Protected by Authenticator App two factor sign in and single use recovery codes.',
                   },
                   {
                     icon: EyeOff,
-                    title: 'One-Tap Privacy Blur',
-                    desc: 'Blur all Rand balances instantly when sharing screenshots or working in public.',
+                    title: 'One tap privacy blur',
+                    desc: 'Hide every Rand balance instantly when sharing screenshots or working in public.',
                   },
                   {
                     icon: Check,
-                    title: 'Full Excel / CSV & JSON Ownership',
-                    desc: 'Export your complete financial history in one click anytime.',
+                    title: 'Full Excel and JSON ownership',
+                    desc: 'Export your complete transaction history in one click whenever you want.',
                   },
                 ].map((row) => {
                   const Icon = row.icon;
                   return (
                     <div key={row.title} className="flex items-start gap-3">
-                      <span className="w-8 h-8 rounded-xl bg-[#E4A93C]/15 border border-[#E4A93C]/40 text-[#E4A93C] flex items-center justify-center shrink-0 mt-0.5">
+                      <span className="w-8 h-8 rounded-lg bg-[#E4A93C]/15 border border-[#E4A93C]/40 text-[#E4A93C] flex items-center justify-center shrink-0 mt-0.5">
                         <Icon className="w-4 h-4" />
                       </span>
                       <div>
-                        <div className="font-display text-sm font-bold text-[#FFFDF8]">
+                        <div className="font-display text-sm font-semibold text-[#FFFDF8]">
                           {row.title}
                         </div>
                         <div className="text-xs text-[#C7D7CF] mt-0.5">{row.desc}</div>
@@ -774,7 +973,37 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
           </div>
         </section>
 
-        {/* 5. PRICING CARD WITH PROTEA CORNERS & NDEBELE CROWN */}
+        {/* 7. FAQ — Addressing Real South African Buyer Objections */}
+        <section id="faq" className="max-w-3xl mx-auto px-4 sm:px-8 pb-16 sm:pb-24">
+          <div className="space-y-3 mb-8 text-center">
+            <p className="text-xs font-mono-num font-semibold uppercase tracking-wider text-[#1F513F] dark:text-[#6EE7B7]">
+              Common questions
+            </p>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-balance text-[var(--rv-ink)]">
+              Everything you want to know before signing up.
+            </h2>
+          </div>
+
+          <div className="space-y-3">
+            {FAQ_ITEMS.map((item) => (
+              <details
+                key={item.q}
+                name="finflow-faq"
+                className="group rounded-2xl border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] overflow-hidden"
+              >
+                <summary className="flex items-center justify-between gap-4 px-5 py-4 font-display text-sm sm:text-base font-semibold text-[var(--rv-ink)] cursor-pointer list-none select-none hover:bg-[var(--rv-surface)]/70 transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1F513F]">
+                  <span>{item.q}</span>
+                  <ChevronDown className="w-4 h-4 text-[var(--rv-ink-muted)] shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-open:rotate-180" />
+                </summary>
+                <div className="px-5 pb-4 pt-1 text-sm text-[var(--rv-ink-muted)] leading-relaxed text-pretty border-t border-[var(--rv-hairline)]">
+                  {item.a}
+                </div>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        {/* 8. PRICING + RISK REVERSAL + FINAL CTA MATCHING THE HERO */}
         <section id="pricing" className="max-w-3xl mx-auto px-4 sm:px-8 pb-20 sm:pb-28 relative">
           <ProteaCornerSprig
             variant="top-right"
@@ -790,11 +1019,14 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
               <div className="p-6 sm:p-10 space-y-7">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--rv-ink)]">
+                    <p className="text-xs font-mono-num font-semibold uppercase tracking-wider text-[#1F513F] dark:text-[#6EE7B7]">
+                      Simple Rand pricing
+                    </p>
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--rv-ink)] mt-1">
                       FinFlow Pro
                     </h2>
                     <p className="text-sm text-[var(--rv-ink-muted)] mt-1">
-                      Billed in South African Rand via Paystack. Cancel anytime.
+                      One plan with every South African tool included.
                     </p>
                   </div>
 
@@ -807,7 +1039,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                           type="button"
                           aria-pressed={active}
                           onClick={() => setBilling(mode)}
-                          className={`px-4 h-9 rounded-full text-xs font-display font-bold transition-colors cursor-pointer ${
+                          className={`px-4 h-9 rounded-full text-xs font-display font-semibold transition-colors duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F] ${
                             active
                               ? 'bg-[#1F513F] text-[#FFFDF8]'
                               : 'text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)]'
@@ -821,18 +1053,18 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                 </div>
 
                 <div className="flex items-baseline gap-2.5">
-                  <span className="font-mono-num text-4xl sm:text-5xl font-extrabold tracking-tight text-[var(--rv-ink)]">
+                  <span className="font-mono-num text-4xl sm:text-5xl font-bold tracking-tight text-[var(--rv-ink)]">
                     {billing === 'annual' ? 'R 490' : 'R 49'}
                   </span>
                   <span className="text-sm text-[var(--rv-ink-muted)]">
-                    {billing === 'annual' ? 'per year (R 40.83 / month)' : 'per month'}
+                    {billing === 'annual' ? 'per year (R 40.83 per month)' : 'per month'}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-[var(--rv-ink)] pt-3 border-t border-[var(--rv-hairline)]">
                   {[
                     'Unlimited bank accounts & 63 currencies',
-                    'Auto-recurring debit orders & salaries',
+                    'Automatic recurring debit orders & salaries',
                     'SA bank statement CSV import',
                     'SARS TFSA cap, RA refund & debt simulator',
                     'Custom payday cycles & Partner Split',
@@ -845,24 +1077,32 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => onOpenAuth('register')}
-                    className="group inline-flex items-center gap-3 pl-6 pr-1.5 h-12 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] font-display font-bold text-sm hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_12px_24px_-10px_rgba(31,81,63,0.6)] cursor-pointer"
-                  >
-                    <span>
-                      {billing === 'annual'
-                        ? 'Subscribe for R 490 / year'
-                        : 'Subscribe for R 49 / month'}
-                    </span>
-                    <span className="w-9 h-9 rounded-full bg-[#E4A93C] text-[#1D2B22] flex items-center justify-center transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                      <ArrowUpRight className="w-4 h-4" strokeWidth={2.5} />
-                    </span>
-                  </button>
-                  <span className="text-xs text-[var(--rv-ink-muted)]">
-                    SA Debit Card, Credit Card &amp; Instant EFT
-                  </span>
+                <div className="space-y-3 pt-2">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <button
+                      type="button"
+                      onClick={() => onOpenAuth('register')}
+                      className="group inline-flex items-center gap-3 pl-6 pr-1.5 h-12 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] font-display font-semibold text-sm hover:bg-[#184132] active:scale-[0.98] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_12px_24px_-10px_rgba(31,81,63,0.6)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
+                    >
+                      <span>Start your account</span>
+                      <span className="w-9 h-9 rounded-full bg-[#E4A93C] text-[#1D2B22] flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                        <ArrowUpRight className="w-4 h-4" strokeWidth={2.5} />
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => void onStartDemo()}
+                      className="inline-flex items-center gap-1.5 text-sm font-display font-semibold text-[#1F513F] dark:text-[#6EE7B7] hover:underline underline-offset-4 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
+                    >
+                      <span>Try live demo first</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <p className="text-xs text-[var(--rv-ink-muted)]">
+                    Cancel anytime in one click · Full Excel &amp; JSON export · Zero banking passwords required
+                  </p>
                 </div>
               </div>
             </div>
@@ -876,11 +1116,11 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
           <div className="flex items-center gap-3">
             <SidebarBrandEmblem className="w-11 h-10" />
             <div>
-              <div className="font-display text-sm font-extrabold text-[var(--rv-ink)]">
+              <div className="font-display text-sm font-bold text-[var(--rv-ink)]">
                 FinFlow · Heinrich van der Merwe
               </div>
               <div className="text-xs text-[var(--rv-ink-muted)]">
-                Direct support · South Africa
+                Direct founder support · South Africa
               </div>
             </div>
           </div>
@@ -890,7 +1130,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
               href="https://wa.me/27608540006?text=Hi%20Heinrich%2C%20I%27d%20like%20to%20ask%20about%20FinFlow."
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] transition-colors"
+              className="inline-flex items-center gap-2 px-4 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-semibold hover:bg-[#184132] active:scale-[0.98] transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
             >
               <MessageCircle className="w-4 h-4 text-[#E4A93C]" />
               <span>WhatsApp 060 854 0006</span>
@@ -898,7 +1138,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
 
             <a
               href="tel:+27608540006"
-              className="inline-flex items-center gap-2 px-4 h-10 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:border-[#1F513F] transition-colors"
+              className="inline-flex items-center gap-2 px-4 h-10 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-semibold text-[var(--rv-ink)] hover:border-[#1F513F] active:scale-[0.98] transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
             >
               <Phone className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7]" />
               <span className="font-mono-num">060 854 0006</span>
@@ -906,7 +1146,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
 
             <a
               href="mailto:Heinrichvandermerwe40@gmail.com"
-              className="inline-flex items-center gap-2 px-4 h-10 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:border-[#1F513F] transition-colors"
+              className="inline-flex items-center gap-2 px-4 h-10 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-semibold text-[var(--rv-ink)] hover:border-[#1F513F] active:scale-[0.98] transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
             >
               <Mail className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7]" />
               <span>Heinrichvandermerwe40@gmail.com</span>
