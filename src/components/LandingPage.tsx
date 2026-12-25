@@ -14,15 +14,19 @@ import {
   ChevronDown,
   Eye,
   EyeOff,
+  KeyRound,
   Lock,
   Mail,
   MessageCircle,
   Phone,
-  ShieldCheck,
+  Unlock,
 } from 'lucide-react';
 import mountainHorizonImg from '../assets/images/finflow_sa_mountain_horizon.webp';
+import capeBotanicalImg from '../assets/images/landing_cape_botanical_vignette.webp';
 import categorySugarbirdImg from '../assets/images/category_sugarbird_basket.webp';
 import goalsPenguinsImg from '../assets/images/goals_penguins_signpost.webp';
+import sunbirdBranchImg from '../assets/images/sunbird_branch_vignette.png';
+import penguinProteaImg from '../assets/images/penguin_protea_vignette.png';
 import type { SouthAfricanBankCode } from '../types/finance';
 import {
   HeaderBotanicalGarland,
@@ -213,6 +217,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
   const taglineRef = useRef<HTMLDivElement>(null);
 
   const [blurred, setBlurred] = useState(false);
+  const [vaultEncryptedView, setVaultEncryptedView] = useState(true);
   const [selectedBank, setSelectedBank] = useState<keyof typeof BANK_PREVIEWS>('fnb');
   const [payday, setPayday] = useState<keyof typeof PAYDAY_CYCLES>('25');
   const [billing, setBilling] = useState<'annual' | 'monthly'>('annual');
@@ -764,12 +769,30 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
           </div>
         </section>
 
-        {/* 4. MANDATORY TAGLINE REVEAL SECTION — Word-by-Word Scroll Illumination */}
+        {/* 4. MANDATORY TAGLINE REVEAL + NANO BANANA CAPE BOTANICAL EDITORIAL CENTERPIECE */}
         <section
           ref={taglineRef}
           aria-label="Why FinFlow exists"
-          className="max-w-4xl mx-auto px-4 sm:px-8 py-14 sm:py-24"
+          className="max-w-5xl mx-auto px-4 sm:px-8 py-12 sm:py-20 space-y-8"
         >
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.7, ease: BASE_EASE }}
+            className="max-w-3xl mx-auto"
+          >
+            <img
+              src={capeBotanicalImg}
+              alt="Hand-painted South African coastal watercolor with an African penguin, Ndebele basket, King Proteas, Bird of Paradise, and soaring Malachite Sunbird"
+              width={1280}
+              height={720}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-auto rounded-2xl mix-blend-multiply dark:mix-blend-normal dark:opacity-90 select-none"
+            />
+          </motion.div>
+
           <p className="font-display text-2xl sm:text-4xl lg:text-5xl font-semibold tracking-[-0.025em] leading-[1.2] text-[var(--rv-ink)] max-w-[680px] mx-auto text-center">
             {TAGLINE_WORDS.map((word, idx) => (
               <RevealWord
@@ -919,56 +942,93 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
             </div>
           </div>
 
-          {/* Right: Deep Fynbos Emerald & Gold Security Vault Panel */}
-          <div className="lg:col-span-6 rounded-2xl p-[2px] border border-[#C9AA72] bg-[#153B2D] text-[#FBF7EE] shadow-[0_24px_54px_-22px_rgba(16,45,34,0.65)]">
-            <div className="h-full rounded-[14px] border border-[#E4A93C]/35 p-6 sm:p-8 flex flex-col justify-between gap-6">
-              <div className="space-y-2">
-                <div className="inline-flex items-center gap-2 text-xs font-mono-num font-semibold text-[#E4A93C]">
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>Private Vault Architecture</span>
+          {/* Right: Warm Parchment Interactive Privacy & Vault Ledger (Zero AI Dark Card) */}
+          <div className="lg:col-span-6 rv-bezel-shell">
+            <div className="rv-bezel-core p-6 sm:p-8 h-full flex flex-col justify-between gap-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-2 max-w-md">
+                  <p className="text-xs font-mono-num font-semibold uppercase tracking-wider text-[#1F513F] dark:text-[#6EE7B7]">
+                    Private vault
+                  </p>
+                  <h2 className="font-display text-2xl font-bold tracking-tight text-balance text-[var(--rv-ink)]">
+                    Zero bank passwords. Always exportable.
+                  </h2>
+                  <p className="text-sm text-[var(--rv-ink-muted)] leading-relaxed text-pretty">
+                    Your banking logins never touch our servers. Every saved ledger entry is encrypted on your device before syncing.
+                  </p>
                 </div>
-                <h2 className="font-display text-2xl font-bold tracking-tight text-balance text-[#FFFDF8]">
-                  Zero bank passwords. Always exportable.
-                </h2>
-                <p className="text-sm text-[#D6E2DC] leading-relaxed text-pretty">
-                  Your banking PINs stay off our servers and your numbers remain encrypted inside your private workspace.
-                </p>
+                <img
+                  src={sunbirdBranchImg}
+                  alt="Cape Sugarbird perched on a fynbos branch"
+                  width={96}
+                  height={96}
+                  loading="lazy"
+                  decoding="async"
+                  className="hidden sm:block w-20 h-20 object-contain shrink-0 select-none -mt-1 -mr-1"
+                />
               </div>
 
-              <div className="space-y-3.5 border-t border-white/15 pt-5">
-                {[
-                  {
-                    icon: Lock,
-                    title: 'AES 256 GCM device encryption',
-                    desc: 'Protected by Authenticator App two factor sign in and single use recovery codes.',
-                  },
-                  {
-                    icon: EyeOff,
-                    title: 'One tap privacy blur',
-                    desc: 'Hide every Rand balance instantly when sharing screenshots or working in public.',
-                  },
-                  {
-                    icon: Check,
-                    title: 'Full Excel and JSON ownership',
-                    desc: 'Export your complete transaction history in one click whenever you want.',
-                  },
-                ].map((row) => {
-                  const Icon = row.icon;
-                  return (
-                    <div key={row.title} className="flex items-start gap-3">
-                      <span className="w-8 h-8 rounded-lg bg-[#E4A93C]/15 border border-[#E4A93C]/40 text-[#E4A93C] flex items-center justify-center shrink-0 mt-0.5">
-                        <Icon className="w-4 h-4" />
-                      </span>
+              {/* Interactive Live Ciphertext / Plaintext Inspector */}
+              <div className="rounded-2xl border border-[var(--rv-border)] bg-[var(--rv-surface)]/60 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-mono-num font-semibold text-[#1F513F] dark:text-[#6EE7B7]">
+                    {vaultEncryptedView ? (
+                      <Lock className="w-3.5 h-3.5" />
+                    ) : (
+                      <Unlock className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {vaultEncryptedView ? 'Stored in cloud (AES 256 GCM)' : 'Unlocked on your device'}
+                    </span>
+                  </span>
+
+                  <button
+                    type="button"
+                    aria-pressed={vaultEncryptedView}
+                    onClick={() => setVaultEncryptedView((v) => !v)}
+                    className="inline-flex items-center gap-1.5 px-3 h-8 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-semibold text-[var(--rv-ink)] hover:border-[#1F513F] active:scale-[0.98] transition-all duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
+                  >
+                    <KeyRound className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7]" />
+                    <span>{vaultEncryptedView ? 'Preview unlocked' : 'Lock vault'}</span>
+                  </button>
+                </div>
+
+                <div className="rounded-xl border border-[var(--rv-hairline)] bg-[var(--rv-surface-elevated)] px-3.5 py-3 font-mono-num text-xs leading-relaxed">
+                  {vaultEncryptedView ? (
+                    <div className="space-y-1 text-[var(--rv-ink-muted)] break-all">
                       <div>
-                        <div className="font-display text-sm font-semibold text-[#FFFDF8]">
-                          {row.title}
-                        </div>
-                        <div className="text-xs text-[#C7D7CF] mt-0.5">{row.desc}</div>
+                        <span className="text-[#1F513F] dark:text-[#6EE7B7] font-semibold">iv:</span>{' '}
+                        9f4a·c81e·72b0·d411
+                      </div>
+                      <div>
+                        <span className="text-[#1F513F] dark:text-[#6EE7B7] font-semibold">cipher:</span>{' '}
+                        e7b31a9c40f2…88d4a1b9c6e0
                       </div>
                     </div>
-                  );
-                })}
+                  ) : (
+                    <div className="flex items-center justify-between gap-2 text-[var(--rv-ink)]">
+                      <span>FNB Premier Cheque · Woolworths Food</span>
+                      <span className="font-semibold shrink-0">−R 1,420.50</span>
+                    </div>
+                  )}
+                </div>
               </div>
+
+              {/* Clean Ledger-Style Privacy Commitments (No Generic AI Icon Boxes) */}
+              <dl className="divide-y divide-[var(--rv-hairline)] border-t border-[var(--rv-hairline)] text-xs sm:text-sm">
+                {[
+                  { term: 'Banking password', detail: 'Never asked or stored' },
+                  { term: 'Account sign in', detail: 'Authenticator app 2FA & recovery codes' },
+                  { term: 'Data ownership', detail: 'One click Excel CSV & JSON export' },
+                ].map((row) => (
+                  <div key={row.term} className="py-2.5 flex items-center justify-between gap-4">
+                    <dt className="text-[var(--rv-ink-muted)]">{row.term}</dt>
+                    <dd className="font-display font-semibold text-[var(--rv-ink)] text-right">
+                      {row.detail}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           </div>
         </section>
@@ -976,6 +1036,15 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
         {/* 7. FAQ — Addressing Real South African Buyer Objections */}
         <section id="faq" className="max-w-3xl mx-auto px-4 sm:px-8 pb-16 sm:pb-24">
           <div className="space-y-3 mb-8 text-center">
+            <img
+              src={penguinProteaImg}
+              alt="African penguin framed by blooming King Proteas"
+              width={136}
+              height={102}
+              loading="lazy"
+              decoding="async"
+              className="w-28 h-auto mx-auto object-contain select-none"
+            />
             <p className="text-xs font-mono-num font-semibold uppercase tracking-wider text-[#1F513F] dark:text-[#6EE7B7]">
               Common questions
             </p>
