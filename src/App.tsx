@@ -2042,9 +2042,18 @@ export default function App() {
 
           {activeTab === 'advice' && <FinancialAdviceView />}
 
-          {activeTab === 'security' && vaultMeta && (
+          {activeTab === 'security' && (
             <SecurityVaultPanel
-              meta={vaultMeta}
+              meta={
+                vaultMeta ?? {
+                  kdfSalt: '',
+                  kdfIterations: PBKDF2_DEFAULT_ITERATIONS,
+                  keyVerifier: { iv: '', ciphertext: '' },
+                  keyVersion: 1,
+                  isCustomPassphrase: false,
+                  currency: 'ZAR',
+                }
+              }
               sampleEnvelopes={envelopes.transactions}
               totalEncryptedRecords={totalEncryptedRecords}
               isSignedIn={Boolean(authUser)}

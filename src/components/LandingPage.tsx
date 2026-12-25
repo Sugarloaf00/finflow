@@ -185,15 +185,15 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
 
           <nav
             aria-label="Primary"
-            className="hidden sm:flex items-center gap-6 text-xs font-medium text-[var(--rv-ink-muted)]"
+            className="hidden sm:flex items-center gap-4 text-xs font-medium text-[var(--rv-ink-muted)]"
           >
-            <a href="#product" className="hover:text-[var(--rv-ink)] transition-colors">
+            <a href="#product" className="py-2 px-2 hover:text-[var(--rv-ink)] transition-colors">
               Product
             </a>
-            <a href="#pricing" className="hover:text-[var(--rv-ink)] transition-colors">
+            <a href="#pricing" className="py-2 px-2 hover:text-[var(--rv-ink)] transition-colors">
               Pricing
             </a>
-            <a href="#contact" className="hover:text-[var(--rv-ink)] transition-colors">
+            <a href="#contact" className="py-2 px-2 hover:text-[var(--rv-ink)] transition-colors">
               Contact
             </a>
           </nav>
@@ -365,6 +365,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                       {/* Live Interactive Privacy Blur Button right on the 3D card */}
                       <button
                         type="button"
+                        aria-pressed={heroBlurred}
                         onClick={() => setHeroBlurred((v) => !v)}
                         aria-label={heroBlurred ? 'Show preview numbers' : 'Blur preview numbers'}
                         className="inline-flex items-center gap-1.5 px-3 h-8 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-[11px] font-display font-bold text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] hover:border-[#1F513F] transition-colors cursor-pointer"
@@ -571,6 +572,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                         <button
                           key={key}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => setSelectedBank(key)}
                           className={`relative px-3 h-8 rounded-full text-xs font-display font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                             active
@@ -679,6 +681,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                         <button
                           key={d}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => setPayday(d)}
                           className={`relative h-8 rounded-full text-xs font-display font-bold transition-colors cursor-pointer ${
                             active ? 'text-[#FFFDF8]' : 'text-[var(--rv-ink-muted)]'
@@ -751,9 +754,9 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                     <Lock className="w-5 h-5 text-[#E4A93C]" />
                   </div>
                   <div>
-                    <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
+                    <h2 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
                       No bank passwords. Encrypted on your device.
-                    </h3>
+                    </h2>
                     <p className="text-xs sm:text-sm text-[var(--rv-ink-muted)] mt-0.5">
                       AES-256-GCM vault encryption, Authenticator 2FA, and one-click Excel export whenever you want.
                     </p>
@@ -777,7 +780,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
         </section>
 
         {/* MINIMAL SCULPTURAL PRICING CARD */}
-        <section id="pricing" className="max-w-xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
+        <section id="pricing" className="max-w-xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -805,6 +808,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                         <button
                           key={mode}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => setBilling(mode)}
                           className={`relative px-3.5 h-8 rounded-full text-xs font-display font-bold transition-colors cursor-pointer ${
                             active ? 'text-[#FFFDF8]' : 'text-[var(--rv-ink-muted)]'
@@ -894,7 +898,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                 FinFlow South Africa ·{' '}
                 <a
                   href="tel:+27608540006"
-                  className="font-mono-num hover:text-[var(--rv-ink)] transition-colors"
+                  className="font-mono-num inline-block py-1 hover:text-[var(--rv-ink)] transition-colors"
                 >
                   060 854 0006
                 </a>
