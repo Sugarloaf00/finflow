@@ -1,0 +1,62 @@
+{
+  "brand": "FinFlow",
+  "liveUrl": "https://finflow-za.web.app/landing",
+  "pricing": {
+    "monthlyZar": 49,
+    "annualZar": 490,
+    "billingProvider": "Paystack",
+    "paymentMethods": ["SA Debit Card", "Credit Card", "Instant EFT"]
+  },
+  "waves": [
+    {
+      "id": "januworry-recovery",
+      "name": "Januworry Recovery",
+      "schedule": "Jan 2 - Jan 24",
+      "audience": "South African salary earners",
+      "mascot": "Timon the Meerkat",
+      "pain": "December overspending and a long stretch to January payday",
+      "proofScreen": "SA Bank CSV Import + Safe to Spend snapshot",
+      "primaryCta": "Start your account",
+      "secondaryCta": "Try live demo"
+    },
+    {
+      "id": "payday-25th-ritual",
+      "name": "Monthly Payday Ritual",
+      "schedule": "Monthly on the 24th - 27th",
+      "audience": "South African households & professionals",
+      "mascot": "Pebbles the African Penguin",
+      "pain": "Debit orders hitting on the 1st and losing track by mid-month",
+      "proofScreen": "25th-to-24th Payday Cycle + Auto-Recurring Debit Orders",
+      "primaryCta": "Start your account",
+      "secondaryCta": "Try live demo"
+    },
+    {
+      "id": "sars-tfsa-deadline",
+      "name": "SARS TFSA Deadline Sprint",
+      "schedule": "Feb 1 - Feb 28",
+      "audience": "South African savers & EasyEquities investors",
+      "mascot": "FinFlow Soaring Sunbird",
+      "pain": "Missing the R 36,000 tax free cap or triggering the 40% SARS penalty",
+      "proofScreen": "SARS TFSA Cap Bar + RA Refund Calculator",
+      "primaryCta": "Start your account",
+      "secondaryCta": "Try live demo"
+    },
+    {
+      "id": "global-multi-currency",
+      "name": "Global Multi-Currency & Expats",
+      "schedule": "Always-on",
+      "audience": "Remote workers, freelancers, and SA expats",
+      "mascot": "Thandi the Blue Crane",
+      "pain": "Tracking ZAR, USD, GBP, and EUR across scattered apps",
+      "proofScreen": "63 World Currencies Switcher + Mixed ZAR/USD Accounts",
+      "primaryCta": "Start your account",
+      "secondaryCta": "Try live demo"
+    }
+  ],
+  "retentionTriggers": [
+    { "day": 0, "event": "signup", "action": "Pick Mzansi Wildlife Squad avatar and add first bank account or CSV" },
+    { "day": 1, "event": "day_1_activation", "action": "Add top 3 recurring debit orders (rent, fibre, medical aid)" },
+    { "day": 3, "event": "day_3_habit", "action": "Set 25th or 15th payday cycle and check safe to spend balance" },
+    { "day": 25, "event": "payday_routine", "action": "Complete 5-minute Payday Routine and top up TFSA or stokvel goal" }
+  ]
+}
