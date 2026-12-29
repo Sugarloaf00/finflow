@@ -179,6 +179,39 @@ test('parseSaBankCsv parses SA bank CSVs and detects duplicates accurately', () 
   assert.equal(preview.rows[2].type, 'income');
 });
 
+test('parseSaBankCsv keeps legitimate same-day repeat entries and uses occurrence-counted duplicate matching', () => {
+  const repeatCsv = [
+    'Date,Description,Amount,Fee',
+    '2026-12-05,Vida e Caffe,-55.00,-5.00',
+    '2026-12-05,Vida e Caffe,-55.00,-5.00',
+  ].join('\n');
+
+  // Empty FinFlow -> both coffees AND both R 5.00 fees must be kept as new (0 duplicates!)
+  const freshPreview = parseSaBankCsv(repeatCsv, []);
+  assert.equal(freshPreview.rows.length, 4);
+  assert.equal(freshPreview.duplicateCount, 0);
+  assert.equal(freshPreview.newCount, 4);
+
+  // One coffee already saved in FinFlow -> only 1 coffee flagged duplicate, the 2nd stays new
+  const existingOneCoffee: TransactionRecord[] = [
+    {
+      id: 'tx_c1',
+      accountId: 'acc_fnb',
+      merchant: 'Vida e Caffe',
+      category: 'Dining & Braai',
+      type: 'expense',
+      amount: 55,
+      date: '2026-12-05',
+      note: '',
+      cleared: true,
+    },
+  ];
+  const partialPreview = parseSaBankCsv(repeatCsv, existingOneCoffee);
+  assert.equal(partialPreview.rows.length, 4);
+  assert.equal(partialPreview.duplicateCount, 1);
+  assert.equal(partialPreview.newCount, 3);
+});
+
 test('estimateSarsRaTaxBack calculates marginal SARS refund and 27.5% cap cleanly', () => {
   const res = estimateSarsRaTaxBack(40_000, 3_000);
   // Annual salary R480,000 -> 31% bracket; annual RA R36,000 -> refund R11,160

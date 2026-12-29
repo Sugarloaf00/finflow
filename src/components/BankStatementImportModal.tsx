@@ -96,6 +96,7 @@ export function BankStatementImportModal({
   const [aiSorting, setAiSorting] = useState(false);
   const [aiModeLabel, setAiModeLabel] = useState<string | null>(null);
   const [syncClosingBalanceChecked, setSyncClosingBalanceChecked] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
   const [manualEditedIds, setManualEditedIds] = useState<Record<string, boolean>>({});
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
@@ -158,6 +159,11 @@ export function BankStatementImportModal({
 
     setPreview(parsed);
     setEditableRows(parsed.rows);
+    const initialSelection: Record<string, boolean> = {};
+    for (const r of parsed.rows) {
+      initialSelection[r.id] = !r.isDuplicate;
+    }
+    setSelectedIds(initialSelection);
 
     const targetAcc = accounts.find((a) => a.id === targetAccId);
     const shouldDefaultSync =
@@ -270,9 +276,9 @@ export function BankStatementImportModal({
       setError('Please add or choose a bank account first.');
       return;
     }
-    const toImport = editableRows.filter((r) => !r.isDuplicate);
+    const toImport = editableRows.filter((r) => Boolean(selectedIds[r.id]));
     if (toImport.length === 0) {
-      setError('All rows in this file are already in your FinFlow history.');
+      setError('Select at least one row to import.');
       return;
     }
     setImporting(true);
@@ -316,9 +322,29 @@ export function BankStatementImportModal({
   };
 
   const readyRows = useMemo(
-    () => editableRows.filter((r) => !r.isDuplicate),
+    () => editableRows.filter((r) => Boolean(selectedIds[r.id])),
+    [editableRows, selectedIds]
+  );
+
+  const duplicateCount = useMemo(
+    () => editableRows.filter((r) => r.isDuplicate).length,
     [editableRows]
   );
+
+  const allRowsSelected =
+    editableRows.length > 0 && editableRows.every((r) => Boolean(selectedIds[r.id]));
+
+  const toggleAllRows = () => {
+    const nextSelection: Record<string, boolean> = {};
+    for (const r of editableRows) {
+      nextSelection[r.id] = allRowsSelected ? !r.isDuplicate : true;
+    }
+    setSelectedIds(nextSelection);
+  };
+
+  const toggleRowSelection = (rowId: string) => {
+    setSelectedIds((prev) => ({ ...prev, [rowId]: !prev[rowId] }));
+  };
 
   const categorySummary = useMemo(() => {
     const map = new Map<ExpenseCategory, { count: number; total: number }>();
@@ -551,12 +577,21 @@ export function BankStatementImportModal({
                   </button>
                   <span className="text-[var(--rv-ink-muted)] font-semibold">
                     <strong className="text-[#1F513F] dark:text-[#6EE7B7]">
-                      {readyRows.length} new
+                      {readyRows.length} selected
                     </strong>
-                    {preview.duplicateCount > 0
-                      ? ` · ${preview.duplicateCount} skipped`
+                    {duplicateCount > 0
+                      ? ` · ${duplicateCount} already in FinFlow`
                       : ''}
                   </span>
+                  {duplicateCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={toggleAllRows}
+                      className="inline-flex items-center px-2.5 h-7 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-[11px] font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:border-[#1F513F] cursor-pointer whitespace-nowrap"
+                    >
+                      {allRowsSelected ? 'Skip existing' : 'Include all rows'}
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -604,22 +639,30 @@ export function BankStatementImportModal({
               <div className="max-h-64 overflow-y-auto rounded-xl border border-[var(--rv-border)] divide-y divide-[var(--rv-hairline)]">
                 {editableRows.map((row) => {
                   const badge = getSourceBadge(row);
-                  const showRemember = manualEditedIds[row.id] && row.type === 'expense' && !row.isDuplicate;
+                  const isChecked = Boolean(selectedIds[row.id]);
+                  const showRemember = manualEditedIds[row.id] && row.type === 'expense' && isChecked;
                   return (
                     <div
                       key={row.id}
                       className={`px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs ${
-                        row.isDuplicate
-                          ? 'opacity-45 bg-[var(--rv-surface)]'
+                        !isChecked
+                          ? 'opacity-55 bg-[var(--rv-surface)]'
                           : 'bg-[var(--rv-surface-elevated)]'
                       }`}
                     >
-                      <div className="min-w-[160px] flex-1">
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleRowSelection(row.id)}
+                        aria-label={`Select ${row.merchant} on ${row.date}`}
+                        className="accent-[#1F513F] shrink-0 cursor-pointer"
+                      />
+                      <div className="min-w-[150px] flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-bold text-[var(--rv-ink)] truncate">
                             {row.merchant}
                           </span>
-                          {!row.isDuplicate && (
+                          {isChecked && (
                             <span
                               className={`px-1.5 py-0.5 rounded-full border text-[10px] font-bold leading-none ${badge.className}`}
                             >
@@ -628,7 +671,7 @@ export function BankStatementImportModal({
                           )}
                           {row.isDuplicate && (
                             <span className="text-[10px] font-normal text-[var(--rv-ink-muted)]">
-                              (Already imported)
+                              (Already in FinFlow)
                             </span>
                           )}
                         </div>
@@ -647,7 +690,7 @@ export function BankStatementImportModal({
                         </div>
                       </div>
 
-                      {!row.isDuplicate && (
+                      {isChecked && (
                         <div className="flex items-center gap-1.5">
                           <select
                             aria-label={`Type for ${row.merchant}`}

@@ -943,37 +943,51 @@ export function parseSaBankCsv(
   });
   const matrix = parsed.data.map((row) => row.map((cell) => String(cell ?? '').trim()));
 
-  // Build fast duplicate lookup set from existing transactions
-  const existingKeys = new Set<string>(
-    existingTransactions.map(
-      (tx) => `${tx.date}|${Math.round(tx.amount * 100)}|${normalizeMerchantKey(tx.merchant)}`
-    )
-  );
-  const existingDateAmountKeys = new Map<string, string[]>();
+  // Occurrence-counted duplicate pool built ONLY from transactions already saved in FinFlow.
+  // Legitimate repeat same-day entries inside the same CSV upload are never deduplicated against each other.
+  const remainingByDateAmount = new Map<string, string[]>();
   for (const tx of existingTransactions) {
     const k = `${tx.date}|${Math.round(tx.amount * 100)}`;
-    const arr = existingDateAmountKeys.get(k) ?? [];
+    const arr = remainingByDateAmount.get(k) ?? [];
     arr.push(normalizeMerchantKey(tx.merchant));
-    existingDateAmountKeys.set(k, arr);
+    remainingByDateAmount.set(k, arr);
   }
 
-  const checkDuplicate = (dateIso: string, absAmount: number, rawDesc: string, cleaned: string): boolean => {
+  const consumeExistingMatch = (
+    dateIso: string,
+    absAmount: number,
+    rawDesc: string,
+    cleaned: string
+  ): boolean => {
     const cents = Math.round(absAmount * 100);
+    const candidates = remainingByDateAmount.get(`${dateIso}|${cents}`);
+    if (!candidates || candidates.length === 0) return false;
+
     const cleanedKey = normalizeMerchantKey(cleaned);
     const rawKey = normalizeMerchantKey(rawDesc);
-    if (
-      existingKeys.has(`${dateIso}|${cents}|${cleanedKey}`) ||
-      existingKeys.has(`${dateIso}|${cents}|${rawKey}`)
-    ) {
+
+    // 1. Prefer exact normalized merchant key match
+    const exactIdx = candidates.findIndex(
+      (cand) => cand === cleanedKey || cand === rawKey
+    );
+    if (exactIdx !== -1) {
+      candidates.splice(exactIdx, 1);
       return true;
     }
-    const candidates = existingDateAmountKeys.get(`${dateIso}|${cents}`);
-    if (candidates && candidates.length > 0) {
-      return candidates.some(
+
+    // 2. Conservative substring fallback only for specific non-generic names (>= 6 chars)
+    const isGeneric = (k: string) =>
+      k.length < 6 || k.includes('bankfee') || k.startsWith('atm') || k === 'transfer';
+    if (!isGeneric(cleanedKey)) {
+      const fuzzyIdx = candidates.findIndex(
         (cand) =>
-          cand.length >= 6 &&
+          !isGeneric(cand) &&
           (cleanedKey.includes(cand) || cand.includes(cleanedKey) || rawKey.includes(cand))
       );
+      if (fuzzyIdx !== -1) {
+        candidates.splice(fuzzyIdx, 1);
+        return true;
+      }
     }
     return false;
   };
@@ -982,7 +996,6 @@ export function parseSaBankCsv(
   const histRows = matrix.filter((cols) => cols[0]?.toUpperCase() === 'HIST' && cols.length >= 6);
   if (histRows.length >= 1) {
     const rows: ParsedBankRow[] = [];
-    const seenInUpload = new Set<string>();
     const balanceTrack: Array<{ date: string; balance: number; idx: number }> = [];
 
     histRows.forEach((cols, idx) => {
@@ -1004,10 +1017,7 @@ export function parseSaBankCsv(
       const absAmount = Math.round(Math.abs(signedAmount) * 100) / 100;
       const merchant = cleanBankMerchantName(rawDesc);
       const classified = classifySaMerchantDetailed(rawDesc, type, customRules);
-      const uploadKey = `${dateIso}|${Math.round(absAmount * 100)}|${normalizeMerchantKey(merchant)}`;
-      const isDuplicate =
-        checkDuplicate(dateIso, absAmount, rawDesc, merchant) || seenInUpload.has(uploadKey);
-      seenInUpload.add(uploadKey);
+      const isDuplicate = consumeExistingMatch(dateIso, absAmount, rawDesc, merchant);
 
       rows.push({
         id: `imp_hist_${idx}_${dateIso}`,
@@ -1143,7 +1153,6 @@ export function parseSaBankCsv(
 
   const rows: ParsedBankRow[] = [];
   let skippedLines = 0;
-  const seenInUpload = new Set<string>();
   const balanceTrack: Array<{ date: string; balance: number; idx: number }> = [];
 
   for (let i = startRow; i < matrix.length; i++) {
@@ -1197,10 +1206,7 @@ export function parseSaBankCsv(
       const absAmount = Math.round(Math.abs(signedAmount) * 100) / 100;
       const merchant = cleanBankMerchantName(rawDescription);
       const classified = classifySaMerchantDetailed(classifyText, type, customRules, hintCat);
-      const uploadKey = `${dateIso}|${Math.round(absAmount * 100)}|${normalizeMerchantKey(merchant)}`;
-      const isDuplicate =
-        checkDuplicate(dateIso, absAmount, rawDescription, merchant) || seenInUpload.has(uploadKey);
-      seenInUpload.add(uploadKey);
+      const isDuplicate = consumeExistingMatch(dateIso, absAmount, rawDescription, merchant);
 
       rows.push({
         id: `imp_${i}_${dateIso}`,
@@ -1225,10 +1231,7 @@ export function parseSaBankCsv(
       if (Number.isFinite(feeVal) && feeVal !== 0) {
         const feeAbs = Math.round(Math.abs(feeVal) * 100) / 100;
         const feeMerchant = cleanBankMerchantName(`Bank Fee: ${rawDescription}`);
-        const feeKey = `${dateIso}|${Math.round(feeAbs * 100)}|${normalizeMerchantKey(feeMerchant)}`;
-        const isFeeDup =
-          checkDuplicate(dateIso, feeAbs, feeMerchant, feeMerchant) || seenInUpload.has(feeKey);
-        seenInUpload.add(feeKey);
+        const isFeeDup = consumeExistingMatch(dateIso, feeAbs, feeMerchant, feeMerchant);
 
         rows.push({
           id: `imp_${i}_${dateIso}_fee`,
