@@ -21,8 +21,17 @@ export interface ParsedBankRow {
   category: ExpenseCategory;
   note: string;
   isDuplicate: boolean;
+  isPending?: boolean;
   confidence: CategorizationConfidence;
   categorizedBy: CategorizationSource;
+}
+
+export interface LatestMonthReconciliation {
+  month: string; // YYYY-MM
+  income: number;
+  expenses: number;
+  transfersNet: number;
+  count: number;
 }
 
 export interface BankImportPreview {
@@ -32,7 +41,13 @@ export interface BankImportPreview {
   duplicateCount: number;
   skippedLines: number;
   closingBalance: number | null;
+  postedBalance: number | null;
+  pendingAdjustment: number;
+  effectiveClosingBalance: number | null;
+  detectedReserve: number;
+  availableBalance: number | null;
   latestMonth: string | null;
+  latestMonthSummary: LatestMonthReconciliation | null;
 }
 
 const CUSTOM_RULES_STORAGE_KEY = 'finflow_custom_category_rules';
@@ -152,6 +167,53 @@ const SA_MERCHANT_RULES: Array<{ patterns: string[]; category: ExpenseCategory }
       'GARAGE',
     ],
     category: 'Fuel & Transport',
+  },
+  {
+    patterns: [
+      'AROS',
+      'LAERSKOOL',
+      'HOERSKOOL',
+      'HOËRSKOOL',
+      'AKADEMIE',
+      'UNIVERSITY',
+      'UNISA',
+      'UP TUKS',
+      'STELLENBOSCH UNI',
+      'SCHOOL FEES',
+      'TUITION',
+      'COLLEGE',
+      'CURRO',
+      'ADVTECH',
+      'SPARK SCHOOL',
+      'CRECHE',
+      'DAYCARE',
+      'PRESCHOOL',
+    ],
+    category: 'Education',
+  },
+  {
+    patterns: [
+      'NEDABF',
+      'MFC ',
+      'MFC/',
+      'WESBANK',
+      'VEHICLE FINANCE',
+      'CAR FINANCE',
+      'BASH ',
+      'BASH/',
+      'TRW ACC',
+      'CONNECT FS',
+      'STORE ACCOUNT',
+      'RCS ',
+      'DIRECTAXIS',
+      'BAYPORT',
+      'AFRICAN BANK LOAN',
+      'PERSONAL LOAN',
+      'CAPITEC CREDIT',
+      'CREDIT CARD REPAY',
+      'LOAN PAYMENT',
+    ],
+    category: 'Loans & Debt',
   },
   {
     patterns: [
@@ -288,6 +350,7 @@ const SA_MERCHANT_RULES: Array<{ patterns: string[]; category: ExpenseCategory }
       'BURGER KING',
       'DEBONAIRS',
       'ROMAN',
+      'ROMANSPIZZA',
       'PANAROTTIS',
       'OCEAN BASKET',
       'FISHAWAYS',
@@ -296,6 +359,9 @@ const SA_MERCHANT_RULES: Array<{ patterns: string[]; category: ExpenseCategory }
       'SIMPLY ASIA',
       'COLCACCHIO',
       'TASHAS',
+      'BOSSA',
+      'FAT CAKE CITY',
+      'YUMBI',
       'PAUL ',
       'KRISPY KREME',
       'MR D',
@@ -333,6 +399,7 @@ const SA_MERCHANT_RULES: Array<{ patterns: string[]; category: ExpenseCategory }
       'COTTON ON',
       'ACKERMANS',
       'PEP ',
+      'PEP HOME',
       'PEP STORES',
       'JET ',
       'EDGARS',
@@ -360,6 +427,7 @@ const SA_MERCHANT_RULES: Array<{ patterns: string[]; category: ExpenseCategory }
       'CAPE UNION MART',
       'OUTDOOR WAREHOUSE',
       'EXCLUSIVE BOOKS',
+      'BARGAIN BOOKS',
       'PNA ',
       'CRAZY STORE',
       'WEST PACK',
@@ -400,7 +468,10 @@ const SA_MERCHANT_RULES: Array<{ patterns: string[]; category: ExpenseCategory }
       'ANTHROPIC',
       'CLAUDE',
       'GOOGLE ONE',
+      'GOOGLE*ONE',
       'GOOGLE *',
+      'GOOGLE*CLOUD',
+      'GOOGLE G1AI',
       'ICLOUD',
       'MICROSOFT 365',
       'OFFICE 365',
@@ -422,6 +493,11 @@ const SA_MERCHANT_RULES: Array<{ patterns: string[]; category: ExpenseCategory }
       'WEBTICKETS',
       'TICKETMASTER',
       'COMPUTICKET',
+      'BETWAY',
+      'JABULA BETS',
+      'SANPARKS',
+      'LEKKESLAAP',
+      'BOOKING.COM',
       'CINEMA',
       'SUBSCRIPTION',
     ],
@@ -540,7 +616,9 @@ const SECONDARY_NLP_CUES: Array<{ regex: RegExp; category: ExpenseCategory }> = 
   { regex: /\b(rent|lease|landlord|estate|body corp|levies|bond|mortgage|security|patrol)\b/i, category: 'Housing & Levies' },
   { regex: /\b(insur|underwrit|assur|policy|premium|sars|tax)\b/i, category: 'SARS & Insurance' },
   { regex: /\b(shop|store|retail|apparel|fashion|clothing|wear|shoes|books|tech|electronics|homeware|hardware|gift)\b/i, category: 'Shopping & Retail' },
-  { regex: /\b(stream|music|video|movie|film|gym|fitness|sport club|ticket|event|software|saas|app store|subscr)\b/i, category: 'Subscriptions & Entertainment' },
+  { regex: /\b(stream|music|video|movie|film|gym|fitness|sport club|ticket|event|software|saas|app store|subscr|betting|lottery|holiday|sanparks|accommodation)\b/i, category: 'Subscriptions & Entertainment' },
+  { regex: /\b(school|skool|tuition|akademie|university|college|education|course|textbook)\b/i, category: 'Education' },
+  { regex: /\b(loan|vehicle payment|store account|credit repay|finance instalment|mfc|nedabf)\b/i, category: 'Loans & Debt' },
   { regex: /\b(invest|fund|etf|saving|save|pension|annuity|crypto|tfsa|stokvel|dividend)\b/i, category: 'Stokvel & Savings' },
   { regex: /\b(salary|payroll|wage|payout|refund|cashback|rebate|bonus|invoice|retainer)\b/i, category: 'Income & Salary' },
 ];
@@ -577,18 +655,20 @@ const PRESERVED_ACRONYMS = new Set([
 ]);
 
 const BANK_PREFIX_RE =
-  /^(?:POS\s+PURCHASE|CARD\s+PURCHASE|DEBIT\s+CARD\s+PURCHASE|CREDIT\s+CARD\s+PURCHASE|INT(?:ERNET)?\s+BANKING\s+PAYMENT(?:\s+TO)?|EFT\s+DEBIT|EFT\s+CREDIT|MAGTAPE\s+DEBIT|MAGTAPE\s+CREDIT|AUTOPAY|RTC\s+PMT(?:\s+TO)?|ACB\s+DEBIT(?:\s+EXTERNAL)?|IMMEDIATE\s+PMT(?:\s+TO)?|FNB\s+APP\s+PAYMENT\s+(?:TO|FROM)|CAPITEC\s+APP\s+(?:PAYMENT|TRANSFER)|CAPITEC\s+PAY|DEBIT\s+ORDER|STOP\s+ORDER|VISA\s+PURCHASE|MASTERCARD\s+PURCHASE)\s*[:\-]?\s*/i;
+  /^(?:\(\s*PENDING\s*\)\s*|POS\s+PURCHASE|CARD\s+PURCHASE|DEBIT\s+CARD\s+PURCHASE|CREDIT\s+CARD\s+PURCHASE|ONLINE\s+PURCHASE|RECURRING\s+CARD\s+PURCHASE|INT(?:ERNET)?\s+BANKING\s+PAYMENT(?:\s+TO)?|BANKING\s+APP\s+(?:IMMEDIATE\s+PAYMENT|EXTERNAL\s+PAYMENT|PREPAID\s+PURCHASE|CORRECTION|TRANSFER\s+(?:RECEIVED\s+FROM|TO)\s+\w+)|IMMEDIATE\s+CAPITEC\s+PAY\s+PAYMENT|CAPITEC\s+PAY\s+PAYMENT|DEBICHECK\s+DEBIT\s+ORDER\s*(?:\([^)]*\))?|REGISTERED\s+DEBIT\s+ORDER\s*(?:\([^)]*\))?|EFT\s+DEBIT\s+ORDER\s*(?:\([^)]*\))?|PAYMENT\s+RECEIVED|PAYSHAP\s+PAYMENT\s+RECEIVED|PURCHASE\s+REFUND|EFT\s+DEBIT|EFT\s+CREDIT|MAGTAPE\s+DEBIT|MAGTAPE\s+CREDIT|AUTOPAY|RTC\s+PMT(?:\s+TO)?|ACB\s+DEBIT(?:\s+EXTERNAL)?|IMMEDIATE\s+PMT(?:\s+TO)?|FNB\s+APP\s+PAYMENT\s+(?:TO|FROM)|CAPITEC\s+APP\s+(?:PAYMENT|TRANSFER)|CAPITEC\s+PAY|DEBIT\s+ORDER|STOP\s+ORDER|VISA\s+PURCHASE|MASTERCARD\s+PURCHASE)\s*[:\-]?\s*/i;
 
 export function cleanBankMerchantName(raw: string): string {
   const original = raw.replace(/^["']|["']$/g, '').replace(/\s+/g, ' ').trim();
   if (!original) return 'Bank Transaction';
 
   let cleaned = original.replace(BANK_PREFIX_RE, '').trim();
-  // Repeat once in case two prefixes are stacked (e.g. "DEBIT CARD PURCHASE POS PURCHASE ...")
+  // Repeat up to twice in case prefixes are stacked (e.g. "(Pending) Online Purchase: ...")
+  cleaned = cleaned.replace(BANK_PREFIX_RE, '').trim();
   cleaned = cleaned.replace(BANK_PREFIX_RE, '').trim();
 
-  // Strip trailing masked card numbers, terminal codes, and compact trailing dates
+  // Strip trailing masked card numbers, (Card 8000), terminal codes, and compact trailing dates
   cleaned = cleaned
+    .replace(/\(\s*Card\s*\d{3,6}\s*\)/gi, ' ')
     .replace(/\b\d{4,6}[*xX]+\d{2,4}\b/g, ' ')
     .replace(/\bCARD\s*(?:NO\.?|#)?\s*[*xX\d]{4,}\b/gi, ' ')
     .replace(/\b\d{2}\s?(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(?:\s?\d{2,4})?\b$/i, ' ')
@@ -634,35 +714,60 @@ export function cleanBankMerchantName(raw: string): string {
   return cleaned.slice(0, 80);
 }
 
+const GENERIC_BANK_CATEGORIES = new Set([
+  '',
+  'UNCATEGORISED',
+  'UNCATEGORIZED',
+  'OTHER PERSONAL & FAMILY',
+  'DIGITAL PAYMENTS',
+  'OTHER',
+  'GENERAL',
+]);
+
+function isGenericBankCategory(hint?: string): boolean {
+  if (!hint) return true;
+  return GENERIC_BANK_CATEGORIES.has(hint.trim().toUpperCase());
+}
+
 function mapBankHintCategory(hint: string, type: TransactionType): ExpenseCategory | null {
-  if (type === 'income') return 'Income & Salary';
   const upper = hint.trim().toUpperCase();
-  if (!upper) return null;
-  if (/GROCER|SUPERMARKET|FOOD/.test(upper) && !/RESTAURANT|TAKEAWAY|FAST FOOD|DINING/.test(upper)) {
-    return 'Groceries';
+  if (!upper || GENERIC_BANK_CATEGORIES.has(upper)) return null;
+  if (type === 'income') {
+    if (/REFUND|REBATE|INTEREST|SALARY|WAGE|INCOME|PAYROLL|ALLOWANCE|PAYMENT RECEIVED/.test(upper)) {
+      return 'Income & Salary';
+    }
+    if (/FEE/.test(upper)) return 'Bank Fees & Transfers';
+    return 'Income & Salary';
   }
-  if (/RESTAURANT|TAKEAWAY|DINING|FAST FOOD|CAFE|COFFEE|ALCOHOL|ENTERTAIN.*EAT/.test(upper)) {
+  if (/EDUCATION|SCHOOL|TUITION|UNIVERSITY|COLLEGE/.test(upper)) return 'Education';
+  if (/LOAN|STORE ACCOUNT|VEHICLE PAYMENT|CREDIT CARD REPAY|DEBT/.test(upper)) return 'Loans & Debt';
+  if (/GROCER|SUPERMARKET/.test(upper)) return 'Groceries';
+  if (/RESTAURANT|TAKEAWAY|DINING|FAST FOOD|CAFE|COFFEE|ALCOHOL|GOING OUT/.test(upper)) {
     return 'Dining & Braai';
   }
-  if (/FUEL|PETROL|TRANSPORT|TRAVEL|VEHICLE|AUTO|PARKING|FLIGHT|TAXI/.test(upper)) {
+  if (/FOOD/.test(upper)) return 'Groceries';
+  if (/FUEL|PETROL|TRANSPORT|TRAVEL|VEHICLE|AUTO|PARKING|FLIGHT|TAXI|TOLL/.test(upper)) {
     return 'Fuel & Transport';
   }
   if (/UTILIT|ELECTR|WATER|MUNICIP|RATES|ENERGY/.test(upper)) return 'Utilities & Eskom';
   if (/CELL|MOBILE|TELECOM|INTERNET|FIBRE|PHONE|DATA|AIRTIME|CONNECT/.test(upper)) {
     return 'Connectivity';
   }
-  if (/HEALTH|MEDICAL|PHARM|DOCTOR|HOSPITAL|DENTAL/.test(upper)) return 'Medical Aid';
-  if (/HOUS|RENT|BOND|MORTGAGE|LEVY|PROPERTY|ACCOMMOD/.test(upper)) return 'Housing & Levies';
+  if (/HEALTH|MEDICAL|PHARM|DOCTOR|THERAPIST|HOSPITAL|DENTAL|PERSONAL CARE/.test(upper)) {
+    return 'Medical Aid';
+  }
+  if (/HOUS|RENT|BOND|MORTGAGE|LEVY|PROPERTY|ACCOMMOD|HOME IMPROVEMENT/.test(upper)) {
+    return 'Housing & Levies';
+  }
   if (/SAVING|INVEST|RETIRE|STOKVEL|TFSA|PENSION/.test(upper)) return 'Stokvel & Savings';
   if (/TAX|SARS|INSUR/.test(upper)) return 'SARS & Insurance';
   if (/FEE|BANK|CHARGE|INTEREST|TRANSFER|CASH|ATM/.test(upper)) return 'Bank Fees & Transfers';
-  if (/SUBSCRIP|ENTERTAIN|MEDIA|STREAM|GYM|FITNESS|LEISURE|SPORT/.test(upper)) {
+  if (/SUBSCRIP|ENTERTAIN|MEDIA|STREAM|GYM|FITNESS|LEISURE|SPORT|MOVIE|SOFTWARE|GAME|BETTING|LOTTERY|ACTIVIT|HOLIDAY/.test(upper)) {
     return 'Subscriptions & Entertainment';
   }
-  if (/SHOP|RETAIL|CLOTH|APPAREL|HOME|HARDWARE|ELECTRON|GIFT|ONLINE/.test(upper)) {
+  if (/SHOP|RETAIL|CLOTH|SHOE|APPAREL|FURNITURE|APPLIANCE|HARDWARE|ELECTRON|GIFT|ONLINE STORE|CHILDREN|DEPENDANT|DONATION/.test(upper)) {
     return 'Shopping & Retail';
   }
-  if (/SALARY|WAGE|INCOME|PAYROLL/.test(upper)) return 'Income & Salary';
   return null;
 }
 
@@ -670,13 +775,18 @@ export function classifySaMerchantDetailed(
   description: string,
   type: TransactionType,
   customRules: CustomCategoryRule[] = [],
-  bankHintCategory?: string
+  bankHintCategory?: string,
+  bankSubCategory?: string
 ): {
   category: ExpenseCategory;
   confidence: CategorizationConfidence;
   categorizedBy: CategorizationSource;
 } {
   if (type === 'income') {
+    const isFeeRefund = /\bfee\b/i.test(description) && /correction|refund|reversal/i.test(description);
+    if (isFeeRefund) {
+      return { category: 'Bank Fees & Transfers', confidence: 'high', categorizedBy: 'smart-match' };
+    }
     return { category: 'Income & Salary', confidence: 'high', categorizedBy: 'smart-match' };
   }
   if (type === 'transfer') {
@@ -693,29 +803,37 @@ export function classifySaMerchantDetailed(
     }
   }
 
-  // 2. High-confidence South African & global merchant catalog
+  // 2. Specific bank sub-category (e.g. Capitec "Category": "Clothing & Shoes", "Takeaways", "Education", "Vehicle Payments")
+  if (bankSubCategory && !isGenericBankCategory(bankSubCategory)) {
+    const mappedSub = mapBankHintCategory(bankSubCategory, type);
+    if (mappedSub) {
+      return { category: mappedSub, confidence: 'high', categorizedBy: 'bank-hint' };
+    }
+  }
+
+  // 3. High-confidence South African & global merchant catalog
   for (const entry of SA_MERCHANT_RULES) {
     if (entry.patterns.some((p) => upper.includes(p.toUpperCase()))) {
       return { category: entry.category, confidence: 'high', categorizedBy: 'smart-match' };
     }
   }
 
-  // 3. Bank-supplied category hint (e.g. Capitec Parent Category / Category)
-  if (bankHintCategory) {
+  // 4. Bank parent category hint (e.g. Capitec "Parent Category")
+  if (bankHintCategory && !isGenericBankCategory(bankHintCategory)) {
     const mapped = mapBankHintCategory(bankHintCategory, type);
     if (mapped) {
       return { category: mapped, confidence: 'medium', categorizedBy: 'bank-hint' };
     }
   }
 
-  // 4. Secondary NLP keyword heuristic cues
+  // 5. Secondary NLP keyword heuristic cues
   for (const cue of SECONDARY_NLP_CUES) {
     if (cue.regex.test(description)) {
       return { category: cue.category, confidence: 'medium', categorizedBy: 'smart-match' };
     }
   }
 
-  // 5. Honest fallback (never wrongly dump unknown merchants into Groceries)
+  // 6. Honest fallback (never wrongly dump unknown merchants into Groceries)
   return { category: 'Other Expenses', confidence: 'low', categorizedBy: 'smart-match' };
 }
 
@@ -927,8 +1045,181 @@ function detectSaBankName(csvText: string, headerCols: string[] = []): string {
   return 'South African Bank CSV';
 }
 
-function isTransferDescription(raw: string): boolean {
-  return /\b(?:TRANSFER|INTER-ACCOUNT|INTERNAL\s+TRF|OWN\s+ACCOUNT|TRF\s+(?:TO|FROM))\b/i.test(raw);
+const NON_TRANSFER_BANK_CATEGORIES = new Set([
+  'INCOME',
+  'SALARY',
+  'PAYMENT RECEIVED',
+  'ACCOUNT PAYMENT RECEIVED',
+  'OTHER INCOME',
+  'INVESTMENT INCOME',
+  'ALLOWANCE',
+  'REFUNDS',
+  'REFUNDS & REBATES',
+  'INTEREST',
+  'FOOD',
+  'GROCERIES',
+  'RESTAURANTS',
+  'TAKEAWAYS',
+  'TRANSPORT',
+  'FUEL',
+  'PARKING',
+  'TOLLS',
+  'VEHICLE MAINTENANCE',
+  'VEHICLE TRACKING',
+  'EDUCATION',
+  'LOANS',
+  'LOANS & ACCOUNTS',
+  'LOAN PAYMENTS',
+  'STORE ACCOUNT PAYMENTS',
+  'VEHICLE PAYMENTS',
+  'HOUSEHOLD',
+  'ELECTRICITY',
+  'FURNITURE & APPLIANCES',
+  'HOME IMPROVEMENTS',
+  'COMMUNICATION',
+  'CELLPHONE',
+  'INTERNET',
+  'MEDICAL',
+  'DOCTORS & THERAPISTS',
+  'PHARMACY',
+  'ENTERTAINMENT',
+  'ACTIVITIES',
+  'ALCOHOL',
+  'BETTING/LOTTERY',
+  'DIGITAL SUBSCRIPTIONS',
+  'GOING OUT',
+  'MOVIES',
+  'SOFTWARE/GAMES',
+  'PERSONAL & FAMILY',
+  'CHILDREN & DEPENDANTS',
+  'CLOTHING & SHOES',
+  'DIGITAL PAYMENTS',
+  'DONATIONS',
+  'GIFTS',
+  'HOLIDAY',
+  'ONLINE STORE',
+  'OTHER PERSONAL & FAMILY',
+  'PERSONAL CARE',
+  'SPORT & HOBBIES',
+  'FEES',
+  'CASH',
+  'CASH WITHDRAWAL',
+  'SAVINGS & INVESTMENTS',
+  'INVESTMENTS',
+  'UNCATEGORISED',
+  'UNCATEGORIZED',
+]);
+
+function isInternalTransfer(
+  raw: string,
+  parentCategory?: string,
+  subCategory?: string
+): boolean {
+  const p = (parentCategory ?? '').trim().toUpperCase();
+  const s = (subCategory ?? '').trim().toUpperCase();
+
+  // Explicit bank category wins immediately
+  if (p === 'TRANSFER' || s === 'TRANSFER') {
+    return true;
+  }
+  if (
+    (p && NON_TRANSFER_BANK_CATEGORIES.has(p)) ||
+    (s && NON_TRANSFER_BANK_CATEGORIES.has(s))
+  ) {
+    return false;
+  }
+
+  // Never mark external incoming payments or refunds as internal transfers
+  if (
+    /^\s*(?:PAYMENT\s+RECEIVED|PAYSHAP\s+PAYMENT\s+RECEIVED|ACCOUNT\s+PAYMENT\s+RECEIVED|PURCHASE\s+REFUND)\s*:/i.test(
+      raw
+    )
+  ) {
+    return false;
+  }
+
+  // Only match clear own-account internal movements
+  return /\b(?:INTER-ACCOUNT|INTERNAL\s+TRF|INTERNAL\s+TRANSFER|OWN\s+ACCOUNT|TRF\s+(?:TO|FROM)|TRANSFER\s+(?:TO|FROM|RECEIVED\s+FROM)\s+(?:SAVINGS|CHEQUE|MAIN|OWN|LIVE\s+BETTER)|BANKING\s+APP\s+TRANSFER|LIVE\s+BETTER|ROUND[\s-]UP|SWEEP|SET[\s-]OFF)\b/i.test(
+    raw
+  );
+}
+
+function round2(val: number): number {
+  return Math.round(val * 100) / 100;
+}
+
+function daysBetweenIso(a: string, b: string): number {
+  const ta = Date.parse(`${a}T00:00:00Z`);
+  const tb = Date.parse(`${b}T00:00:00Z`);
+  if (!Number.isFinite(ta) || !Number.isFinite(tb)) return Infinity;
+  return Math.abs(ta - tb) / (1000 * 60 * 60 * 24);
+}
+
+function computeBalanceSummary(
+  detectedBank: string,
+  balanceTrack: Array<{ date: string; balance: number; idx: number; nr: number | null }>,
+  pendingAdjustmentRaw: number
+): {
+  postedBalance: number | null;
+  pendingAdjustment: number;
+  effectiveClosingBalance: number | null;
+  detectedReserve: number;
+  availableBalance: number | null;
+  closingBalance: number | null;
+} {
+  const postedBalance = pickClosingBalance(balanceTrack);
+  const pendingAdjustment = round2(pendingAdjustmentRaw);
+  const effectiveClosingBalance =
+    postedBalance !== null ? round2(postedBalance + pendingAdjustment) : null;
+
+  // Detect Capitec Global One mandatory R 30.00 minimum reserve from historical floor hits
+  const hasCapitecFloor =
+    detectedBank === 'Capitec' &&
+    postedBalance !== null &&
+    postedBalance > 30 &&
+    balanceTrack.some((e) => e.balance >= 29.95 && e.balance <= 30.1);
+  const detectedReserve = hasCapitecFloor ? 30 : 0;
+
+  const availableBalance =
+    effectiveClosingBalance !== null ? round2(effectiveClosingBalance - detectedReserve) : null;
+  const closingBalance = availableBalance ?? effectiveClosingBalance ?? postedBalance;
+
+  return {
+    postedBalance,
+    pendingAdjustment,
+    effectiveClosingBalance,
+    detectedReserve,
+    availableBalance,
+    closingBalance,
+  };
+}
+
+function buildLatestMonthSummary(
+  latestMonth: string | null,
+  rows: ParsedBankRow[],
+  transferSignedById: Map<string, number>
+): LatestMonthReconciliation | null {
+  if (!latestMonth) return null;
+  let income = 0;
+  let expenses = 0;
+  let transfersNet = 0;
+  let count = 0;
+  for (const r of rows) {
+    if (!r.date.startsWith(latestMonth)) continue;
+    count++;
+    if (r.type === 'income') income += r.amount;
+    else if (r.type === 'expense') expenses += r.amount;
+    else if (r.type === 'transfer') {
+      transfersNet += transferSignedById.get(r.id) ?? 0;
+    }
+  }
+  return {
+    month: latestMonth,
+    income: round2(income),
+    expenses: round2(expenses),
+    transfersNet: round2(transfersNet),
+    count,
+  };
 }
 
 export function parseSaBankCsv(
@@ -996,7 +1287,8 @@ export function parseSaBankCsv(
   const histRows = matrix.filter((cols) => cols[0]?.toUpperCase() === 'HIST' && cols.length >= 6);
   if (histRows.length >= 1) {
     const rows: ParsedBankRow[] = [];
-    const balanceTrack: Array<{ date: string; balance: number; idx: number }> = [];
+    const balanceTrack: Array<{ date: string; balance: number; idx: number; nr: number | null }> = [];
+    const transferSignedById = new Map<string, number>();
 
     histRows.forEach((cols, idx) => {
       const dateIso = normalizeSaDate(cols[1] ?? '');
@@ -1006,21 +1298,23 @@ export function parseSaBankCsv(
       const rawDesc = [cols[5], cols[6]].filter(Boolean).join(' ').trim() || 'Standard Bank Entry';
       const balVal = parseZarNumber(cols[3] ?? '');
       if (Number.isFinite(balVal)) {
-        balanceTrack.push({ date: dateIso, balance: Math.round(balVal * 100) / 100, idx });
+        balanceTrack.push({ date: dateIso, balance: round2(balVal), idx, nr: null });
       }
 
-      const type: TransactionType = isTransferDescription(rawDesc)
+      const type: TransactionType = isInternalTransfer(rawDesc)
         ? 'transfer'
         : signedAmount > 0
           ? 'income'
           : 'expense';
-      const absAmount = Math.round(Math.abs(signedAmount) * 100) / 100;
+      const absAmount = round2(Math.abs(signedAmount));
       const merchant = cleanBankMerchantName(rawDesc);
       const classified = classifySaMerchantDetailed(rawDesc, type, customRules);
       const isDuplicate = consumeExistingMatch(dateIso, absAmount, rawDesc, merchant);
+      const id = `imp_hist_${idx}_${dateIso}`;
+      if (type === 'transfer') transferSignedById.set(id, signedAmount);
 
       rows.push({
-        id: `imp_hist_${idx}_${dateIso}`,
+        id,
         date: dateIso,
         merchant,
         rawDescription: rawDesc,
@@ -1036,7 +1330,7 @@ export function parseSaBankCsv(
 
     rows.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
     const latestMonth = rows[0]?.date.slice(0, 7) ?? null;
-    const closingBalance = pickClosingBalance(balanceTrack);
+    const balSummary = computeBalanceSummary('Standard Bank', balanceTrack, 0);
     const duplicateCount = rows.filter((r) => r.isDuplicate).length;
 
     return {
@@ -1045,18 +1339,21 @@ export function parseSaBankCsv(
       newCount: rows.length - duplicateCount,
       duplicateCount,
       skippedLines: Math.max(0, matrix.length - rows.length),
-      closingBalance,
+      ...balSummary,
       latestMonth,
+      latestMonthSummary: buildLatestMonthSummary(latestMonth, rows, transferSignedById),
     };
   }
 
   // Locate header row (handles SA banks that put 2–40 account summary lines above the table)
   let headerIdx = -1;
   let headerCols: string[] = [];
+  let nrCol = -1;
   let dateCol = -1;
   let descCol = -1;
   let origDescCol = -1;
-  let hintCategoryCol = -1;
+  let parentCatCol = -1;
+  let subCatCol = -1;
   let amountCol = -1;
   let debitCol = -1;
   let creditCol = -1;
@@ -1067,14 +1364,16 @@ export function parseSaBankCsv(
     const cols = matrix[i].map((c) => c.toLowerCase().replace(/\s+/g, ' ').trim());
     if (cols.filter(Boolean).length < 3) continue;
 
-    const dIdx = cols.findIndex(
-      (c) =>
-        c === 'date' ||
-        c.includes('transaction date') ||
-        c.includes('posting date') ||
-        c.includes('value date') ||
-        c.includes('date')
+    const nIdx = cols.findIndex(
+      (c) => c === 'nr' || c === 'no' || c === 'no.' || c === 'seq' || c === 'sequence'
     );
+    // Prefer Posting Date for statement balance reconciliation, fall back to Transaction Date / Date
+    let dIdx = cols.findIndex((c) => c.includes('posting date'));
+    if (dIdx === -1) dIdx = cols.findIndex((c) => c === 'date');
+    if (dIdx === -1) dIdx = cols.findIndex((c) => c.includes('transaction date'));
+    if (dIdx === -1) dIdx = cols.findIndex((c) => c.includes('value date'));
+    if (dIdx === -1) dIdx = cols.findIndex((c) => c.includes('date'));
+
     const descIdx = cols.findIndex(
       (c) =>
         c === 'description' ||
@@ -1091,7 +1390,9 @@ export function parseSaBankCsv(
         c.includes('reference')
     );
     const origIdx = cols.findIndex((c) => c.includes('original description'));
-    const catIdx = cols.findIndex((c) => c.includes('parent category') || c === 'category');
+    const pCatIdx = cols.findIndex((c) => c.includes('parent category'));
+    const sCatIdx = cols.findIndex((c, idx) => idx !== pCatIdx && (c === 'category' || c.includes('sub category') || c.includes('subcategory')));
+
     const amtIdx = cols.findIndex(
       (c) =>
         c === 'amount' ||
@@ -1129,10 +1430,12 @@ export function parseSaBankCsv(
     if (dIdx !== -1 && (amtIdx !== -1 || debIdx !== -1 || credIdx !== -1)) {
       headerIdx = i;
       headerCols = cols;
+      nrCol = nIdx !== dIdx && nIdx !== amtIdx && nIdx !== balIdx ? nIdx : -1;
       dateCol = dIdx;
       descCol = descIdx !== -1 ? descIdx : dIdx + 1;
       origDescCol = origIdx;
-      hintCategoryCol = catIdx;
+      parentCatCol = pCatIdx;
+      subCatCol = sCatIdx;
       amountCol = amtIdx !== debIdx && amtIdx !== credIdx ? amtIdx : -1;
       debitCol = debIdx;
       creditCol = credIdx;
@@ -1153,7 +1456,14 @@ export function parseSaBankCsv(
 
   const rows: ParsedBankRow[] = [];
   let skippedLines = 0;
-  const balanceTrack: Array<{ date: string; balance: number; idx: number }> = [];
+  const balanceTrack: Array<{ date: string; balance: number; idx: number; nr: number | null }> = [];
+  const pendingCandidates: Array<{
+    rowId: string;
+    date: string;
+    signedAmount: number;
+    explicitPending: boolean;
+  }> = [];
+  const transferSignedById = new Map<string, number>();
 
   for (let i = startRow; i < matrix.length; i++) {
     const cols = matrix[i];
@@ -1167,20 +1477,26 @@ export function parseSaBankCsv(
       continue;
     }
 
+    const nrValRaw = nrCol !== -1 ? Number((cols[nrCol] ?? '').replace(/[^\d.-]/g, '')) : NaN;
+    const nrVal = nrCol !== -1 && Number.isFinite(nrValRaw) ? nrValRaw : null;
+
     const primaryDesc = (cols[descCol] ?? '').replace(/^["']|["']$/g, '').trim();
     const secondaryDesc =
       origDescCol !== -1 && origDescCol !== descCol
         ? (cols[origDescCol] ?? '').replace(/^["']|["']$/g, '').trim()
         : '';
     const rawDescription = primaryDesc || secondaryDesc || 'Bank Transaction';
-    const hintCat = hintCategoryCol !== -1 ? (cols[hintCategoryCol] ?? '').trim() : undefined;
+    const parentCat = parentCatCol !== -1 ? (cols[parentCatCol] ?? '').trim() : undefined;
+    const subCat = subCatCol !== -1 ? (cols[subCatCol] ?? '').trim() : undefined;
 
-    if (balanceCol !== -1 && cols[balanceCol]) {
-      const balVal = parseZarNumber(cols[balanceCol]);
-      if (Number.isFinite(balVal)) {
-        balanceTrack.push({ date: dateIso, balance: Math.round(balVal * 100) / 100, idx: i });
-      }
+    const rawBalCell = balanceCol !== -1 ? (cols[balanceCol] ?? '').trim() : '';
+    const balVal = rawBalCell ? parseZarNumber(rawBalCell) : NaN;
+    const hasBalance = balanceCol !== -1 && Number.isFinite(balVal);
+    if (hasBalance) {
+      balanceTrack.push({ date: dateIso, balance: round2(balVal), idx: i, nr: nrVal });
     }
+
+    const explicitPending = /^\s*\(\s*pending\s*\)/i.test(rawDescription);
 
     let signedAmount = NaN;
     if (amountCol !== -1 && cols[amountCol]) {
@@ -1198,18 +1514,38 @@ export function parseSaBankCsv(
 
     if (Number.isFinite(signedAmount) && signedAmount !== 0) {
       const classifyText = secondaryDesc ? `${rawDescription} ${secondaryDesc}` : rawDescription;
-      const type: TransactionType = isTransferDescription(classifyText)
+      const type: TransactionType = isInternalTransfer(classifyText, parentCat, subCat)
         ? 'transfer'
         : signedAmount > 0
           ? 'income'
           : 'expense';
-      const absAmount = Math.round(Math.abs(signedAmount) * 100) / 100;
+      const absAmount = round2(Math.abs(signedAmount));
       const merchant = cleanBankMerchantName(rawDescription);
-      const classified = classifySaMerchantDetailed(classifyText, type, customRules, hintCat);
+      const classified = classifySaMerchantDetailed(
+        classifyText,
+        type,
+        customRules,
+        parentCat,
+        subCat
+      );
       const isDuplicate = consumeExistingMatch(dateIso, absAmount, rawDescription, merchant);
+      const rowId = `imp_${i}_${dateIso}`;
+
+      if (type === 'transfer') {
+        transferSignedById.set(rowId, signedAmount);
+      }
+
+      if (explicitPending || (balanceCol !== -1 && !hasBalance)) {
+        pendingCandidates.push({
+          rowId,
+          date: dateIso,
+          signedAmount,
+          explicitPending,
+        });
+      }
 
       rows.push({
-        id: `imp_${i}_${dateIso}`,
+        id: rowId,
         date: dateIso,
         merchant,
         rawDescription,
@@ -1218,6 +1554,7 @@ export function parseSaBankCsv(
         category: classified.category,
         note: `Imported from ${detectedBank} statement`,
         isDuplicate,
+        isPending: explicitPending || undefined,
         confidence: classified.confidence,
         categorizedBy: classified.categorizedBy,
       });
@@ -1229,23 +1566,67 @@ export function parseSaBankCsv(
     if (feeCol !== -1 && cols[feeCol]) {
       const feeVal = parseZarNumber(cols[feeCol]);
       if (Number.isFinite(feeVal) && feeVal !== 0) {
-        const feeAbs = Math.round(Math.abs(feeVal) * 100) / 100;
-        const feeMerchant = cleanBankMerchantName(`Bank Fee: ${rawDescription}`);
+        const feeAbs = round2(Math.abs(feeVal));
+        const isFeeRefund = feeVal > 0;
+        const baseDesc = cleanBankMerchantName(rawDescription);
+        const alreadyHasFee = /\bfee\b/i.test(baseDesc);
+        const feeMerchant = alreadyHasFee
+          ? baseDesc.slice(0, 80)
+          : cleanBankMerchantName(`Bank Fee: ${rawDescription}`);
         const isFeeDup = consumeExistingMatch(dateIso, feeAbs, feeMerchant, feeMerchant);
 
+        const feeRowId = `imp_${i}_${dateIso}_fee`;
+        if (balanceCol !== -1 && !hasBalance) {
+          pendingCandidates.push({
+            rowId: feeRowId,
+            date: dateIso,
+            signedAmount: feeVal,
+            explicitPending,
+          });
+        }
+
         rows.push({
-          id: `imp_${i}_${dateIso}_fee`,
+          id: feeRowId,
           date: dateIso,
           merchant: feeMerchant,
           rawDescription: `Fee: ${rawDescription}`,
           amount: feeAbs,
-          type: 'expense',
+          type: isFeeRefund ? 'income' : 'expense',
           category: 'Bank Fees & Transfers',
-          note: `Bank fee from ${detectedBank} statement`,
+          note: isFeeRefund
+            ? `Bank fee refund from ${detectedBank} statement`
+            : `Bank fee from ${detectedBank} statement`,
           isDuplicate: isFeeDup,
+          isPending: explicitPending || undefined,
           confidence: 'high',
           categorizedBy: 'smart-match',
         });
+      }
+    }
+  }
+
+  // Finalize pending holds: explicit "(Pending)" with empty balance, OR empty-balance valid signed rows within 14 days of max posted date
+  let maxPostedDate: string | null = null;
+  for (const e of balanceTrack) {
+    if (!maxPostedDate || e.date > maxPostedDate) maxPostedDate = e.date;
+  }
+
+  let pendingAdjustmentRaw = 0;
+  const pendingRowIds = new Set<string>();
+  if (balanceTrack.length > 0 && maxPostedDate) {
+    for (const cand of pendingCandidates) {
+      const withinWindow = daysBetweenIso(cand.date, maxPostedDate) <= 14;
+      if (cand.explicitPending || withinWindow) {
+        pendingAdjustmentRaw += cand.signedAmount;
+        pendingRowIds.add(cand.rowId);
+      }
+    }
+  }
+
+  if (pendingRowIds.size > 0) {
+    for (const r of rows) {
+      if (pendingRowIds.has(r.id)) {
+        r.isPending = true;
       }
     }
   }
@@ -1254,7 +1635,7 @@ export function parseSaBankCsv(
   rows.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
 
   const latestMonth = rows[0]?.date.slice(0, 7) ?? null;
-  const closingBalance = pickClosingBalance(balanceTrack);
+  const balSummary = computeBalanceSummary(detectedBank, balanceTrack, pendingAdjustmentRaw);
   const duplicateCount = rows.filter((r) => r.isDuplicate).length;
 
   return {
@@ -1263,18 +1644,39 @@ export function parseSaBankCsv(
     newCount: rows.length - duplicateCount,
     duplicateCount,
     skippedLines,
-    closingBalance,
+    ...balSummary,
     latestMonth,
+    latestMonthSummary: buildLatestMonthSummary(latestMonth, rows, transferSignedById),
   };
 }
 
 function pickClosingBalance(
-  entries: Array<{ date: string; balance: number; idx: number }>
+  entries: Array<{ date: string; balance: number; idx: number; nr: number | null }>
 ): number | null {
   if (entries.length === 0) return null;
+
+  // If sequence numbers ("Nr") are present on all entries, trust max Nr when Nr increases with date
+  const allHaveNr = entries.every((e) => e.nr !== null);
   const first = entries[0];
   const last = entries[entries.length - 1];
   const isDescending = first.date > last.date;
+
+  if (allHaveNr) {
+    if (!isDescending && (last.nr as number) >= (first.nr as number)) {
+      let best = entries[0];
+      for (const e of entries) {
+        if ((e.nr as number) > (best.nr as number)) best = e;
+      }
+      return best.balance;
+    }
+    if (isDescending && (first.nr as number) >= (last.nr as number)) {
+      let best = entries[0];
+      for (const e of entries) {
+        if ((e.nr as number) > (best.nr as number)) best = e;
+      }
+      return best.balance;
+    }
+  }
 
   let maxDate = entries[0].date;
   for (const e of entries) {

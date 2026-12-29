@@ -181,6 +181,8 @@ const CATEGORY_COLORS: Record<ExpenseCategory, { color: string; halftoneId: stri
   'Bank Fees & Transfers': { color: '#64748B', halftoneId: 'chartDotGold' },
   'SARS & Insurance': { color: '#6366F1', halftoneId: 'chartDotBlue' },
   'Income & Salary': { color: '#16A34A', halftoneId: 'chartDotGreen' },
+  Education: { color: '#0EA5E9', halftoneId: 'chartDotBlue' },
+  'Loans & Debt': { color: '#B45309', halftoneId: 'chartDotRed' },
   'Other Expenses': { color: '#8C7A5B', halftoneId: 'chartDotGold' },
 };
 

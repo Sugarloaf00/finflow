@@ -212,6 +212,79 @@ test('parseSaBankCsv keeps legitimate same-day repeat entries and uses occurrenc
   assert.equal(partialPreview.newCount, 3);
 });
 
+test('parseSaBankCsv reconciles Capitec pending holds, R 30.00 reserve, fee refunds, transfers, and new categories', () => {
+  const capitecRealShape = [
+    'Nr,Account,Posting Date,Transaction Date,Description,Original Description,Parent Category,Category,Money In,Money Out,Fee,Balance',
+    '6,1750000000,2025-12-01,2025-12-01 19:19,Eft Debit Order Insufficient Funds (R185.00): Cartrack (12345),01/12/2025 EFT INSUF FUNDS,,,,,,',
+    '212,1750000000,2026-01-25,2026-01-25 09:00,Akademie Refor Tuition,AKADEMIE REFOR,Education,Education,,-4960.00,,12000.00',
+    '218,1750000000,2026-01-26,2026-01-26 11:15,Woolworths Springs (Card 8000),WOOLWORTHS SPRINGS,Personal & Family,Clothing & Shoes,,-899.00,,11101.00',
+    '950,1750000000,2026-06-28,2026-06-28 13:40,Correction: Prepaid Mobile Purchase Fee,Correction: Prepaid Mobile Purchase Fee,Fees,Fees,,,0.50,197.55',
+    '1533,1750000000,2026-12-02,2026-12-02 07:00,DebiCheck Debit Order (MFC): Nedabf/mfc 123,NEDABF/MFC,Loans & Accounts,Vehicle Payments,,-2631.87,,5000.00',
+    '1601,1750000000,2026-12-18,2026-12-18 09:00,Payment Received: Absa Bank Employer Transfer 998877,ABSA BANK EMPLOYER TRANSFER,Income,Salary,8289.00,,,10000.00',
+    '1647,1750000000,2026-12-26,2026-12-24 10:58,Coffee Shop (Card 8000),COFFEE SHOP ZA,Food,Takeaways,,-124.00,,30.00',
+    '1648,1750000000,2026-12-27,2026-12-27 19:26,Banking App Transfer Received from Savings: Transfer,Transfer,Transfer,Transfer,2027.00,,,2057.00',
+    '1649,1750000000,2026-12-27,2026-12-27 19:38,(Pending) Google Google*one 01m London (Card 8000),Google GOOGLE*ONE 01M London GB,Entertainment,Digital Subscriptions,,-429.99,,',
+    '1650,1750000000,2026-12-28,2026-12-28 08:57,Payment Received: Client Transfer 12345,CLIENT TRANSFER,Payment Received,Payment Received,1200.00,,,3257.00',
+    '1651,1750000000,2026-12-28,2026-12-28 16:01,Payment Received: Partner Support,PARTNER SUPPORT,Payment Received,Payment Received,2200.00,,,5457.00',
+    '1652,1750000000,2026-12-29,2026-12-27 19:31,Online Purchase: Takealot Cape Town (Card 8000),Takealot CAPE TOWN ZA,Personal & Family,Online Store,,-790.00,,4667.00',
+  ].join('\n');
+
+  const preview = parseSaBankCsv(capitecRealShape, []);
+  assert.equal(preview.detectedBank, 'Capitec');
+  // Exact balance reconciliation: 4667.00 posted - 429.99 pending - 30.00 reserve = 4207.01
+  assert.equal(preview.postedBalance, 4667);
+  assert.equal(preview.pendingAdjustment, -429.99);
+  assert.equal(preview.effectiveClosingBalance, 4237.01);
+  assert.equal(preview.detectedReserve, 30);
+  assert.equal(preview.availableBalance, 4207.01);
+  assert.equal(preview.closingBalance, 4207.01);
+
+  // Fee correction (+0.50) must be income, not expense, and must not double-prefix "Bank Fee:"
+  const feeRefund = preview.rows.find((r) => r.amount === 0.5);
+  assert.ok(feeRefund);
+  assert.equal(feeRefund.type, 'income');
+  assert.equal(feeRefund.category, 'Bank Fees & Transfers');
+  assert.ok(!feeRefund.merchant.startsWith('Bank Fee:'));
+
+  // Education & Loans & Debt categories mapped cleanly
+  const tuition = preview.rows.find((r) => r.amount === 4960);
+  assert.ok(tuition);
+  assert.equal(tuition.category, 'Education');
+
+  const mfc = preview.rows.find((r) => r.amount === 2631.87);
+  assert.ok(mfc);
+  assert.equal(mfc.category, 'Loans & Debt');
+
+  // Woolworths with Clothing & Shoes sub-category must NOT be tagged Groceries
+  const wooliesClothing = preview.rows.find((r) => r.amount === 899);
+  assert.ok(wooliesClothing);
+  assert.equal(wooliesClothing.category, 'Shopping & Retail');
+
+  // Salary containing the word "TRANSFER" must stay income!
+  const salary = preview.rows.find((r) => r.amount === 8289);
+  assert.ok(salary);
+  assert.equal(salary.type, 'income');
+  assert.equal(salary.category, 'Income & Salary');
+
+  // Savings transfer stays transfer
+  const savingsTrf = preview.rows.find((r) => r.amount === 2027);
+  assert.ok(savingsTrf);
+  assert.equal(savingsTrf.type, 'transfer');
+
+  // Pending row flagged isPending=true and cleaned name strips (Pending) and (Card 8000)
+  const pendingRow = preview.rows.find((r) => r.amount === 429.99);
+  assert.ok(pendingRow);
+  assert.equal(pendingRow.isPending, true);
+  assert.ok(!pendingRow.merchant.includes('(Pending)'));
+  assert.ok(!pendingRow.merchant.includes('(Card 8000)'));
+
+  // Newest month summary includes salary + Payment Received (8289 + 1200 + 2200 + 0 = 11689) and excludes transfer (2027)
+  assert.ok(preview.latestMonthSummary);
+  assert.equal(preview.latestMonthSummary.month, '2026-12');
+  assert.equal(preview.latestMonthSummary.income, 11689);
+  assert.equal(preview.latestMonthSummary.transfersNet, 2027);
+});
+
 test('estimateSarsRaTaxBack calculates marginal SARS refund and 27.5% cap cleanly', () => {
   const res = estimateSarsRaTaxBack(40_000, 3_000);
   // Annual salary R480,000 -> 31% bracket; annual RA R36,000 -> refund R11,160

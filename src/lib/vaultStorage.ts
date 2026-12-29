@@ -77,12 +77,18 @@ export function loadLocalStore(): LocalEncryptedStore | null {
   }
 }
 
-export function saveLocalStore(store: LocalEncryptedStore): void {
-  localStorage.setItem(LOCAL_VAULT_STORAGE_KEY, JSON.stringify(store));
+export function saveLocalStore(store: LocalEncryptedStore): boolean {
   try {
-    localStorage.removeItem(LEGACY_VAULT_STORAGE_KEY);
-  } catch {
-    // ignore storage errors
+    localStorage.setItem(LOCAL_VAULT_STORAGE_KEY, JSON.stringify(store));
+    try {
+      localStorage.removeItem(LEGACY_VAULT_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    return true;
+  } catch (err) {
+    console.warn('Unable to persist encrypted vault to localStorage (quota limit reached):', err);
+    return false;
   }
 }
 
@@ -182,11 +188,12 @@ export async function upsertLocalEncryptedRecords<T extends { id: string }>(
   );
   const freshById = new Map(freshEnvelopes.map((e) => [e.id, e]));
   const currentList = existing[colName] ?? [];
+  const existingIdSet = new Set(currentList.map((c) => c.id));
   const updatedList: EncryptedEnvelope[] = [];
   const seen = new Set<string>();
 
   for (const env of freshEnvelopes) {
-    if (!currentList.some((c) => c.id === env.id)) {
+    if (!existingIdSet.has(env.id) && !seen.has(env.id)) {
       updatedList.push(env);
       seen.add(env.id);
     }

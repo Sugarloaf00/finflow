@@ -96,6 +96,10 @@ export function BankStatementImportModal({
   const [aiSorting, setAiSorting] = useState(false);
   const [aiModeLabel, setAiModeLabel] = useState<string | null>(null);
   const [syncClosingBalanceChecked, setSyncClosingBalanceChecked] = useState(false);
+  const [deductReserveChecked, setDeductReserveChecked] = useState(true);
+  const [customBalanceInput, setCustomBalanceInput] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [visibleLimit, setVisibleLimit] = useState<number>(60);
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
   const [manualEditedIds, setManualEditedIds] = useState<Record<string, boolean>>({});
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
@@ -140,12 +144,13 @@ export function BankStatementImportModal({
 
   const runParse = (
     csvText: string,
-    rules: CustomCategoryRule[],
-    targetAccId = selectedAccountId
+    rules: CustomCategoryRule[]
   ) => {
     setError(null);
     setSavedNotice(null);
     setManualEditedIds({});
+    setSearchQuery('');
+    setVisibleLimit(60);
     const parsed = parseSaBankCsv(csvText, existingTransactions, rules);
     if (parsed.rows.length === 0) {
       setError(
@@ -154,6 +159,7 @@ export function BankStatementImportModal({
       setPreview(null);
       setEditableRows([]);
       setSyncClosingBalanceChecked(false);
+      setCustomBalanceInput('');
       return;
     }
 
@@ -165,10 +171,14 @@ export function BankStatementImportModal({
     }
     setSelectedIds(initialSelection);
 
-    const targetAcc = accounts.find((a) => a.id === targetAccId);
-    const shouldDefaultSync =
-      parsed.closingBalance !== null && (targetAcc ? Math.abs(targetAcc.balance) < 0.01 : false);
-    setSyncClosingBalanceChecked(shouldDefaultSync);
+    const hasReserve = parsed.detectedReserve > 0;
+    setDeductReserveChecked(hasReserve);
+    const defaultTargetBalance =
+      parsed.availableBalance ?? parsed.effectiveClosingBalance ?? parsed.postedBalance;
+    setSyncClosingBalanceChecked(parsed.postedBalance !== null);
+    setCustomBalanceInput(
+      defaultTargetBalance !== null ? defaultTargetBalance.toFixed(2) : ''
+    );
 
     const runId = ++parseRunIdRef.current;
     void runAiSort(parsed.rows, rules, runId);
@@ -187,10 +197,15 @@ export function BankStatementImportModal({
 
   const handleAccountChange = (nextAccId: string) => {
     setSelectedAccountId(nextAccId);
-    if (preview && preview.closingBalance !== null) {
-      const nextAcc = accounts.find((a) => a.id === nextAccId);
-      setSyncClosingBalanceChecked(nextAcc ? Math.abs(nextAcc.balance) < 0.01 : false);
-    }
+  };
+
+  const handleToggleReserve = (checked: boolean) => {
+    setDeductReserveChecked(checked);
+    if (!preview) return;
+    const base = preview.effectiveClosingBalance ?? preview.postedBalance;
+    if (base === null) return;
+    const nextVal = checked ? Math.round((base - preview.detectedReserve) * 100) / 100 : base;
+    setCustomBalanceInput(nextVal.toFixed(2));
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -284,11 +299,19 @@ export function BankStatementImportModal({
     setImporting(true);
     setError(null);
     try {
+      const parsedCustom = Number(customBalanceInput.replace(/[,\s]/g, ''));
+      const fallbackBal =
+        preview?.availableBalance ??
+        preview?.effectiveClosingBalance ??
+        preview?.postedBalance ??
+        null;
       const syncClosingBalance =
-        preview?.closingBalance !== null &&
-        preview?.closingBalance !== undefined &&
-        syncClosingBalanceChecked
-          ? preview.closingBalance
+        syncClosingBalanceChecked &&
+        preview?.postedBalance !== null &&
+        preview?.postedBalance !== undefined
+          ? Number.isFinite(parsedCustom)
+            ? Math.round(parsedCustom * 100) / 100
+            : fallbackBal
           : null;
 
       await onImportRows(
@@ -356,6 +379,44 @@ export function BankStatementImportModal({
     }
     return Array.from(map.entries()).sort((a, b) => b[1].total - a[1].total);
   }, [readyRows]);
+
+  const filteredPreviewRows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return editableRows;
+    return editableRows.filter(
+      (r) =>
+        r.merchant.toLowerCase().includes(q) ||
+        r.rawDescription.toLowerCase().includes(q) ||
+        r.category.toLowerCase().includes(q) ||
+        r.date.includes(q) ||
+        String(r.amount).includes(q)
+    );
+  }, [editableRows, searchQuery]);
+
+  const visibleRows = useMemo(
+    () => filteredPreviewRows.slice(0, visibleLimit),
+    [filteredPreviewRows, visibleLimit]
+  );
+
+  const liveLatestMonthStats = useMemo(() => {
+    if (!preview?.latestMonth) return null;
+    const mk = preview.latestMonth;
+    let income = 0;
+    let expenses = 0;
+    let transferCount = 0;
+    for (const r of readyRows) {
+      if (!r.date.startsWith(mk)) continue;
+      if (r.type === 'income') income += r.amount;
+      else if (r.type === 'expense') expenses += r.amount;
+      else if (r.type === 'transfer') transferCount++;
+    }
+    return {
+      month: mk,
+      income: Math.round(income * 100) / 100,
+      expenses: Math.round(expenses * 100) / 100,
+      transferCount,
+    };
+  }, [preview, readyRows]);
 
   const handleRerunAi = () => {
     if (editableRows.length === 0 || aiSorting) return;
@@ -595,33 +656,109 @@ export function BankStatementImportModal({
                 </div>
               </div>
 
-              {/* Optional Exact Closing Balance Sync */}
-              {preview.closingBalance !== null && (
-                <label className="flex items-start gap-2.5 rounded-xl border border-[#C9AA72]/60 bg-[#F9EFD8]/45 dark:bg-[#1F513F]/20 px-3.5 py-2.5 text-xs cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={syncClosingBalanceChecked}
-                    onChange={(e) => setSyncClosingBalanceChecked(e.target.checked)}
-                    className="mt-0.5 accent-[#1F513F]"
-                  />
-                  <span className="text-[var(--rv-ink)] leading-snug">
-                    <strong>
-                      Sync account balance to statement closing balance (
-                      {formatZAR(preview.closingBalance)})
-                    </strong>
-                    <span className="block text-[11px] text-[var(--rv-ink-muted)] mt-0.5">
-                      {selectedAccount && Math.abs(selectedAccount.balance) < 0.01
-                        ? 'Recommended for your first import so Home Total Balance matches your bank statement exactly.'
-                        : 'Leave unchecked to add these imported entries on top of your existing account balance.'}
-                    </span>
+              {/* Statement Balance Breakdown & Sync Box */}
+              {preview.postedBalance !== null && (
+                <div className="rounded-xl border border-[#C9AA72]/70 bg-[#F9EFD8]/50 dark:bg-[#1F513F]/20 p-3.5 space-y-2.5 text-xs">
+                  <div className="flex items-start justify-between gap-3">
+                    <label className="flex items-start gap-2.5 cursor-pointer flex-1">
+                      <input
+                        type="checkbox"
+                        checked={syncClosingBalanceChecked}
+                        onChange={(e) => setSyncClosingBalanceChecked(e.target.checked)}
+                        className="mt-0.5 accent-[#1F513F]"
+                      />
+                      <span className="text-[var(--rv-ink)] leading-snug">
+                        <strong>Sync account balance to statement</strong>
+                        <span className="block text-[11px] text-[var(--rv-ink-muted)] mt-0.5">
+                          Updates {selectedAccount ? selectedAccount.name : 'this account'} to match your exact balance right now.
+                        </span>
+                      </span>
+                    </label>
+                    {syncClosingBalanceChecked && (
+                      <div className="flex flex-col items-end gap-0.5 shrink-0">
+                        <span className="text-[10px] font-display font-bold text-[var(--rv-ink-muted)]">
+                          Balance to set
+                        </span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          aria-label="Balance to set on account"
+                          value={customBalanceInput}
+                          onChange={(e) => setCustomBalanceInput(e.target.value)}
+                          className="w-32 h-8 px-2.5 rounded-lg border border-[#C9AA72] bg-[var(--rv-surface-elevated)] font-mono-num font-bold text-right text-xs text-[var(--rv-ink)]"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-[#C9AA72]/40 text-[11px]">
+                    <div className="flex items-center justify-between sm:flex-col sm:items-start gap-0.5">
+                      <span className="text-[var(--rv-ink-muted)]">Posted statement balance</span>
+                      <span className="font-mono-num font-bold text-[var(--rv-ink)]">
+                        {formatZAR(preview.postedBalance)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between sm:flex-col sm:items-start gap-0.5">
+                      <span className="text-[var(--rv-ink-muted)]">Pending holds</span>
+                      <span className="font-mono-num font-bold text-[#8A5D12] dark:text-[#F4C76E]">
+                        {preview.pendingAdjustment !== 0
+                          ? `${preview.pendingAdjustment > 0 ? '+' : ''}${formatZAR(preview.pendingAdjustment)}`
+                          : 'None'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between sm:flex-col sm:items-start gap-0.5">
+                      {preview.detectedReserve > 0 ? (
+                        <label className="inline-flex items-center gap-1.5 cursor-pointer text-[var(--rv-ink)]">
+                          <input
+                            type="checkbox"
+                            checked={deductReserveChecked}
+                            onChange={(e) => handleToggleReserve(e.target.checked)}
+                            className="accent-[#1F513F]"
+                          />
+                          <span>
+                            Deduct {preview.detectedBank} {formatZAR(preview.detectedReserve)} reserve
+                          </span>
+                        </label>
+                      ) : (
+                        <>
+                          <span className="text-[var(--rv-ink-muted)]">Effective balance</span>
+                          <span className="font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+                            {formatZAR(preview.effectiveClosingBalance ?? preview.postedBalance)}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Newest Month Reconciliation Strip */}
+              {liveLatestMonthStats && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)] px-3.5 py-2 text-[11px]">
+                  <span className="font-display font-bold text-[var(--rv-ink)]">
+                    {liveLatestMonthStats.month} summary
                   </span>
-                </label>
+                  <div className="flex flex-wrap items-center gap-3 font-mono-num font-bold">
+                    <span className="text-[#1F513F] dark:text-[#6EE7B7]">
+                      +{formatZAR(liveLatestMonthStats.income)} Money In
+                    </span>
+                    <span className="text-[#C94A4A]">
+                      -{formatZAR(liveLatestMonthStats.expenses)} Money Out
+                    </span>
+                    {liveLatestMonthStats.transferCount > 0 && (
+                      <span className="text-[#2B629E] dark:text-[#93C5FD] font-sans font-semibold">
+                        {liveLatestMonthStats.transferCount}{' '}
+                        {liveLatestMonthStats.transferCount === 1 ? 'transfer' : 'transfers'} excluded
+                      </span>
+                    )}
+                  </div>
+                </div>
               )}
 
               {/* Category Summary Strip */}
               {categorySummary.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
-                  {categorySummary.map(([cat, info]) => (
+                  {categorySummary.slice(0, 10).map(([cat, info]) => (
                     <span
                       key={cat}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-[11px] font-semibold text-[var(--rv-ink)]"
@@ -632,12 +769,36 @@ export function BankStatementImportModal({
                       </span>
                     </span>
                   ))}
+                  {categorySummary.length > 10 && (
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-[11px] text-[var(--rv-ink-muted)]">
+                      +{categorySummary.length - 10} more
+                    </span>
+                  )}
                 </div>
               )}
 
-              {/* Scrollable Full Preview Table (all parsed rows) */}
+              {/* Search bar for large statements */}
+              {editableRows.length > 20 && (
+                <div className="flex items-center justify-between gap-2">
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setVisibleLimit(60);
+                    }}
+                    placeholder="Filter preview by merchant, date, category, or amount…"
+                    className="flex-1 h-9 px-3 rounded-lg border border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs text-[var(--rv-ink)]"
+                  />
+                  <span className="text-[11px] font-mono-num text-[var(--rv-ink-muted)] whitespace-nowrap">
+                    Showing {visibleRows.length} of {filteredPreviewRows.length}
+                  </span>
+                </div>
+              )}
+
+              {/* Scrollable Paginated Preview Table (imports 100% of selected rows) */}
               <div className="max-h-64 overflow-y-auto rounded-xl border border-[var(--rv-border)] divide-y divide-[var(--rv-hairline)]">
-                {editableRows.map((row) => {
+                {visibleRows.map((row) => {
                   const badge = getSourceBadge(row);
                   const isChecked = Boolean(selectedIds[row.id]);
                   const showRemember = manualEditedIds[row.id] && row.type === 'expense' && isChecked;
@@ -662,6 +823,11 @@ export function BankStatementImportModal({
                           <span className="font-bold text-[var(--rv-ink)] truncate">
                             {row.merchant}
                           </span>
+                          {row.isPending && (
+                            <span className="px-1.5 py-0.5 rounded-full border border-[#E4C98A] bg-[#F9EFD8] text-[#8A5D12] dark:bg-[#DDA234]/20 dark:text-[#F4C76E] text-[10px] font-bold leading-none">
+                              Pending
+                            </span>
+                          )}
                           {isChecked && (
                             <span
                               className={`px-1.5 py-0.5 rounded-full border text-[10px] font-bold leading-none ${badge.className}`}
@@ -736,6 +902,17 @@ export function BankStatementImportModal({
                     </div>
                   );
                 })}
+                {filteredPreviewRows.length > visibleRows.length && (
+                  <div className="p-2.5 bg-[var(--rv-surface)] text-center">
+                    <button
+                      type="button"
+                      onClick={() => setVisibleLimit((prev) => prev + 100)}
+                      className="h-8 px-4 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-[11px] font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:border-[#1F513F] cursor-pointer"
+                    >
+                      Show 100 more ({filteredPreviewRows.length - visibleRows.length} remaining)
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}

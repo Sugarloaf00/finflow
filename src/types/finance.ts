@@ -27,6 +27,8 @@ export type ExpenseCategory =
   | 'Bank Fees & Transfers'
   | 'Income & Salary'
   | 'SARS & Insurance'
+  | 'Education'
+  | 'Loans & Debt'
   | 'Other Expenses';
 
 export interface BankAccount {
