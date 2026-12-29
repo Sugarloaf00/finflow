@@ -85,6 +85,7 @@ import {
   type TwoFactorSetupResponse,
   type TwoFactorStatusResponse,
 } from './lib/jwtApi';
+import { TermsAndConditionsModal } from './components/TermsAndConditionsModal';
 import {
   TwoFactorLoginScreen,
   type ReturningProfileHint,
@@ -267,6 +268,7 @@ export default function App() {
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>(() => loadStoredCurrencyCode());
   const [paydayDay, setPaydayDay] = useState<PaydayCycleDay>(() => loadPaydayCycleDay());
   const [showPaydayModal, setShowPaydayModal] = useState(false);
+  const [showTermsModal, setShowTermsModal] = useState(false);
   const [subscription, setSubscription] = useState<SubscriptionRecord>(() =>
     loadStoredSubscription()
   );
@@ -2113,6 +2115,7 @@ export default function App() {
               onOpenAddTx={() => setShowAddTxModal(true)}
               onOpenAddAccount={handleOpenAddAccountGated}
               onOpenAddGoal={() => setShowAddGoalModal(true)}
+              onOpenTerms={() => setShowTermsModal(true)}
             />
           )}
 
@@ -2214,6 +2217,7 @@ export default function App() {
               onRefreshJwt={handleRefreshJwt}
               onSyncEncryptedVault={handleSyncEncryptedVault}
               onLogoutJwt={handleLogoutJwtOnly}
+              onOpenTerms={() => setShowTermsModal(true)}
             />
           )}
         </Suspense>
@@ -2295,6 +2299,9 @@ export default function App() {
           onStartPaystackCheckout={handleStartPaystackCheckout}
           onClose={() => setShowUpgradeModal(false)}
         />
+      )}
+      {showTermsModal && (
+        <TermsAndConditionsModal onClose={() => setShowTermsModal(false)} />
       )}
     </Suspense>
   );

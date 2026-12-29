@@ -20,6 +20,7 @@ import {
   type ProfileAvatarId,
 } from './ProfileAvatarPicker';
 import { OtpCodeInput } from './OtpCodeInput';
+import { TermsAndConditionsModal } from './TermsAndConditionsModal';
 import type {
   TwoFactorChallengeResponse,
   TwoFactorConfirmResponse,
@@ -468,6 +469,8 @@ export function TwoFactorLoginScreen({
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [showTermsModal, setShowTermsModal] = useState(false);
 
   const play3DParallaxTransition = () =>
     new Promise<void>((resolve) => {
@@ -492,6 +495,10 @@ export function TwoFactorLoginScreen({
     setError(null);
     if (isCustomPassphrase && vaultPassphrase.trim().length < 4) {
       setError('Enter your vault passphrase.');
+      return;
+    }
+    if (view === 'register' && !acceptedTerms) {
+      setError('Please accept the Terms & Conditions and Accuracy Disclaimer to create an account.');
       return;
     }
 
@@ -1025,22 +1032,49 @@ export function TwoFactorLoginScreen({
                 </div>
 
                 {view === 'register' && (
-                  <label className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={enable2faOnSignUp}
-                      onChange={(e) => setEnable2faOnSignUp(e.target.checked)}
-                      className="mt-0.5 accent-[#007749] w-4 h-4 shrink-0 cursor-pointer"
-                    />
-                    <span className="text-[11.5px] leading-snug text-[var(--rv-ink)]">
-                      <span className="font-display font-bold block">
-                        Set up 2-Factor Auth (2FA) now
+                  <>
+                    <label className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={enable2faOnSignUp}
+                        onChange={(e) => setEnable2faOnSignUp(e.target.checked)}
+                        className="mt-0.5 accent-[#007749] w-4 h-4 shrink-0 cursor-pointer"
+                      />
+                      <span className="text-[11.5px] leading-snug text-[var(--rv-ink)]">
+                        <span className="font-display font-bold block">
+                          Set up 2-Factor Auth (2FA) now
+                        </span>
+                        <span className="text-[var(--rv-ink-muted)]">
+                          Scan a QR code with Google Authenticator, Authy, or Apple Passwords.
+                        </span>
                       </span>
-                      <span className="text-[var(--rv-ink-muted)]">
-                        Scan a QR code with Google Authenticator, Authy, or Apple Passwords.
+                    </label>
+
+                    <label className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        data-testid="accept-terms-checkbox"
+                        checked={acceptedTerms}
+                        onChange={(e) => setAcceptedTerms(e.target.checked)}
+                        className="mt-0.5 accent-[#007749] w-4 h-4 shrink-0 cursor-pointer"
+                      />
+                      <span className="text-[11px] leading-snug text-[var(--rv-ink-muted)]">
+                        I agree to the{' '}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setShowTermsModal(true);
+                          }}
+                          className="font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] underline cursor-pointer"
+                        >
+                          Terms &amp; Conditions
+                        </button>{' '}
+                        and understand imported figures and insights can contain inaccuracies —
+                        always double-check against my bank and SARS.
                       </span>
-                    </span>
-                  </label>
+                    </label>
+                  </>
                 )}
 
                 {error && (
@@ -1075,17 +1109,26 @@ export function TwoFactorLoginScreen({
                 </button>
 
                 {onStartDemo && (
-                  <div className="text-center pt-0.5">
+                  <div className="text-center pt-0.5 flex flex-col items-center gap-0.5">
                     <button
                       type="button"
                       data-testid="try-live-demo-btn"
                       disabled={submitting}
                       onClick={handleTryDemoClick}
-                      className="inline-flex items-center gap-1 min-h-[36px] px-3 text-[11.5px] font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-1 min-h-[34px] px-3 text-[11.5px] font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline disabled:opacity-50 cursor-pointer"
                     >
                       <span>Try Live Demo</span>
                       <span aria-hidden="true">→</span>
                     </button>
+                    {view === 'login' && (
+                      <button
+                        type="button"
+                        onClick={() => setShowTermsModal(true)}
+                        className="text-[10.5px] text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] hover:underline cursor-pointer"
+                      >
+                        Terms &amp; Conditions · Accuracy Notice
+                      </button>
+                    )}
                   </div>
                 )}
               </form>
@@ -1391,6 +1434,8 @@ export function TwoFactorLoginScreen({
         aria-hidden="true"
         className="ff-exit-veil fixed inset-0 z-40 bg-[var(--rv-canvas)]"
       />
+
+      {showTermsModal && <TermsAndConditionsModal onClose={() => setShowTermsModal(false)} />}
     </div>
   );
 }

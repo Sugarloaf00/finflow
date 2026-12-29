@@ -77,6 +77,7 @@ interface SecurityVaultPanelProps {
   onRefreshJwt: () => Promise<void>;
   onSyncEncryptedVault: () => Promise<void>;
   onLogoutJwt: () => Promise<void>;
+  onOpenTerms?: () => void;
 }
 
 type TwoFactorPanelMode = 'idle' | 'setup' | 'recovery' | 'regen' | 'disable';
@@ -103,6 +104,7 @@ export function SecurityVaultPanel({
   onExportCsv,
   onExportJson,
   onCloudAuthAction,
+  onOpenTerms,
 }: SecurityVaultPanelProps) {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -949,12 +951,24 @@ export function SecurityVaultPanel({
         <div className="rv-bezel-shell">
           <div className="rv-bezel-core overflow-hidden">
             <NdebeleBeadStrip orientation="horizontal" className="!rounded-none !border-x-0 !border-t-0" />
-            <div className="px-5 py-3.5 sm:pr-28 flex items-center gap-3 text-xs text-[var(--rv-ink-muted)]">
-              <ShieldCheck className="w-4 h-4 text-[#1F513F] dark:text-[#6EE7B7] shrink-0" />
-              <span>
-                Your personal numbers are encrypted automatically on this device and protected by
-                Two-Factor Authentication (2FA).
-              </span>
+            <div className="px-5 py-3.5 sm:pr-28 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--rv-ink-muted)]">
+              <div className="flex items-start sm:items-center gap-3">
+                <ShieldCheck className="w-4 h-4 text-[#1F513F] dark:text-[#6EE7B7] shrink-0 mt-0.5 sm:mt-0" />
+                <span>
+                  Encrypted locally on this device (AES-256-GCM). Imported statements and insights
+                  can contain inaccuracies — always double-check against your official bank
+                  statements and SARS.
+                </span>
+              </div>
+              {onOpenTerms && (
+                <button
+                  type="button"
+                  onClick={onOpenTerms}
+                  className="font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline cursor-pointer whitespace-nowrap"
+                >
+                  Terms &amp; Conditions →
+                </button>
+              )}
             </div>
           </div>
         </div>

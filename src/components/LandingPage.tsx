@@ -29,6 +29,7 @@ import sunbirdBranchImg from '../assets/images/sunbird_branch_vignette.png';
 import penguinProteaImg from '../assets/images/penguin_protea_vignette.png';
 import type { SouthAfricanBankCode } from '../types/finance';
 import { DEFAULT_SA_TAX_RULES } from '../config/saTaxRules';
+import { TermsAndConditionsModal } from './TermsAndConditionsModal';
 
 const TFSA_ANNUAL_LABEL = `R ${DEFAULT_SA_TAX_RULES.tfsaAnnualLimit.toLocaleString('en-US')}`;
 const TFSA_LIFETIME_LABEL = `R ${DEFAULT_SA_TAX_RULES.tfsaLifetimeLimit.toLocaleString('en-US')}`;
@@ -226,6 +227,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
   const [selectedBank, setSelectedBank] = useState<keyof typeof BANK_PREVIEWS>('fnb');
   const [payday, setPayday] = useState<keyof typeof PAYDAY_CYCLES>('25');
   const [billing, setBilling] = useState<'annual' | 'monthly'>('annual');
+  const [showTermsModal, setShowTermsModal] = useState(false);
 
   const { scrollYProgress } = useScroll({
     target: stageRef,
@@ -1224,13 +1226,30 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
               <Mail className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7]" />
               <span>Heinrichvandermerwe40@gmail.com</span>
             </a>
+
+            <button
+              type="button"
+              onClick={() => setShowTermsModal(true)}
+              className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-semibold text-[var(--rv-ink)] hover:border-[#1F513F] cursor-pointer"
+            >
+              <span>Terms &amp; Conditions</span>
+            </button>
           </div>
         </div>
+
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 pb-6 text-[11px] text-[var(--rv-ink-muted)] leading-relaxed">
+          Personal budgeting and record-keeping tool only — not licensed FAIS financial or SARS tax
+          advice. Imported bank statements, auto-categories, and calculated insights can contain
+          inaccuracies; always double-check figures against your official bank statements and SARS.
+        </div>
+
         <NdebeleBeadStrip
           orientation="horizontal"
           className="!rounded-none !border-x-0 !border-b-0"
         />
       </footer>
+
+      {showTermsModal && <TermsAndConditionsModal onClose={() => setShowTermsModal(false)} />}
     </div>
   );
 }

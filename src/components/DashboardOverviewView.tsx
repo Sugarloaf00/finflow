@@ -7,6 +7,7 @@ import type {
 } from '../types/finance';
 import { BANK_LABELS, formatZAR, type PortfolioSummary, type TfsaProgress } from '../utils/finance';
 import { AnalyticsChartsDashboard } from './AnalyticsChartsDashboard';
+import { FinanceInsightsPanel } from './FinanceInsightsPanel';
 import {
   AfricanPenguinProteaScene,
   BouldersBeachPenguinsScene,
@@ -30,6 +31,7 @@ interface DashboardOverviewViewProps {
   onOpenAddTx: () => void;
   onOpenAddAccount: () => void;
   onOpenAddGoal: () => void;
+  onOpenTerms?: () => void;
 }
 
 export function DashboardOverviewView({
@@ -47,6 +49,7 @@ export function DashboardOverviewView({
   onOpenAddTx,
   onOpenAddAccount,
   onOpenAddGoal,
+  onOpenTerms,
 }: DashboardOverviewViewProps) {
   const firstName = userName.trim().split(' ')[0] || 'Friend';
   const recentTx = transactions.slice(0, 5);
@@ -123,6 +126,19 @@ export function DashboardOverviewView({
           ))}
         </div>
       </div>
+
+      {/* Row 1.5: Verified Finance Insights (100% Deterministic Math + Accuracy Notice) */}
+      {onOpenTerms && (
+        <FinanceInsightsPanel
+          transactions={transactions}
+          summary={summary}
+          tfsa={tfsaProgressSafe(tfsa)}
+          selectedMonthKey={selectedMonthKey}
+          currentMonthKey={currentMonthKey}
+          onFilterByCategory={onFilterByCategory}
+          onOpenTerms={onOpenTerms}
+        />
+      )}
 
       {/* Row 2 & Row 3: Botanical Visual Charts + Protea-Framed "Where Your Money Sits" */}
       <AnalyticsChartsDashboard
@@ -361,6 +377,24 @@ export function DashboardOverviewView({
           </div>
         </div>
       </div>
+
+      {transactions.length === 0 && onOpenTerms && (
+        <div className="text-center text-[11px] text-[var(--rv-ink-muted)] pb-1">
+          Personal tracking tool only — imported statements and insights can contain inaccuracies, so
+          always double-check against your bank and SARS.{' '}
+          <button
+            type="button"
+            onClick={onOpenTerms}
+            className="font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline cursor-pointer"
+          >
+            Terms &amp; Conditions
+          </button>
+        </div>
+      )}
     </div>
   );
+}
+
+function tfsaProgressSafe(tfsa: TfsaProgress): TfsaProgress {
+  return tfsa;
 }
