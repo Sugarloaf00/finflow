@@ -1,7 +1,7 @@
 # FinFlow SARS 28 February TFSA sprint pack
 
 Live landing page: https://finflow-za.web.app/landing
-Direct founder support: Heinrich van der Merwe (WhatsApp / Call: 060 854 0006)
+Direct founder support: Heinrich van der Merwe (WhatsApp / Call: 081 534 9663)
 Skills applied: `social`, `emails`, `copywriting`, `humanizer`
 
 ---
@@ -40,7 +40,7 @@ Howzit! Friendly tax-year heads-up before 28 February: if you have a Tax Free Sa
 You can track your TFSA cap and estimate your RA tax refund right inside FinFlow:
 https://finflow-za.web.app/landing
 
-Message me on 060 854 0006 if you want a quick walkthrough.
+Message me on 081 534 9663 if you want a quick walkthrough.
 Heinrich
 
 ---

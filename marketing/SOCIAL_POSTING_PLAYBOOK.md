@@ -1,7 +1,7 @@
 # FinFlow social media setup & step-by-step posting playbook
 
 Live link for every bio and post: `https://finflow-za.web.app/landing`
-Direct WhatsApp support: `060 854 0006` (`https://wa.me/27608540006`)
+Direct WhatsApp support: `081 534 9663` (`https://wa.me/27815349663`)
 Posters folder (metadata-clean PNGs): `C:\Users\heinr\Downloads\FinFlow_Social_Kit\`
 Copy packs folder: `C:\Users\heinr\Downloads\etc\Finflow\marketing\packs\`
 
@@ -20,7 +20,7 @@ Use the same name, logo, and link everywhere so people recognise FinFlow immedia
   > Try the live demo free: finflow-za.web.app/landing
 - **LinkedIn headline (on your personal profile, Heinrich van der Merwe):**
   > Building FinFlow | Simple South African money tracker (25th payday, SA bank CSVs, SARS TFSA & 63 currencies)
-- **WhatsApp Business (`060 854 0006`):**
+- **WhatsApp Business (`081 534 9663`):**
   - Add FinFlow's logo as your profile photo.
   - Set your catalog / greeting message:
     > Howzit! Thanks for messaging FinFlow. You can test the live South African demo here before signing up: https://finflow-za.web.app/landing — let me know what you'd like to ask!
@@ -88,7 +88,7 @@ Post when South Africans actually check their phones (commute, lunch, and after 
 
 1. **Pin a comment right after posting** (Instagram, TikTok, Facebook, LinkedIn):
    > You can test the full South African demo with sample numbers before creating an account: https://finflow-za.web.app/landing
-2. **Reply to every comment in the first 30 minutes** like a real founder (short, friendly, helpful — e.g. *"Yes, Capitec CSV works out of the box! Drop me a WhatsApp on 060 854 0006 if you want me to test your format."*).
+2. **Reply to every comment in the first 30 minutes** like a real founder (short, friendly, helpful — e.g. *"Yes, Capitec CSV works out of the box! Drop me a WhatsApp on 081 534 9663 if you want me to test your format."*).
 3. **Never hard-sell in SA Facebook groups or Reddit (`r/PersonalFinanceZA`).** Share a helpful tip first (e.g. a quick checklist for 28 Feb TFSA limits or avoiding bounced debit orders), and only mention FinFlow naturally if someone asks what tool you use or in designated promo threads.
 4. **Screen-record 1 real tip per week on your phone** (15 seconds max):
    - Week 1: Dropping an FNB/Capitec CSV and watching Woolworths/Checkers auto-tag.

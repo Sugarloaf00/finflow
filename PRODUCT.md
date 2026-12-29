@@ -2,7 +2,7 @@
 
 Live app: https://finflow-za.web.app
 Landing page: https://finflow-za.web.app/landing
-Founder and direct support: Heinrich van der Merwe (WhatsApp / Call: 060 854 0006, Email: Heinrichvandermerwe40@gmail.com)
+Founder and direct support: Heinrich van der Merwe (WhatsApp / Call: 081 534 9663, Email: Heinrichvandermerwe40@gmail.com)
 
 ## What FinFlow is
 

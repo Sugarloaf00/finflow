@@ -1,7 +1,7 @@
 # FinFlow Januworry & 25th Payday launch pack
 
 Live landing page: https://finflow-za.web.app/landing
-Direct founder support: Heinrich van der Merwe (WhatsApp / Call: 060 854 0006)
+Direct founder support: Heinrich van der Merwe (WhatsApp / Call: 081 534 9663)
 Skills applied: `social`, `emails`, `copywriting`, `humanizer`
 
 ---
@@ -22,7 +22,7 @@ No banking passwords required. Everything stays encrypted on your device, and yo
 
 Try the live demo here: https://finflow-za.web.app/landing
 
-Got a question? WhatsApp me directly on 060 854 0006.
+Got a question? WhatsApp me directly on 081 534 9663.
 
 ---
 
@@ -61,7 +61,7 @@ Here is what it does today:
 It costs R 49 per month (or R 490 per year via Paystack), and you can click straight into the live demo with sample South African data before creating an account:
 https://finflow-za.web.app/landing
 
-If you try it and spot anything I can make simpler, message me directly on WhatsApp at 060 854 0006.
+If you try it and spot anything I can make simpler, message me directly on WhatsApp at 081 534 9663.
 
 ---
 
@@ -77,7 +77,7 @@ https://finflow-za.web.app/landing
 You can click "Try live demo" right on the page to test it with sample South African numbers before signing up. Zero banking passwords needed, and R 49/month if you decide to stick with it.
 
 Let me know what you think!
-Heinrich (060 854 0006)
+Heinrich (081 534 9663)
 
 ---
 
@@ -98,7 +98,7 @@ FinFlow tags your local retailers automatically and skips duplicate lines if you
 
 [Open your FinFlow dashboard -> https://finflow-za.web.app]
 
-Reply to this email or WhatsApp me on 060 854 0006 if you hit any snag.
+Reply to this email or WhatsApp me on 081 534 9663 if you hit any snag.
 
 Cheers,
 Heinrich van der Merwe

@@ -1,7 +1,7 @@
 # FinFlow global multi-currency & expat pack
 
 Live landing page: https://finflow-za.web.app/landing
-Direct founder support: Heinrich van der Merwe (WhatsApp / Call: 060 854 0006)
+Direct founder support: Heinrich van der Merwe (WhatsApp / Call: 081 534 9663)
 Skills applied: `social`, `emails`, `copywriting`, `humanizer`
 
 ---
@@ -39,7 +39,7 @@ Zero banking passwords needed, AES 256 GCM encrypted, and you can test the live 
 https://finflow-za.web.app/landing
 
 Cheers,
-Heinrich (060 854 0006)
+Heinrich (081 534 9663)
 
 ---
 

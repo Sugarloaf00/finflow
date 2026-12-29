@@ -1200,21 +1200,21 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
 
           <div className="flex flex-wrap items-center gap-2.5">
             <a
-              href="https://wa.me/27608540006?text=Hi%20Heinrich%2C%20I%27d%20like%20to%20ask%20about%20FinFlow."
+              href="https://wa.me/27815349663?text=Hi%20Heinrich%2C%20I%27d%20like%20to%20ask%20about%20FinFlow."
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-4 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-semibold hover:bg-[#184132] active:scale-[0.98] transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
             >
               <MessageCircle className="w-4 h-4 text-[#E4A93C]" />
-              <span>WhatsApp 060 854 0006</span>
+              <span>WhatsApp 081 534 9663</span>
             </a>
 
             <a
-              href="tel:+27608540006"
+              href="tel:+27815349663"
               className="inline-flex items-center gap-2 px-4 h-10 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-semibold text-[var(--rv-ink)] hover:border-[#1F513F] active:scale-[0.98] transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
             >
               <Phone className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7]" />
-              <span className="font-mono-num">060 854 0006</span>
+              <span className="font-mono-num">081 534 9663</span>
             </a>
 
             <a
