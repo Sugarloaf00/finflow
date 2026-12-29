@@ -1961,7 +1961,8 @@ export default function App() {
   const handleFilterByCategory = (category: ExpenseCategory) => {
     setFilters((prev) => ({
       ...prev,
-      type: 'expense',
+      type: 'all',
+      period: 'all',
       categories: [category],
     }));
     setActiveTab('transactions');

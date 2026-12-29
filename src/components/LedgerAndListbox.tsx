@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import { ChevronDown, Plus, Search, Trash2, CheckCircle2, RotateCcw, Upload } from 'lucide-react';
 import type {
   BankAccount,
@@ -6,6 +7,7 @@ import type {
   LedgerFilterState,
   RecurringBill,
   TransactionRecord,
+  TransactionType,
 } from '../types/finance';
 import { ALL_EXPENSE_CATEGORIES, BANK_LABELS, formatZAR } from '../utils/finance';
 import {
@@ -47,6 +49,7 @@ export function LedgerAndListbox({
   onMarkBillPaid,
 }: LedgerAndListboxProps) {
   const accountMap = new Map(accounts.map((a) => [a.id, a]));
+  const [visibleLimit, setVisibleLimit] = useState<number>(100);
 
   const hasActiveFilters =
     filters.type !== 'all' ||
@@ -55,22 +58,77 @@ export function LedgerAndListbox({
     filters.search.trim().length > 0 ||
     filters.period !== 'all';
 
+  const visibleTransactions = useMemo(
+    () => transactions.slice(0, visibleLimit),
+    [transactions, visibleLimit]
+  );
+
+  const filteredTotals = useMemo(() => {
+    let income = 0;
+    let expenses = 0;
+    for (const tx of transactions) {
+      if (tx.type === 'income') income += tx.amount;
+      else if (tx.type === 'expense') expenses += tx.amount;
+    }
+    return {
+      income: Math.round(income * 100) / 100,
+      expenses: Math.round(expenses * 100) / 100,
+    };
+  }, [transactions]);
+
   const handleSingleBankListbox = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
+    setVisibleLimit(100);
     if (val === '__all__') {
-      onUpdateFilters({ accountIds: [] });
+      onUpdateFilters({ accountIds: [], period: 'all' });
     } else {
-      onUpdateFilters({ accountIds: [val] });
+      onUpdateFilters({ accountIds: [val], period: 'all' });
     }
+  };
+
+  const handleTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const nextType = e.target.value as 'all' | TransactionType;
+    setVisibleLimit(100);
+    const activeCat = filters.categories[0];
+    let nextCategories = filters.categories;
+    if (activeCat) {
+      if (
+        nextType === 'income' &&
+        activeCat !== 'Income & Salary' &&
+        activeCat !== 'Bank Fees & Transfers'
+      ) {
+        nextCategories = [];
+      } else if (nextType === 'expense' && activeCat === 'Income & Salary') {
+        nextCategories = [];
+      } else if (nextType === 'transfer' && activeCat !== 'Bank Fees & Transfers') {
+        nextCategories = [];
+      }
+    }
+    onUpdateFilters({ type: nextType, categories: nextCategories, period: 'all' });
   };
 
   const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
+    setVisibleLimit(100);
     if (val === '__all__') {
-      onUpdateFilters({ categories: [] });
-    } else {
-      onUpdateFilters({ categories: [val as ExpenseCategory] });
+      onUpdateFilters({ categories: [], period: 'all' });
+      return;
     }
+    const chosen = val as ExpenseCategory;
+    let nextType = filters.type;
+    // Prevent contradictory hidden type locks (e.g. Income & Salary while type === 'expense')
+    if (chosen === 'Income & Salary' && (nextType === 'expense' || nextType === 'transfer')) {
+      nextType = 'all';
+    } else if (
+      chosen !== 'Income & Salary' &&
+      chosen !== 'Bank Fees & Transfers' &&
+      (nextType === 'income' || nextType === 'transfer')
+    ) {
+      nextType = 'all';
+    } else if (chosen === 'Bank Fees & Transfers' && nextType !== 'all') {
+      nextType = 'all';
+    }
+    onUpdateFilters({ categories: [chosen], type: nextType, period: 'all' });
   };
 
   return (
@@ -125,14 +183,14 @@ export function LedgerAndListbox({
         </div>
       </div>
 
-      {/* Simple 2-Dropdown Filter Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* 3-Dropdown Filter Row (Bank Account, Movement Type, Category) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="space-y-1.5">
           <label
             htmlFor="rv-bank-listbox"
             className="block font-display text-xs font-bold text-[var(--rv-ink)]"
           >
-            Filter by Bank Account
+            Bank account
           </label>
           <select
             id="rv-bank-listbox"
@@ -140,12 +198,32 @@ export function LedgerAndListbox({
             onChange={handleSingleBankListbox}
             className="w-full h-11 px-3.5 rounded-2xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-sm font-medium text-[var(--rv-ink)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1F513F]/30"
           >
-            <option value="__all__">All Accounts ({accounts.length})</option>
+            <option value="__all__">All accounts ({accounts.length})</option>
             {accounts.map((acc) => (
               <option key={acc.id} value={acc.id}>
-                {acc.name} — {formatZAR(acc.balance, { compact: true })}
+                {acc.name} ({formatZAR(acc.balance, { compact: true })})
               </option>
             ))}
+          </select>
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="rv-type-listbox"
+            className="block font-display text-xs font-bold text-[var(--rv-ink)]"
+          >
+            Movement type
+          </label>
+          <select
+            id="rv-type-listbox"
+            value={filters.type}
+            onChange={handleTypeChange}
+            className="w-full h-11 px-3.5 rounded-2xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-sm font-medium text-[var(--rv-ink)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1F513F]/30"
+          >
+            <option value="all">All movements</option>
+            <option value="income">Money in (Income)</option>
+            <option value="expense">Money out (Expenses)</option>
+            <option value="transfer">Transfers</option>
           </select>
         </div>
 
@@ -154,7 +232,7 @@ export function LedgerAndListbox({
             htmlFor="rv-category-listbox"
             className="block font-display text-xs font-bold text-[var(--rv-ink)]"
           >
-            Filter by Category
+            Category
           </label>
           <select
             id="rv-category-listbox"
@@ -162,7 +240,7 @@ export function LedgerAndListbox({
             onChange={handleCategoryChange}
             className="w-full h-11 px-3.5 rounded-2xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-sm font-medium text-[var(--rv-ink)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1F513F]/30"
           >
-            <option value="__all__">All Categories</option>
+            <option value="__all__">All categories</option>
             {ALL_EXPENSE_CATEGORIES.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
@@ -194,12 +272,22 @@ export function LedgerAndListbox({
               />
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <span
                 data-testid="ledger-count"
                 className="text-xs font-mono-num text-[var(--rv-ink-muted)] whitespace-nowrap"
               >
                 {transactions.length} {transactions.length === 1 ? 'entry' : 'entries'}
+                {filteredTotals.income > 0 && (
+                  <span className="ml-2 font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+                    +{formatZAR(filteredTotals.income, { compact: filteredTotals.income >= 100_000 })}
+                  </span>
+                )}
+                {filteredTotals.expenses > 0 && (
+                  <span className="ml-2 font-bold text-[#C94A4A]">
+                    -{formatZAR(filteredTotals.expenses, { compact: filteredTotals.expenses >= 100_000 })}
+                  </span>
+                )}
               </span>
               <label htmlFor="rv-ledger-sort" className="sr-only">
                 Sort transactions
@@ -212,10 +300,10 @@ export function LedgerAndListbox({
                 }
                 className="h-10 px-3.5 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] cursor-pointer"
               >
-                <option value="date-desc">Newest First</option>
-                <option value="date-asc">Oldest First</option>
-                <option value="amount-desc">Highest ZAR</option>
-                <option value="amount-asc">Lowest ZAR</option>
+                <option value="date-desc">Newest first</option>
+                <option value="date-asc">Oldest first</option>
+                <option value="amount-desc">Highest amount</option>
+                <option value="amount-asc">Lowest amount</option>
               </select>
             </div>
           </div>
@@ -256,7 +344,7 @@ export function LedgerAndListbox({
                 <p className="text-sm text-[var(--rv-ink-muted)] leading-relaxed">
                   {hasActiveFilters
                     ? 'Clear your filters to see everything, or add a new entry.'
-                    : 'Start by recording a salary, grocery shop, or bill to see where your Rands go.'}
+                    : 'Start by recording a salary, grocery shop, or bill to see where your money goes.'}
                 </p>
                 <div className="flex items-center justify-center gap-3 pt-2">
                   {hasActiveFilters && (
@@ -283,7 +371,7 @@ export function LedgerAndListbox({
             <>
               {/* Phone Card List (< md) — zero horizontal table scrolling */}
               <div className="md:hidden divide-y divide-[var(--rv-hairline)]">
-                {transactions.map((tx) => {
+                {visibleTransactions.map((tx) => {
                   const acc = accountMap.get(tx.accountId);
                   const amountDisplay =
                     tx.type === 'income'
@@ -353,7 +441,7 @@ export function LedgerAndListbox({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--rv-hairline)] text-sm">
-                    {transactions.map((tx) => {
+                    {visibleTransactions.map((tx) => {
                       const acc = accountMap.get(tx.accountId);
                       const amountDisplay =
                         tx.type === 'income'
@@ -415,6 +503,18 @@ export function LedgerAndListbox({
                   </tbody>
                 </table>
               </div>
+
+              {transactions.length > visibleTransactions.length && (
+                <div className="p-3.5 border-t border-[var(--rv-hairline)] bg-[var(--rv-surface)] text-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLimit((prev) => prev + 100)}
+                    className="h-9 px-5 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:border-[#1F513F] cursor-pointer"
+                  >
+                    Show 100 more ({transactions.length - visibleTransactions.length} remaining)
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>

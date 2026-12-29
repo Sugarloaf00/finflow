@@ -72,6 +72,18 @@ test('filterTransactions filters by type, bank account, multi-category, and sear
   });
   assert.equal(searchEskom.length, 1);
   assert.equal(searchEskom[0].id, 'tx_eskom_prepaid');
+
+  // Regression: filtering by Income & Salary with type: 'all' returns all salary/income entries
+  const incomeByCategory = filterTransactions(SEED_TRANSACTIONS, {
+    type: 'all',
+    accountIds: [],
+    categories: ['Income & Salary'],
+    search: '',
+    sortBy: 'amount-desc',
+    period: 'all',
+  });
+  assert.ok(incomeByCategory.length >= 1);
+  assert.ok(incomeByCategory.every((tx) => tx.category === 'Income & Salary' && tx.type === 'income'));
 });
 
 test('validateTransactionInput rejects invalid inputs and accepts valid South African entries', () => {
