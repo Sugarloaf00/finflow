@@ -28,6 +28,11 @@ import goalsPenguinsImg from '../assets/images/goals_penguins_signpost.webp';
 import sunbirdBranchImg from '../assets/images/sunbird_branch_vignette.png';
 import penguinProteaImg from '../assets/images/penguin_protea_vignette.png';
 import type { SouthAfricanBankCode } from '../types/finance';
+import { DEFAULT_SA_TAX_RULES } from '../config/saTaxRules';
+
+const TFSA_ANNUAL_LABEL = `R ${DEFAULT_SA_TAX_RULES.tfsaAnnualLimit.toLocaleString('en-US')}`;
+const TFSA_LIFETIME_LABEL = `R ${DEFAULT_SA_TAX_RULES.tfsaLifetimeLimit.toLocaleString('en-US')}`;
+const TFSA_PENALTY_LABEL = `${Math.round(DEFAULT_SA_TAX_RULES.tfsaPenaltyRate * 100)}%`;
 import {
   HeaderBotanicalGarland,
   NdebeleBeadStrip,
@@ -138,7 +143,7 @@ const HOW_IT_WORKS_STEPS = [
   {
     step: '03',
     title: 'Track spending and SARS limits',
-    desc: 'See your true safe to spend total, monitor your R 36,000 annual tax free savings cap, and export clean Excel backups whenever you want.',
+    desc: `See your true safe to spend total, monitor your ${TFSA_ANNUAL_LABEL} annual tax free savings cap, and export clean Excel backups whenever you want.`,
   },
 ] as const;
 
@@ -153,7 +158,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'How does the SARS Tax Free Savings tracker work?',
-    a: 'Every contribution you tag to a Tax Free Savings Account counts against the R 36,000 annual SARS limit and the R 500,000 lifetime limit, so you can see exactly how much room remains before triggering the 40% penalty.',
+    a: `Every contribution you tag to a Tax Free Savings Account counts against the ${TFSA_ANNUAL_LABEL} annual SARS limit and the ${TFSA_LIFETIME_LABEL} lifetime limit, so you can see exactly how much room remains before triggering the ${TFSA_PENALTY_LABEL} penalty.`,
   },
   {
     q: 'How does billing work, and can I cancel anytime?',
@@ -370,7 +375,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                 transition={{ duration: 0.55, delay: 0.08, ease: BASE_EASE }}
                 className="text-base sm:text-lg text-[var(--rv-ink-muted)] leading-relaxed text-pretty max-w-[600px] mx-auto"
               >
-                Import bank CSV statements, automate monthly debit orders, and track your R 36,000 SARS tax free cap without ever sharing your banking password.
+                Import bank CSV statements, automate monthly debit orders, and track your {TFSA_ANNUAL_LABEL} SARS tax free cap without ever sharing your banking password.
               </motion.p>
 
               {/* Real Official South African Bank Logos — Visible on First Phone Screen */}
@@ -469,7 +474,6 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                               'My Banks',
                               'Spending',
                               'Budgets & Goals',
-                              'SA Advice',
                               'Settings',
                             ].map((tab, i) => (
                               <div
@@ -540,7 +544,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                           { label: 'Total Balance', value: 'R 148,450', color: 'bg-[#1F513F]' },
                           { label: 'Money In', value: 'R 42,500', color: 'bg-[#DDA234]' },
                           { label: 'Money Out', value: 'R 24,180', color: 'bg-[#D65572]' },
-                          { label: 'Tax Free Left', value: 'R 18,000', color: 'bg-[#2B629E]' },
+                          { label: 'Tax Free Left', value: 'R 28,000', color: 'bg-[#2B629E]' },
                         ].map((kpi) => (
                           <div
                             key={kpi.label}
@@ -828,7 +832,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                     Built for the 25th, stokvels, and SARS tax free limits.
                   </h2>
                   <p className="text-sm sm:text-base text-[var(--rv-ink-muted)] leading-relaxed text-pretty">
-                    Align your monthly budget to your actual payday, track your R 36,000 annual and R 500,000 lifetime TFSA caps before triggering penalties, and estimate your Retirement Annuity tax refund.
+                    Align your monthly budget to your actual payday, track your {TFSA_ANNUAL_LABEL} annual and {TFSA_LIFETIME_LABEL} lifetime TFSA caps before triggering penalties, and estimate your Retirement Annuity tax refund.
                   </p>
                 </div>
 
@@ -875,7 +879,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-[var(--rv-ink-muted)]">SARS TFSA Tax Year Cap</span>
                           <span className="font-mono-num font-semibold text-[var(--rv-ink)]">
-                            R 18,000 / R 36,000
+                            R 18,000 / {TFSA_ANNUAL_LABEL}
                           </span>
                         </div>
                         <div className="h-2.5 rounded-full bg-[var(--rv-canvas)] border border-[var(--rv-hairline)] overflow-hidden">

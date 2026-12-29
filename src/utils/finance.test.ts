@@ -25,13 +25,14 @@ test('getSarsTaxYear follows South Africa 1 March – 28/29 February tax year', 
   assert.equal(getSarsTaxYear('2027-03-01').endIso, '2028-02-29'); // leap year
 });
 
-test('calculateTfsaProgress tracks R36,000 annual limit and 40% SARS over-contribution penalty', () => {
+test('calculateTfsaProgress tracks FY 2026/27 R46,000 annual limit and 40% SARS over-contribution penalty', () => {
   const normal = calculateTfsaProgress(30_000, 164_200);
-  assert.equal(normal.annualRemaining, 6_000);
+  assert.equal(normal.annualLimit, 46_000);
+  assert.equal(normal.annualRemaining, 16_000);
   assert.equal(normal.overAnnualLimit, 0);
   assert.equal(normal.potentialSarsPenalty, 0);
 
-  const over = calculateTfsaProgress(40_000, 200_000);
+  const over = calculateTfsaProgress(50_000, 200_000);
   assert.equal(over.overAnnualLimit, 4_000);
   assert.equal(over.potentialSarsPenalty, 1_600);
 });
@@ -128,7 +129,7 @@ test('applyTransactionToBalance updates target bank balance cleanly on add and r
 });
 
 test('math audit regressions: lifetime TFSA penalty, negative savings rate, and quarter future-date guard', () => {
-  // Lifetime TFSA excess > R500,000 triggers 40% penalty even when annual <= R36,000
+  // Lifetime TFSA excess > R500,000 triggers 40% penalty even when annual <= R46,000
   const overLifetime = calculateTfsaProgress(20_000, 510_000);
   assert.equal(overLifetime.overAnnualLimit, 0);
   assert.equal(overLifetime.overLifetimeLimit, 10_000);

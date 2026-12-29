@@ -1,9 +1,9 @@
 {
-  "version": "2026.1",
+  "version": "2026.2",
   "taxYearLabel": "FY 2026/27",
   "effectiveFrom": "2026-03-01",
   "effectiveTo": "2027-02-28",
-  "tfsaAnnualLimit": 36000,
+  "tfsaAnnualLimit": 46000,
   "tfsaLifetimeLimit": 500000,
   "tfsaPenaltyRate": 0.4,
   "raDeductionRate": 0.275,
@@ -31,5 +31,5 @@
     { "min": 1817000, "max": null, "baseTax": 644489, "marginalRate": 0.45 }
   ],
   "sourceUrl": "https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/",
-  "lastUpdatedIso": "2026-03-01T00:00:00Z"
+  "lastUpdatedIso": "2026-03-01T12:00:00Z"
 }

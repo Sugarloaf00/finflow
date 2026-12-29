@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   ArrowLeftRight,
-  BookOpen,
   Download,
   Eye,
   EyeOff,
@@ -26,7 +25,7 @@ import {
 } from './BotanicalIllustrations';
 import { ProfileAvatarBadge, type ProfileAvatarId } from './ProfileAvatarPicker';
 
-export type DashboardTab = 'overview' | 'accounts' | 'transactions' | 'budgets' | 'advice' | 'security';
+export type DashboardTab = 'overview' | 'accounts' | 'transactions' | 'budgets' | 'security';
 
 interface DashboardShellProps {
   activeTab: DashboardTab;
@@ -58,7 +57,6 @@ const SIDEBAR_ITEMS: {
   { id: 'accounts', label: 'My Banks', shortLabel: 'Banks', subtitle: 'Accounts & cards', icon: Wallet },
   { id: 'transactions', label: 'Spending', shortLabel: 'Spend', subtitle: 'Money in & out', icon: ArrowLeftRight },
   { id: 'budgets', label: 'Budgets & Goals', shortLabel: 'Goals', subtitle: 'Limits & savings', icon: PiggyBank },
-  { id: 'advice', label: 'SA Advice', shortLabel: 'Advice', subtitle: 'Build your wealth', icon: BookOpen },
   { id: 'security', label: 'Settings', shortLabel: 'Settings', subtitle: 'Export & reset', icon: Settings },
 ];
 
@@ -67,7 +65,6 @@ const TAB_TITLES: Record<DashboardTab, { title: string; shortTitle: string; subt
   accounts: { title: 'My Banks', shortTitle: 'My Banks', subtitle: 'Keep all your SA bank accounts in one place' },
   transactions: { title: 'Money In & Out', shortTitle: 'Spending', subtitle: 'Track every Rand you earn and spend' },
   budgets: { title: 'Budgets & Savings Goals', shortTitle: 'Budgets', subtitle: 'Set monthly limits and grow your savings' },
-  advice: { title: 'South African Financial Advice', shortTitle: 'SA Advice', subtitle: 'Simple guides to grow your portfolio' },
   security: { title: 'Settings & Backup', shortTitle: 'Settings', subtitle: 'Export your data, connect Google, or start fresh' },
 };
 

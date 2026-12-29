@@ -15,7 +15,6 @@ import tabOverviewWebp from '../assets/images/etched/tab_overview.webp';
 import tabAccountsWebp from '../assets/images/etched/tab_accounts.webp';
 import tabTransactionsWebp from '../assets/images/etched/tab_transactions.webp';
 import tabBudgetsWebp from '../assets/images/etched/tab_budgets.webp';
-import tabAdviceWebp from '../assets/images/etched/tab_advice.webp';
 import tabSecurityWebp from '../assets/images/etched/tab_security.webp';
 
 const CRITICAL_IMAGES = [finflowLoginLogoWebp, mountainHorizonWebp];
@@ -36,7 +35,6 @@ const DASHBOARD_IMAGES = [
   tabAccountsWebp,
   tabTransactionsWebp,
   tabBudgetsWebp,
-  tabAdviceWebp,
   tabSecurityWebp,
 ];
 

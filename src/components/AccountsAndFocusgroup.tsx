@@ -15,7 +15,6 @@ interface AccountsAndFocusgroupProps {
   summary: PortfolioSummary;
   tfsa: TfsaProgress;
   filters: LedgerFilterState;
-  onUpdateFilters: (patch: Partial<LedgerFilterState>) => void;
   onToggleAccountFilter: (accountId: string) => void;
   onUpdateAccountBalance?: (accountId: string, nextBalance: number) => void | Promise<void>;
   onDeleteAccount: (account: BankAccount) => void;
@@ -24,35 +23,11 @@ interface AccountsAndFocusgroupProps {
   onOpenExport: () => void;
 }
 
-/**
- * Progressive roving-tabindex keyboard handler accompanying native HTML [focusgroup]
- * so ArrowLeft / ArrowRight / Home / End work across all browsers while opting into
- * CSS Wrapped 2026 declarative focusgroup="toolbar wrap" & "radiogroup wrap".
- */
-function handleFocusgroupArrows(e: React.KeyboardEvent<HTMLDivElement>) {
-  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-  const buttons = Array.from(
-    e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not([disabled])')
-  );
-  if (buttons.length === 0) return;
-  const idx = buttons.indexOf(document.activeElement as HTMLButtonElement);
-  if (idx === -1) return;
-
-  e.preventDefault();
-  let nextIdx = idx;
-  if (e.key === 'ArrowRight') nextIdx = (idx + 1) % buttons.length;
-  else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + buttons.length) % buttons.length;
-  else if (e.key === 'Home') nextIdx = 0;
-  else if (e.key === 'End') nextIdx = buttons.length - 1;
-  buttons[nextIdx]?.focus();
-}
-
 export function AccountsAndFocusgroup({
   accounts,
   summary,
   tfsa,
   filters,
-  onUpdateFilters,
   onToggleAccountFilter,
   onUpdateAccountBalance,
   onDeleteAccount,
@@ -188,7 +163,7 @@ export function AccountsAndFocusgroup({
                 {formatZAR(tfsa.annualRemaining)}
               </div>
               <div className="text-xs text-[var(--rv-ink-muted)] font-mono-num">
-                {tfsa.annualPercent}% used of R 36,000 yearly limit
+                {tfsa.annualPercent}% used of {formatZAR(tfsa.annualLimit)} yearly limit
               </div>
             </div>
           </div>
@@ -465,95 +440,6 @@ export function AccountsAndFocusgroup({
             <div className="rv-deck-progress-bar h-full w-full rounded-full bg-gradient-to-r from-[#1F513F] via-[#DDA234] to-[#2B629E]" />
           </div>
         )}
-      </div>
-
-      {/* Simple Quick Filters with Corner King Protea Flourish */}
-      <div className="relative">
-        <ProteaCornerSprig
-          variant="bottom-right"
-          className="hidden sm:block absolute -bottom-6 -right-4 w-24 h-20 z-20"
-        />
-        <div className="rv-bezel-shell">
-          <div className="rv-bezel-core p-4 sm:p-5 sm:pr-7 flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-0.5">
-              <div className="text-xs font-display font-extrabold text-[var(--rv-ink)]">
-                Quick Filter
-              </div>
-              <p className="text-xs text-[var(--rv-ink-muted)]">
-                Pick what type of money movement and time period you want to see.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              {/* Group 1: Transaction Type radiogroup */}
-              <div
-                {...({ focusgroup: 'radiogroup wrap' } as Record<string, string>)}
-                role="radiogroup"
-                aria-label="Filter transactions by type"
-                onKeyDown={handleFocusgroupArrows}
-                className="inline-flex flex-wrap items-center p-1 rounded-2xl sm:rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] gap-1 max-w-full"
-              >
-                {(['all', 'expense', 'income', 'transfer'] as const).map((typeOpt) => {
-                  const active = filters.type === typeOpt;
-                  const labels: Record<typeof typeOpt, string> = {
-                    all: 'All',
-                    expense: 'Expenses',
-                    income: 'Income',
-                    transfer: 'Transfers',
-                  };
-                  return (
-                    <button
-                      key={typeOpt}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => onUpdateFilters({ type: typeOpt })}
-                      className={`px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-display font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                        active
-                          ? 'bg-[#9F6F1D] text-[#FFFDF8] dark:bg-[#DDA234] dark:text-[#17211B]'
-                          : 'text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)]'
-                      }`}
-                    >
-                      {labels[typeOpt]}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Group 2: Timeframe toolbar */}
-              <div
-                {...({ focusgroup: 'toolbar wrap' } as Record<string, string>)}
-                role="toolbar"
-                aria-label="Filter transactions by time period"
-                onKeyDown={handleFocusgroupArrows}
-                className="inline-flex flex-wrap items-center p-1 rounded-2xl sm:rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] gap-1 max-w-full"
-              >
-                {([
-                  { id: 'month', label: 'This Month' },
-                  { id: 'quarter', label: '90 Days' },
-                  { id: 'all', label: 'All Dates' },
-                ] as const).map((p) => {
-                  const active = filters.period === p.id;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => onUpdateFilters({ period: p.id })}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-display font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                        active
-                          ? 'bg-[#B48126] text-[#FFFDF8] dark:bg-[#DDA234] dark:text-[#17211B]'
-                          : 'text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)]'
-                      }`}
-                    >
-                      {p.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
   );

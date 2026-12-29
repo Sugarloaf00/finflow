@@ -177,8 +177,6 @@ const loadLedgerView = () =>
   import('./components/LedgerAndListbox').then((m) => ({ default: m.LedgerAndListbox }));
 const loadBudgetsView = () =>
   import('./components/BudgetsAndTfsa').then((m) => ({ default: m.BudgetsAndTfsa }));
-const loadAdviceView = () =>
-  import('./components/FinancialAdviceView').then((m) => ({ default: m.FinancialAdviceView }));
 const loadSecurityView = () =>
   import('./components/SecurityVaultPanel').then((m) => ({ default: m.SecurityVaultPanel }));
 const loadAddTxModal = () =>
@@ -195,7 +193,6 @@ const DashboardOverviewView = lazy(loadOverviewView);
 const AccountsAndFocusgroup = lazy(loadAccountsView);
 const LedgerAndListbox = lazy(loadLedgerView);
 const BudgetsAndTfsa = lazy(loadBudgetsView);
-const FinancialAdviceView = lazy(loadAdviceView);
 const SecurityVaultPanel = lazy(loadSecurityView);
 const AddTransactionModal = lazy(loadAddTxModal);
 const AddAccountModal = lazy(loadAddAccountModal);
@@ -2125,7 +2122,6 @@ export default function App() {
               summary={portfolioSummary}
               tfsa={tfsaProgress}
               filters={filters}
-              onUpdateFilters={handleUpdateFilters}
               onToggleAccountFilter={handleToggleAccountFilter}
               onUpdateAccountBalance={handleUpdateAccountBalance}
               onDeleteAccount={(acc) => void handleDeleteAccount(acc)}
@@ -2171,8 +2167,6 @@ export default function App() {
               onOpenAddGoal={() => setShowAddGoalModal(true)}
             />
           )}
-
-          {activeTab === 'advice' && <FinancialAdviceView />}
 
           {activeTab === 'security' && (
             <SecurityVaultPanel
