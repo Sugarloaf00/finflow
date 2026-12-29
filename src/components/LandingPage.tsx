@@ -157,7 +157,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'How does billing work, and can I cancel anytime?',
-    a: 'Subscriptions are billed in South African Rand via Paystack using your SA debit card, credit card, or Instant EFT. Choose R 49 per month or R 490 per year (two months free). You can cancel in one click from Settings with no cancellation fees.',
+    a: 'Subscriptions are billed via Paystack using your SA debit card, credit card, or Instant EFT. Choose R 49 per month or R 490 per year (two months free). You can cancel in one click from Settings with no cancellation fees.',
   },
   {
     q: 'Can I export my data if I decide to leave?',
@@ -357,7 +357,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                 transition={{ duration: 0.55, delay: 0.04, ease: BASE_EASE }}
                 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.03em] leading-[1.08] text-balance text-[var(--rv-ink)]"
               >
-                See every Rand across all your{' '}
+                See your real balance across all your{' '}
                 <span className="text-[#1F513F] dark:text-[#6EE7B7]">
                   South African banks.
                 </span>
@@ -459,7 +459,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                               Dashboard preview
                             </span>
                             <span className="block text-xs text-[var(--rv-ink-muted)] mt-0.5">
-                              Sample Rand ledger
+                              Sample balance ledger
                             </span>
                           </div>
                           <NdebeleBeadStrip orientation="horizontal" className="!h-[8px]" />
@@ -1089,7 +1089,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <p className="text-xs font-mono-num font-semibold uppercase tracking-wider text-[#1F513F] dark:text-[#6EE7B7]">
-                      Simple Rand pricing
+                      Simple pricing
                     </p>
                     <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--rv-ink)] mt-1">
                       FinFlow Pro

@@ -92,7 +92,7 @@ Post when South Africans actually check their phones (commute, lunch, and after 
 3. **Never hard-sell in SA Facebook groups or Reddit (`r/PersonalFinanceZA`).** Share a helpful tip first (e.g. a quick checklist for 28 Feb TFSA limits or avoiding bounced debit orders), and only mention FinFlow naturally if someone asks what tool you use or in designated promo threads.
 4. **Screen-record 1 real tip per week on your phone** (15 seconds max):
    - Week 1: Dropping an FNB/Capitec CSV and watching Woolworths/Checkers auto-tag.
-   - Week 2: Tapping the Eye icon to blur all Rand balances for screenshots.
+   - Week 2: Tapping the Eye icon to blur your balance for screenshots.
    - Week 3: Switching from 1st to 25th Payday Cycle.
    - Week 4: Checking the R 36,000 SARS TFSA cap bar.
 5. **Follow up with every signup** using the Day 0, Day 1, Day 3, and Day 25 emails in `marketing/packs/januworry-launch-pack.md` and `marketing/packs/welcome-email.html`.

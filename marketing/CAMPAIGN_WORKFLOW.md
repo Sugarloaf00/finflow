@@ -21,11 +21,11 @@ This workflow connects your installed skills (`marketingskills`, `humanizer`, an
 
 ### Wave 1: Januworry recovery (2 January to 24 January)
 - **Pain:** December holiday and festive spending left the cheque account thin and payday feels 90 days away.
-- **Mzansi Wildlife Squad lead:** Timon the Meerkat (keeping watch over every Rand).
+- **Mzansi Wildlife Squad lead:** Timon the Meerkat (keeping watch over your balance).
 - **5-second proof:** Live "Safe to spend" snapshot + Woolworths / Checkers auto-tagged CSV import.
 - **Lock-in CTA:** "Try live demo" or "Drop your December CSV and see your Januworry number in 60 seconds."
 - **Hook examples (humanized):**
-  - "January has 67 days. Know your exact Rand balance on day 4."
+  - "January has 67 days. Know your real balance on day 4."
   - "Survived December? Drop your FNB or Capitec CSV and see where the braai budget went."
 
 ### Wave 2: Monthly payday ritual (24th to 27th of every month)

@@ -36,5 +36,5 @@ FinFlow is a simple personal finance manager built in South Africa for people wh
 
 - Talk like a sharp South African friend who knows their numbers, not a Sandton corporate brochure.
 - Sprinkle light, natural local warmth where it fits (Januworry, payday on the 25th, stokvel, braai fund, "lekker", "sorted") without turning it into a caricature.
-- Keep it plain and honest. State exact Rand amounts, exact dates, and exact mechanics.
+- Keep it plain and honest. State exact balances, exact dates, and exact mechanics.
 - Never use banned AI words, never write "It's not just X, it's Y", and never invent testimonials or fake user counts.

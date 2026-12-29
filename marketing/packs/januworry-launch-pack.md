@@ -42,7 +42,7 @@ Got a question? WhatsApp me directly on 060 854 0006.
 ## 3. LinkedIn founder post (Build-in-public SA story)
 
 **Visual brief:**
-- Single clean screenshot of the FinFlow landing page hero showing the Table Mountain watercolor horizon, real South African bank logos, and live Rand snapshot.
+- Single clean screenshot of the FinFlow landing page hero showing the Table Mountain watercolor horizon, real South African bank logos, and live balance snapshot.
 
 **Post (ready to paste):**
 Most finance apps expect you to hand over your banking password and budget from the 1st to the 31st in US dollars.
@@ -157,7 +157,7 @@ Payday is here. Run through your 5-minute Payday Routine in FinFlow before the d
 2. Confirm upcoming debit orders for the 1st so nothing bounces.
 3. Check your R 36,000 SARS Tax Free Savings bar (remember the tax year closes on 28 February) or move your stokvel and emergency fund transfers.
 
-Tip: tap the eye icon at the top of your dashboard to blur all Rand figures before sharing a screenshot.
+Tip: tap the eye icon at the top of your dashboard to blur your balance before sharing a screenshot.
 
 [Start your 5-minute Payday Routine -> https://finflow-za.web.app]
 
