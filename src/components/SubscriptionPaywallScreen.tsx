@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowUpRight, Check, Lock, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, Check, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
   FINFLOW_PLANS,
   type BillingInterval,
@@ -26,7 +26,7 @@ const INCLUDED_FEATURES = [
   'Unlimited bank accounts across 63 currencies',
   'Auto-recurring monthly debit orders & salary tracking',
   'SA bank statement CSV import & auto-categorization',
-  'Custom payday cycles & 5-minute payday routine',
+  'Custom payday cycles & payday checklist',
   'SARS TFSA cap tracker, RA tax-back & debt payoff tools',
   'End-to-end encryption & Two-Factor Authentication (2FA)',
 ] as const;
@@ -137,16 +137,13 @@ export function SubscriptionPaywallScreen({
               />
 
               <div className="p-6 sm:p-7 space-y-5">
-                <div className="space-y-1.5">
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>Activate Your Account</span>
-                  </div>
+                <div className="space-y-1">
                   <h1 className="font-display text-2xl font-extrabold tracking-tight text-[var(--rv-ink)]">
                     Welcome, {firstName}
                   </h1>
                   <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed">
-                    Choose a plan below to unlock your FinFlow dashboard. Cancel anytime from Settings.
+                    Choose a billing plan to activate your FinFlow dashboard. Cancel anytime from
+                    Settings.
                   </p>
                 </div>
 
@@ -221,8 +218,8 @@ export function SubscriptionPaywallScreen({
                   >
                     <span>
                       {busy
-                        ? 'Opening Paystack Checkout…'
-                        : `Continue to Payment — ${selectedPlan.priceLabel}`}
+                        ? 'Opening Paystack checkout…'
+                        : `Continue to payment · ${selectedPlan.priceLabel}`}
                     </span>
                     <span className="w-8 h-8 rounded-full bg-[#E4A93C] text-[#1D2B22] flex items-center justify-center transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                       <ArrowUpRight className="w-4 h-4" strokeWidth={2.4} />

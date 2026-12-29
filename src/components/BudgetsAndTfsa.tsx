@@ -565,7 +565,7 @@ export function BudgetsAndTfsa({
             <button
               type="button"
               onClick={() => {
-                const msg = `FinFlow Shared Budget (${paydayWindow.label}): Shared Total ${formatZAR(sharedTotal)} — My share (${partner.yourSharePercent}%): ${formatZAR(yourShareAmount)}, ${partner.partnerName || 'Partner'}'s share (${100 - partner.yourSharePercent}%): ${formatZAR(partnerShareAmount)}. Join free: https://finflow-za.web.app`;
+                const msg = `FinFlow Shared Budget (${paydayWindow.label}): Shared total ${formatZAR(sharedTotal)}. My share (${partner.yourSharePercent}%): ${formatZAR(yourShareAmount)}, ${partner.partnerName || 'Partner'}'s share (${100 - partner.yourSharePercent}%): ${formatZAR(partnerShareAmount)}. https://finflow-za.web.app`;
                 void navigator.clipboard?.writeText(msg).then(() => {
                   setCopiedPartner(true);
                   window.setTimeout(() => setCopiedPartner(false), 2000);
@@ -574,7 +574,7 @@ export function BudgetsAndTfsa({
               className="h-9 px-4 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold inline-flex items-center gap-1.5 hover:bg-[#1F513F] hover:text-[#FFFDF8] transition-colors cursor-pointer"
             >
               {copiedPartner ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedPartner ? 'Copied for WhatsApp!' : 'Copy Partner Summary'}</span>
+              <span>{copiedPartner ? 'Copied' : 'Copy summary'}</span>
             </button>
           </div>
 

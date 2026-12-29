@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Crown, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { Check, ShieldCheck, X } from 'lucide-react';
 import {
   FINFLOW_PLANS,
   TIER_COMPARISON_ROWS,
@@ -66,16 +66,16 @@ export function ProUpgradeModal({
           <div className="p-6 space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1F513F]/12 text-[#1F513F] dark:text-[#6EE7B7] text-[11px] font-display font-bold mb-1.5">
-                  <Crown className="w-3.5 h-3.5 text-[#D89A32]" />
-                  <span>FinFlow Pro · South Africa</span>
-                </div>
                 <h2 id="pro-upgrade-title" className="font-display text-xl sm:text-2xl font-extrabold text-[var(--rv-ink)]">
-                  Upgrade to Simple, Unlimited Money
+                  FinFlow Pro
                 </h2>
-                {reason && (
+                {reason ? (
                   <p className="text-xs font-semibold text-[#1F513F] dark:text-[#6EE7B7] mt-1">
                     {reason}
+                  </p>
+                ) : (
+                  <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
+                    Unlimited accounts, bank statement CSV imports, and recurring bills.
                   </p>
                 )}
               </div>
@@ -147,9 +147,8 @@ export function ProUpgradeModal({
             </div>
 
             {notice && (
-              <div className="rounded-xl border border-[#C9AA72] bg-[#FAF2DE] dark:bg-[#1E2A23] px-3.5 py-2.5 text-xs text-[var(--rv-ink)] flex items-start gap-2">
-                <Sparkles className="w-4 h-4 text-[#D89A32] shrink-0 mt-0.5" />
-                <span>{notice}</span>
+              <div className="rounded-xl border border-[#C9AA72] bg-[#FAF2DE] dark:bg-[#1E2A23] px-3.5 py-2.5 text-xs text-[var(--rv-ink)]">
+                {notice}
               </div>
             )}
 
@@ -174,8 +173,8 @@ export function ProUpgradeModal({
                 {busy
                   ? 'Connecting Paystack…'
                   : subscription.tier === 'pro'
-                    ? 'Switch Plan via Paystack'
-                    : `Start Pro — ${selectedPlan.priceLabel}`}
+                    ? 'Switch plan via Paystack'
+                    : `Start Pro · ${selectedPlan.priceLabel}`}
               </button>
             </div>
           </div>

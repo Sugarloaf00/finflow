@@ -295,10 +295,7 @@ export function SecurityVaultPanel({
     <section id="security-vault" className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--rv-border)] pb-4">
         <div>
-          <p className="text-xs font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-            Simple Controls
-          </p>
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5 text-[var(--rv-ink)]">
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--rv-ink)]">
             Settings &amp; Backup
           </h2>
         </div>
@@ -335,7 +332,7 @@ export function SecurityVaultPanel({
               </div>
               <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed max-w-2xl">
                 {twoFactorStatus.enabled
-                  ? `Active${formattedEnabledDate ? ` since ${formattedEnabledDate}` : ''} — your sign-in requires a 6-digit authenticator app code (${twoFactorStatus.recoveryCodesRemaining} of 8 recovery codes left).`
+                  ? `Active${formattedEnabledDate ? ` since ${formattedEnabledDate}` : ''}. Sign-in requires a 6-digit authenticator code (${twoFactorStatus.recoveryCodesRemaining} of 8 recovery codes left).`
                   : 'Require a 6-digit code from Google Authenticator, Authy, 1Password, or Apple Passwords whenever you sign in.'}
               </p>
             </div>
@@ -730,7 +727,7 @@ export function SecurityVaultPanel({
               <div className="bg-[#E2EFE7] dark:bg-[#1F513F]/30 border border-[#1F513F]/40 rounded-full h-10 px-4 flex items-center justify-center gap-2">
                 <AnimatedCheckmark size="sm" />
                 <span className="text-xs font-display font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-                  All Clear — Reset Done
+                  Reset complete
                 </span>
               </div>
             ) : confirmingReset ? (
@@ -783,11 +780,8 @@ export function SecurityVaultPanel({
             <div className="rv-bezel-shell" data-testid="settings-currency-card">
               <div className="rv-bezel-core p-5 space-y-3.5 h-full flex flex-col justify-between overflow-visible">
                 <div>
-                  <p className="text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-                    Currency
-                  </p>
-                  <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)] mt-0.5">
-                    {activeCurrency.name} ({activeCurrency.code})
+                  <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
+                    Display currency · {activeCurrency.code}
                   </h3>
                   <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
                     Default currency for balances and totals.
@@ -902,17 +896,17 @@ export function SecurityVaultPanel({
                   </div>
                   <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)] mt-0.5">
                     {isDev
-                      ? 'Developer Account — Full Access'
+                      ? 'Developer account · Full access'
                       : subscription?.tier === 'pro'
-                        ? 'FinFlow Pro — Active'
-                        : 'FinFlow Pro — R 49/mo or R 490/yr'}
+                        ? 'FinFlow Pro · Active'
+                        : 'FinFlow Pro · R 49/mo or R 490/yr'}
                   </h3>
                   <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5 leading-relaxed">
                     {isDev
-                      ? 'Permanent complimentary Pro access for the FinFlow developer account. All other users pay R 49/mo or R 490/yr via Paystack.'
+                      ? 'Complimentary Pro access for the FinFlow developer account. Standard billing is R 49/mo or R 490/yr via Paystack.'
                       : hasProAccess(subscription)
-                        ? 'Full access to unlimited accounts, auto-recurring debit orders, bank CSV import, and SARS calculators. Billed via Paystack.'
-                        : 'Subscribe via Paystack (R 49/mo or R 490/yr) to unlock full dashboard access.'}
+                        ? 'Includes unlimited accounts, recurring debit orders, bank CSV import, and SARS calculators. Billed via Paystack.'
+                        : 'Subscribe via Paystack (R 49/mo or R 490/yr) for full dashboard access.'}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

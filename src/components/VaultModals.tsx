@@ -84,10 +84,10 @@ export function AddTransactionModal({
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 id="add-tx-title" className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
-                Add Money Entry
+                Add entry
               </h2>
               <p className="text-xs text-[var(--rv-ink-muted)]">
-                Record money you spent, earned, or moved. Saved privately on your device.
+                Record a payment out, money in, or transfer between accounts.
               </p>
             </div>
             <button
@@ -110,8 +110,7 @@ export function AddTransactionModal({
                   First, add a bank account
                 </h3>
                 <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed max-w-sm mx-auto">
-                  To keep your Total Balance, Money In, and Money Out 100% in sync, every entry
-                  needs a real account to add to or subtract from.
+                  Every entry updates an account balance so your totals stay accurate.
                 </p>
               </div>
               <div className="flex items-center justify-center gap-2.5">
@@ -474,7 +473,7 @@ export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
           <div className="p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 id="add-acc-title" className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
-              Add South African Account
+              Add bank account
             </h2>
             <button
               type="button"
@@ -672,7 +671,7 @@ export function AddGoalModal({ onClose, onSubmit }: AddGoalModalProps) {
           <div className="p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 id="add-goal-title" className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
-              Create ZAR Savings Goal
+              Create savings goal
             </h2>
             <button
               type="button"
@@ -1074,10 +1073,10 @@ export function AddRecurringBillModal({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 id="add-recurring-title" className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
-                  Add Auto-Recurring Entry
+                  Add recurring bill or salary
                 </h2>
                 <p className="text-xs text-[var(--rv-ink-muted)]">
-                  Set rent, fibre, insurance, or salary once — FinFlow posts it automatically every month.
+                  Set rent, fibre, insurance, or salary once so it posts on schedule each month.
                 </p>
               </div>
               <button
@@ -1242,7 +1241,8 @@ export function AddRecurringBillModal({
                     className="mt-0.5 accent-[#1F513F]"
                   />
                   <span className="text-xs leading-snug text-[var(--rv-ink)]">
-                    <strong>Auto-post every month</strong> — automatically add this entry and update my account balance on day {dueDay || '1'}.
+                    <strong>Auto-post each month.</strong> Adds this entry and updates the account
+                    balance on day {dueDay || '1'}.
                   </span>
                 </label>
 
