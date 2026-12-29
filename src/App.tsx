@@ -936,7 +936,8 @@ export default function App() {
 
   const handleImportBankRows = async (
     accountId: string,
-    rows: Array<Omit<TransactionRecord, 'id' | 'cleared'>>
+    rows: Array<Omit<TransactionRecord, 'id' | 'cleared'>>,
+    options?: { syncClosingBalance?: number | null }
   ) => {
     const baseTs = Date.now();
     const newTxs: TransactionRecord[] = rows.map((row, idx) => ({
@@ -945,19 +946,39 @@ export default function App() {
       cleared: true,
     }));
 
-    // Atomically reduce all imported rows onto current accounts so every single cent syncs!
+    // Sync exact closing balance if requested; otherwise atomically apply every row delta
     let nextAccounts = accounts;
-    for (const tx of newTxs) {
-      nextAccounts = applyTransactionToBalance(nextAccounts, tx, 1);
+    if (
+      options?.syncClosingBalance != null &&
+      Number.isFinite(options.syncClosingBalance)
+    ) {
+      const exactBalance = Math.round(options.syncClosingBalance * 100) / 100;
+      const nowIso = new Date().toISOString();
+      nextAccounts = accounts.map((acc) =>
+        acc.id === accountId ? { ...acc, balance: exactBalance, updatedAtIso: nowIso } : acc
+      );
+    } else {
+      for (const tx of newTxs) {
+        nextAccounts = applyTransactionToBalance(nextAccounts, tx, 1);
+      }
     }
-    const nextTransactions = [...newTxs, ...transactions];
+
+    // Sort newest-first so Home Screen Recent Activity always shows the latest entries
+    const nextTransactions = [...newTxs, ...transactions].sort(
+      (a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)
+    );
 
     setTransactions(nextTransactions);
     setAccounts(nextAccounts);
-    const latestMonth = newTxs[0]?.date.slice(0, 7);
+
+    // Jump Home Screen KPIs, category chart & 6-month chart to the true newest imported month
+    const latestMonth = newTxs
+      .reduce((max, tx) => (tx.date > max ? tx.date : max), '')
+      .slice(0, 7);
     if (latestMonth && /^\d{4}-\d{2}$/.test(latestMonth)) {
       setSelectedMonthKey(latestMonth);
     }
+    setActiveTab('overview');
 
     const key = vaultKeyRef.current;
     if (key && vaultMeta) {
@@ -987,7 +1008,9 @@ export default function App() {
       ]).catch(console.error);
     }
 
-    flashBanner(`Imported ${rows.length} bank statement ${rows.length === 1 ? 'entry' : 'entries'} — balances synced.`);
+    flashBanner(
+      `Imported ${rows.length} bank statement ${rows.length === 1 ? 'entry' : 'entries'} — Home screen updated.`
+    );
   };
 
   const handleGatePasswordLogin = async (input: {

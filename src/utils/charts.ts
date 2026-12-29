@@ -176,8 +176,12 @@ const CATEGORY_COLORS: Record<ExpenseCategory, { color: string; halftoneId: stri
   'Fuel & Transport': { color: '#F59E0B', halftoneId: 'chartDotGold' },
   Connectivity: { color: '#002395', halftoneId: 'chartDotBlue' },
   'Dining & Braai': { color: '#EA580C', halftoneId: 'chartDotRed' },
+  'Shopping & Retail': { color: '#D65572', halftoneId: 'chartDotRed' },
+  'Subscriptions & Entertainment': { color: '#7C3AED', halftoneId: 'chartDotBlue' },
+  'Bank Fees & Transfers': { color: '#64748B', halftoneId: 'chartDotGold' },
   'SARS & Insurance': { color: '#6366F1', halftoneId: 'chartDotBlue' },
   'Income & Salary': { color: '#16A34A', halftoneId: 'chartDotGreen' },
+  'Other Expenses': { color: '#8C7A5B', halftoneId: 'chartDotGold' },
 };
 
 export function buildCategoryDonutSegments(

@@ -26,8 +26,12 @@ export const ALL_EXPENSE_CATEGORIES: ExpenseCategory[] = [
   'Medical Aid',
   'Stokvel & Savings',
   'Dining & Braai',
+  'Shopping & Retail',
+  'Subscriptions & Entertainment',
+  'Bank Fees & Transfers',
   'Income & Salary',
   'SARS & Insurance',
+  'Other Expenses',
 ];
 
 export const BANK_LABELS: Record<BankAccount['bank'], string> = {

@@ -22,8 +22,12 @@ export type ExpenseCategory =
   | 'Medical Aid'
   | 'Stokvel & Savings'
   | 'Dining & Braai'
+  | 'Shopping & Retail'
+  | 'Subscriptions & Entertainment'
+  | 'Bank Fees & Transfers'
   | 'Income & Salary'
-  | 'SARS & Insurance';
+  | 'SARS & Insurance'
+  | 'Other Expenses';
 
 export interface BankAccount {
   id: string;

@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
+import { GoogleGenAI } from '@google/genai';
+import { ALL_EXPENSE_CATEGORIES } from './src/utils/finance.ts';
 import {
   createEmptyTwoFactorState,
   FinFlowDatabase,
@@ -1213,6 +1215,134 @@ export async function createApp(options: CreateAppOptions = {}) {
     }
   );
 
+  // --- API: AI Batch Transaction Categorization (Gemini 2.5 Flash + Graceful Local Fallback) ---
+  app.post('/api/ai/categorize-transactions', rateLimitAuth, async (req: Request, res: Response) => {
+    const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
+    if (rawItems.length === 0) {
+      res.json({ mode: 'local-fallback', results: [] });
+      return;
+    }
+
+    const items = rawItems
+      .slice(0, 150)
+      .filter(
+        (item: unknown): item is {
+          id: string;
+          rawDescription: string;
+          amount: number;
+          type: 'expense' | 'income' | 'transfer';
+          currentCategory?: string;
+        } =>
+          Boolean(
+            item &&
+              typeof item === 'object' &&
+              typeof (item as { id?: unknown }).id === 'string' &&
+              typeof (item as { rawDescription?: unknown }).rawDescription === 'string'
+          )
+      )
+      .map((item: {
+        id: string;
+        rawDescription: string;
+        amount: number;
+        type: 'expense' | 'income' | 'transfer';
+        currentCategory?: string;
+      }) => ({
+        id: item.id.slice(0, 120),
+        rawDescription: item.rawDescription.slice(0, 120),
+        amount: Number.isFinite(Number(item.amount)) ? Number(item.amount) : 0,
+        type:
+          item.type === 'income' || item.type === 'expense' || item.type === 'transfer'
+            ? item.type
+            : 'expense',
+        currentCategory:
+          typeof item.currentCategory === 'string' ? item.currentCategory.slice(0, 60) : '',
+      }));
+
+    if (items.length === 0) {
+      res.json({ mode: 'local-fallback', results: [] });
+      return;
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
+      res.json({ mode: 'local-fallback', results: [] });
+      return;
+    }
+
+    const allowedCategories = ALL_EXPENSE_CATEGORIES;
+    const prompt = [
+      'You are an expert South African and global personal finance transaction classifier.',
+      'For each bank statement entry below, return a JSON array where every element has:',
+      '{ "id": string, "merchant": string, "category": string, "type": "expense" | "income" | "transfer" }',
+      `Strict rules:`,
+      `- "category" MUST be exactly one of: ${allowedCategories.join(', ')}`,
+      '- "merchant" must be a clean, human-readable merchant name (no POS prefixes, card numbers, terminal IDs, or ALL CAPS).',
+      '- Use "transfer" for own-account/inter-account transfers and "Bank Fees & Transfers" for bank fees, ATM withdrawals, and transfers.',
+      '- Use "Income & Salary" for salary, refunds, interest received, dividends, or incoming client payments.',
+      '- Do NOT guess Groceries for non-food merchants. Use "Shopping & Retail" for clothing/electronics/online stores, "Subscriptions & Entertainment" for streaming/software/gym, and "Other Expenses" only if truly unclear.',
+      'Return ONLY the JSON array.',
+      'Transactions:',
+      JSON.stringify(items),
+    ].join('\n');
+
+    try {
+      const ai = new GoogleGenAI({ apiKey });
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('Gemini categorization timeout')), 12_000)
+      );
+      const genPromise = ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+        config: { responseMimeType: 'application/json' },
+      });
+      const response = await Promise.race([genPromise, timeoutPromise]);
+      const text = response.text?.trim() ?? '';
+      if (!text) {
+        res.json({ mode: 'local-fallback', results: [] });
+        return;
+      }
+
+      const cleanedJson = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+      const parsed = JSON.parse(cleanedJson);
+      if (!Array.isArray(parsed)) {
+        res.json({ mode: 'local-fallback', results: [] });
+        return;
+      }
+
+      const validCategorySet = new Set<string>(allowedCategories);
+      const results = parsed
+        .filter(
+          (entry: unknown): entry is {
+            id: string;
+            merchant?: string;
+            category?: string;
+            type?: string;
+          } =>
+            Boolean(entry && typeof entry === 'object' && typeof (entry as { id?: unknown }).id === 'string')
+        )
+        .map((entry) => {
+          const validCategory =
+            typeof entry.category === 'string' && validCategorySet.has(entry.category)
+              ? entry.category
+              : undefined;
+          const validType =
+            entry.type === 'expense' || entry.type === 'income' || entry.type === 'transfer'
+              ? entry.type
+              : undefined;
+          const merchant =
+            typeof entry.merchant === 'string' && entry.merchant.trim().length > 0
+              ? entry.merchant.trim().slice(0, 80)
+              : undefined;
+          return { id: entry.id, merchant, category: validCategory, type: validType };
+        })
+        .filter((entry) => entry.category || entry.merchant || entry.type);
+
+      res.json({ mode: 'gemini-ai', results });
+    } catch {
+      res.json({ mode: 'local-fallback', results: [] });
+    }
+  });
+
   // --- API: Zero-Knowledge Encrypted Vault Sync (AES-256-GCM Ciphertext + SHA-256 Digest) ---
   app.post('/api/vault/sync', requireBearerJwt, (req: AuthenticatedRequest, res: Response) => {
     const claims = req.jwtClaims!;
@@ -1244,7 +1374,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     const { accounts, transactions, budgets, goals } = req.body;
     if (
       !validateEnvelopeArray(accounts, 50) ||
-      !validateEnvelopeArray(transactions, 250) ||
+      !validateEnvelopeArray(transactions, 2000) ||
       !validateEnvelopeArray(budgets, 50) ||
       !validateEnvelopeArray(goals, 50)
     ) {
