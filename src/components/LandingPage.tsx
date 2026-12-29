@@ -108,6 +108,7 @@ const BANK_PREVIEWS: Record<
 
 const PAYDAY_CYCLES = {
   '25': { window: '25 Nov to 24 Dec', status: '10 days remaining', safeToSpend: 'R 11,420.00' },
+  '20': { window: '20 Nov to 19 Dec', status: '5 days remaining', safeToSpend: 'R 6,840.00' },
   '15': { window: '15 Nov to 14 Dec', status: 'Resets tomorrow', safeToSpend: 'R 3,180.00' },
   '1': { window: '01 Dec to 31 Dec', status: '17 days remaining', safeToSpend: 'R 18,320.00' },
 } as const;
@@ -139,7 +140,7 @@ const HOW_IT_WORKS_STEPS = [
   {
     step: '02',
     title: 'Set your payday and debit orders',
-    desc: 'Pick the 25th, 15th, or 1st as your budget start date. Add rent, fibre, medical aid, and salary once so they post on schedule every month.',
+    desc: 'Pick the 25th, 20th, 15th, or 1st as your budget start date. Add rent, fibre, medical aid, and salary once so they post on schedule every month.',
   },
   {
     step: '03',
@@ -840,8 +841,8 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
 
                 <div className="lg:col-span-6 rv-bezel-shell">
                   <div className="rv-bezel-core p-6 space-y-5">
-                    <div className="grid grid-cols-3 p-1 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)]">
-                      {(['25', '15', '1'] as const).map((d) => {
+                    <div className="grid grid-cols-4 p-1 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)]">
+                      {(['25', '20', '15', '1'] as const).map((d) => {
                         const active = payday === d;
                         return (
                           <button
@@ -855,7 +856,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                                 : 'text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)]'
                             }`}
                           >
-                            {d === '1' ? '1st' : `${d}th`} Payday
+                            {d === '1' ? '1st' : `${d}th`}
                           </button>
                         );
                       })}

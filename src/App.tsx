@@ -1913,9 +1913,22 @@ export default function App() {
 
   // --- Computed Analytics ---
 
+  const activePaydayWindow = useMemo(
+    () => (paydayDay !== 1 ? computePaydayWindow(selectedMonthKey, paydayDay) : undefined),
+    [selectedMonthKey, paydayDay]
+  );
+
   const portfolioSummary = useMemo(
-    () => computePortfolioSummary(accounts, transactions, budgets, selectedMonthKey, currencyCode),
-    [accounts, transactions, budgets, selectedMonthKey, currencyCode]
+    () =>
+      computePortfolioSummary(
+        accounts,
+        transactions,
+        budgets,
+        selectedMonthKey,
+        currencyCode,
+        activePaydayWindow
+      ),
+    [accounts, transactions, budgets, selectedMonthKey, currencyCode, activePaydayWindow]
   );
 
   const tfsaAnnualTotal = useMemo(
@@ -2110,6 +2123,7 @@ export default function App() {
               tfsa={tfsaProgress}
               selectedMonthKey={selectedMonthKey}
               currentMonthKey={currentMonthKey}
+              paydayWindow={activePaydayWindow}
               onChangeSelectedMonth={setSelectedMonthKey}
               onNavigateTab={setActiveTab}
               onFilterByCategory={handleFilterByCategory}

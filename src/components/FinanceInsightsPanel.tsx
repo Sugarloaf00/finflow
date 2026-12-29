@@ -18,6 +18,7 @@ interface FinanceInsightsPanelProps {
   tfsa: TfsaProgress;
   selectedMonthKey: string;
   currentMonthKey: string;
+  paydayWindow?: { startIso: string; endIso: string; label?: string };
   onFilterByCategory: (category: ExpenseCategory) => void;
   onOpenTerms: () => void;
 }
@@ -28,6 +29,7 @@ export function FinanceInsightsPanel({
   tfsa,
   selectedMonthKey,
   currentMonthKey,
+  paydayWindow,
   onFilterByCategory,
   onOpenTerms,
 }: FinanceInsightsPanelProps) {
@@ -39,8 +41,9 @@ export function FinanceInsightsPanel({
         tfsa,
         selectedMonthKey,
         currentMonthKey,
+        dateWindowOverride: paydayWindow,
       }),
-    [transactions, summary, tfsa, selectedMonthKey, currentMonthKey]
+    [transactions, summary, tfsa, selectedMonthKey, currentMonthKey, paydayWindow]
   );
 
   if (transactions.length === 0) {

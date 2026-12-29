@@ -70,6 +70,7 @@ export function computeFinanceInsights(input: {
   selectedMonthKey: string;
   currentMonthKey: string;
   todayIso?: string;
+  dateWindowOverride?: { startIso: string; endIso: string; label?: string };
 }): FinanceInsightsReport {
   const {
     transactions,
@@ -78,6 +79,7 @@ export function computeFinanceInsights(input: {
     selectedMonthKey,
     currentMonthKey,
     todayIso = new Date().toISOString().slice(0, 10),
+    dateWindowOverride,
   } = input;
 
   const daysInMonth = getDaysInMonth(selectedMonthKey);
@@ -120,7 +122,10 @@ export function computeFinanceInsights(input: {
       else if (tx.type === 'income') prevMonthIncome += tx.amount;
     }
 
-    if (mk !== selectedMonthKey) continue;
+    const inSelectedWindow = dateWindowOverride
+      ? tx.date >= dateWindowOverride.startIso && tx.date <= dateWindowOverride.endIso
+      : mk === selectedMonthKey;
+    if (!inSelectedWindow) continue;
     if (tx.type === 'expense' || tx.type === 'income') {
       monthTxCount += 1;
     }
@@ -240,7 +245,7 @@ export function computeFinanceInsights(input: {
 
   return {
     monthKey: selectedMonthKey,
-    monthLabel: formatMonthDisplay(selectedMonthKey),
+    monthLabel: dateWindowOverride?.label ?? formatMonthDisplay(selectedMonthKey),
     prevMonthKey,
     prevMonthLabel: formatMonthDisplay(prevMonthKey),
     hasMonthTransactions: monthTxCount > 0,

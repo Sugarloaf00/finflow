@@ -191,7 +191,8 @@ export function computePortfolioSummary(
   transactions: TransactionRecord[],
   budgets: BudgetEnvelope[],
   referenceMonthPrefix: string, // e.g. '2026-12'
-  homeCurrencyOverride?: CurrencyCode
+  homeCurrencyOverride?: CurrencyCode,
+  dateWindowOverride?: { startIso: string; endIso: string }
 ): PortfolioSummary {
   let totalAssets = 0;
   let totalLiabilities = 0;
@@ -217,7 +218,10 @@ export function computePortfolioSummary(
   const spendByCategory = new Map<ExpenseCategory, number>();
 
   for (const tx of transactions) {
-    if (!tx.date.startsWith(referenceMonthPrefix)) continue;
+    const inWindow = dateWindowOverride
+      ? tx.date >= dateWindowOverride.startIso && tx.date <= dateWindowOverride.endIso
+      : tx.date.startsWith(referenceMonthPrefix);
+    if (!inWindow) continue;
     if (tx.type === 'income') {
       monthlyIncome += tx.amount;
     } else if (tx.type === 'expense') {

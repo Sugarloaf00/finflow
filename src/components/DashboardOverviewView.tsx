@@ -25,6 +25,7 @@ interface DashboardOverviewViewProps {
   tfsa: TfsaProgress;
   selectedMonthKey: string;
   currentMonthKey: string;
+  paydayWindow?: { startIso: string; endIso: string; label?: string };
   onChangeSelectedMonth: (monthKey: string) => void;
   onNavigateTab: (tab: DashboardTab) => void;
   onFilterByCategory: (category: ExpenseCategory) => void;
@@ -43,6 +44,7 @@ export function DashboardOverviewView({
   tfsa,
   selectedMonthKey,
   currentMonthKey,
+  paydayWindow,
   onChangeSelectedMonth,
   onNavigateTab,
   onFilterByCategory,
@@ -135,6 +137,7 @@ export function DashboardOverviewView({
           tfsa={tfsaProgressSafe(tfsa)}
           selectedMonthKey={selectedMonthKey}
           currentMonthKey={currentMonthKey}
+          paydayWindow={paydayWindow}
           onFilterByCategory={onFilterByCategory}
           onOpenTerms={onOpenTerms}
         />

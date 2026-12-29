@@ -161,11 +161,12 @@ export function BudgetsAndTfsa({
                 </span>
               </div>
             </div>
-            <div className="inline-flex items-center gap-1 p-1 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)]">
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)]">
               {(
                 [
                   { day: 1, label: '1st' },
                   { day: 15, label: '15th' },
+                  { day: 20, label: '20th' },
                   { day: 25, label: '25th' },
                   { day: 31, label: 'Last day' },
                 ] as const

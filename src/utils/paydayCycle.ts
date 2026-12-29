@@ -1,4 +1,4 @@
-export type PaydayCycleDay = 1 | 15 | 25 | 31;
+export type PaydayCycleDay = 1 | 15 | 20 | 25 | 31;
 
 export interface PaydayWindow {
   paydayDay: PaydayCycleDay;
@@ -20,7 +20,7 @@ const PARTNER_STORAGE_KEY = 'finflow_household_partner';
 export function loadPaydayCycleDay(): PaydayCycleDay {
   try {
     const raw = Number(localStorage.getItem(PAYDAY_STORAGE_KEY));
-    if (raw === 1 || raw === 15 || raw === 25 || raw === 31) return raw;
+    if (raw === 1 || raw === 15 || raw === 20 || raw === 25 || raw === 31) return raw;
   } catch {
     // ignore
   }
