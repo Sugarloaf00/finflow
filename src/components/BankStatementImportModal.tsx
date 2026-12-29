@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   BookmarkPlus,
   CheckCircle2,
@@ -10,6 +11,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { AnimatedCheckmark } from './AnimatedCheckmark';
 import type {
   BankAccount,
   ExpenseCategory,
@@ -77,6 +79,8 @@ export function BankStatementImportModal({
 }: BankStatementImportModalProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const parseRunIdRef = useRef(0);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prefersReducedMotion = Boolean(useReducedMotion());
 
   const [selectedAccountId, setSelectedAccountId] = useState<string>(accounts[0]?.id ?? '');
   const [rawCsv, setRawCsv] = useState<string>('');
@@ -95,7 +99,16 @@ export function BankStatementImportModal({
   const [manualEditedIds, setManualEditedIds] = useState<Record<string, boolean>>({});
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [importSuccess, setImportSuccess] = useState<{ count: number; bank: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
 
   const selectedAccount = accounts.find((a) => a.id === selectedAccountId) ?? null;
 
@@ -285,10 +298,19 @@ export function BankStatementImportModal({
         })),
         { syncClosingBalance }
       );
-      onClose();
+      setImporting(false);
+      setImportSuccess({
+        count: toImport.length,
+        bank: preview?.detectedBank ?? 'Bank',
+      });
+      closeTimerRef.current = setTimeout(
+        () => {
+          onClose();
+        },
+        prefersReducedMotion ? 450 : 850
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to import transactions.');
-    } finally {
       setImporting(false);
     }
   };
@@ -324,6 +346,33 @@ export function BankStatementImportModal({
     >
       <div className="w-full max-w-3xl max-h-[92dvh] rv-bezel-shell flex flex-col">
         <div className="rv-bezel-core p-4 sm:p-6 flex flex-col gap-4 overflow-y-auto">
+          {importSuccess ? (
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="py-10 px-4 flex flex-col items-center text-center gap-4"
+            >
+              <AnimatedCheckmark size="lg" />
+              <div className="space-y-1.5">
+                <h2 className="font-display text-2xl font-extrabold text-[var(--rv-ink)]">
+                  Sorted &amp; Imported
+                </h2>
+                <p className="text-sm text-[var(--rv-ink-muted)] max-w-md mx-auto leading-relaxed">
+                  {importSuccess.count} {importSuccess.count === 1 ? 'entry' : 'entries'} added from{' '}
+                  {importSuccess.bank}. Your Home balance and charts are updated.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="mt-1 h-10 px-6 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold cursor-pointer hover:bg-[#184132] transition-colors"
+              >
+                Done
+              </button>
+            </motion.div>
+          ) : (
+            <>
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
@@ -670,6 +719,8 @@ export function BankStatementImportModal({
               </span>
             </button>
           </div>
+            </>
+          )}
         </div>
       </div>
     </div>

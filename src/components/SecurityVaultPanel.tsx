@@ -25,6 +25,7 @@ import type {
   TwoFactorStatusResponse,
 } from '../lib/jwtApi';
 import { NdebeleBeadStrip, ProteaCornerSprig } from './BotanicalIllustrations';
+import { AnimatedCheckmark } from './AnimatedCheckmark';
 import { ProfileAvatarPicker, type ProfileAvatarId } from './ProfileAvatarPicker';
 import { OtpCodeInput } from './OtpCodeInput';
 import {
@@ -105,6 +106,8 @@ export function SecurityVaultPanel({
 }: SecurityVaultPanelProps) {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [currencySearch, setCurrencySearch] = useState('');
   const [currencyMenuOpen, setCurrencyMenuOpen] = useState(false);
   const currencyDropdownRef = useRef<HTMLDivElement>(null);
@@ -141,11 +144,26 @@ export function SecurityVaultPanel({
   const [copiedKey, setCopiedKey] = useState(false);
   const [copiedRecovery, setCopiedRecovery] = useState(false);
 
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleConfirmReset = async () => {
     setResetting(true);
     try {
       await onResetAllData();
       setConfirmingReset(false);
+      setResetDone(true);
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current);
+      }
+      resetTimerRef.current = setTimeout(() => {
+        setResetDone(false);
+      }, 2000);
     } finally {
       setResetting(false);
     }
@@ -702,11 +720,18 @@ export function SecurityVaultPanel({
                 <span>Start Fresh</span>
               </div>
               <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed">
-                Clear all bank accounts, spending entries, budgets, and savings goals back to R 0.00.
+                Clear all bank accounts, entries, budgets, and savings goals back to 0.00.
               </p>
             </div>
 
-            {confirmingReset ? (
+            {resetDone ? (
+              <div className="bg-[#E2EFE7] dark:bg-[#1F513F]/30 border border-[#1F513F]/40 rounded-full h-10 px-4 flex items-center justify-center gap-2">
+                <AnimatedCheckmark size="sm" />
+                <span className="text-xs font-display font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+                  All Clear — Reset Done
+                </span>
+              </div>
+            ) : confirmingReset ? (
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -731,7 +756,7 @@ export function SecurityVaultPanel({
                 onClick={() => setConfirmingReset(true)}
                 className="w-full h-10 px-4 rounded-full border-[1.5px] border-[#C94A4A] text-[#C94A4A] bg-[var(--rv-surface)] text-xs font-display font-bold hover:bg-[#C94A4A] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
               >
-                Reset Everything to R 0
+                Reset Everything
               </button>
             )}
           </div>

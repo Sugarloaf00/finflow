@@ -1317,7 +1317,7 @@ export async function aiCategorizeBankRows(
   // 1. Try live Gemini AI backend endpoint
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10_000);
+    const timer = setTimeout(() => controller.abort(), 3_500);
     const res = await fetch('/api/ai/categorize-transactions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1334,7 +1334,8 @@ export async function aiCategorizeBankRows(
     });
     clearTimeout(timer);
 
-    if (res.ok) {
+    const contentType = res.headers.get('content-type') ?? '';
+    if (res.ok && contentType.includes('application/json')) {
       const data = (await res.json()) as {
         mode?: string;
         results?: AiCategorizeApiItem[];

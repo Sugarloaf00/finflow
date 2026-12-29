@@ -982,11 +982,15 @@ export default function App() {
 
     const key = vaultKeyRef.current;
     if (key && vaultMeta) {
-      const [txEnv, accEnv] = await Promise.all([
-        upsertLocalEncryptedRecords(key, vaultMeta, 'transactions', newTxs),
-        upsertLocalEncryptedRecords(key, vaultMeta, 'accounts', nextAccounts),
-      ]);
-      setEnvelopes((prev) => ({ ...prev, transactions: txEnv, accounts: accEnv }));
+      try {
+        const [txEnv, accEnv] = await Promise.all([
+          upsertLocalEncryptedRecords(key, vaultMeta, 'transactions', newTxs),
+          upsertLocalEncryptedRecords(key, vaultMeta, 'accounts', nextAccounts),
+        ]);
+        setEnvelopes((prev) => ({ ...prev, transactions: txEnv, accounts: accEnv }));
+      } catch (err) {
+        console.error(err);
+      }
     }
 
     if (jwtSession) {
@@ -998,7 +1002,7 @@ export default function App() {
     const cloudKey = getActiveCloudKey();
     if (authUser && cloudKey && vaultMeta) {
       const updatedAcc = nextAccounts.find((a) => a.id === accountId);
-      await Promise.all([
+      void Promise.all([
         ...newTxs.map((tx) =>
           saveCloudEncryptedRecord(authUser.uid, 'transactions', tx, cloudKey, vaultMeta.keyVersion, false)
         ),
@@ -1518,13 +1522,17 @@ export default function App() {
 
     const key = vaultKeyRef.current;
     if (key && vaultMeta) {
-      await buildEncryptedLocalStore(key, vaultMeta, {
-        accounts: [],
-        transactions: [],
-        budgets: [],
-        goals: [],
-        bills: [],
-      });
+      try {
+        await buildEncryptedLocalStore(key, vaultMeta, {
+          accounts: [],
+          transactions: [],
+          budgets: [],
+          goals: [],
+          bills: [],
+        });
+      } catch (err) {
+        console.error(err);
+      }
     } else {
       clearLocalStore();
     }
@@ -1534,14 +1542,10 @@ export default function App() {
     }
 
     if (authUser) {
-      try {
-        await firebaseClearAllUserSubcollections(authUser.uid);
-      } catch (err) {
-        console.error(err);
-      }
+      void firebaseClearAllUserSubcollections(authUser.uid).catch(console.error);
     }
 
-    flashBanner('All balances and dashboards have been reset to R 0.00.');
+    flashBanner('All balances and dashboards have been reset to 0.00.');
   };
 
   const handleLockAndSignOut = async () => {
