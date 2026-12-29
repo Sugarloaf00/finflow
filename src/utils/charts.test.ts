@@ -4,8 +4,12 @@ import {
   buildBankAllocationBreakdown,
   buildCategoryDonutSegments,
   buildMonthlyCashflowSeries,
+  buildSmoothSvgPath,
+  computeCashflowWindowStats,
   computeNiceAxisMax,
   computeNiceBalanceRange,
+  computeNiceRateRange,
+  formatAxisCurrency,
   shiftMonthKey,
 } from './charts';
 import { computePortfolioSummary } from './finance';
@@ -98,4 +102,36 @@ test('computeNiceAxisMax and computeNiceBalanceRange scale proportionally from s
   const largeRange = computeNiceBalanceRange(220_000, 265_000);
   assert.ok(largeRange.min >= 180_000 && largeRange.min <= 220_000);
   assert.ok(largeRange.max >= 265_000 && largeRange.max <= 300_000);
+});
+
+test('12-month series, window stats, axis currency formatter, rate range, and smooth splines work accurately', () => {
+  const summary = computePortfolioSummary(SEED_ACCOUNTS, SEED_TRANSACTIONS, SEED_BUDGETS, '2026-12');
+  const series12 = buildMonthlyCashflowSeries(SEED_TRANSACTIONS, summary.netWorth, '2026-12', 12);
+  assert.equal(series12.length, 12);
+  assert.equal(series12[0].monthKey, '2026-01');
+  assert.equal(series12[11].monthKey, '2026-12');
+  assert.equal(series12[11].netWorth, summary.netWorth);
+
+  const stats = computeCashflowWindowStats(series12);
+  assert.ok(stats.avgIncome > 0);
+  assert.ok(stats.avgExpenses > 0);
+  assert.equal(stats.totalNetCashflow, Math.round((stats.totalIncome - stats.totalExpenses) * 100) / 100);
+
+  assert.equal(formatAxisCurrency(0, { currencySymbol: 'R' }), 'R 0');
+  assert.equal(formatAxisCurrency(7500, { currencySymbol: 'R' }), 'R 7.5k');
+  assert.equal(formatAxisCurrency(15000, { currencySymbol: 'R' }), 'R 15k');
+  assert.equal(formatAxisCurrency(5211.43, { signed: true, currencySymbol: 'R' }), '+R 5.2k');
+  assert.equal(formatAxisCurrency(-680, { signed: true, currencySymbol: 'R' }), '-R 680');
+
+  const negRateRange = computeNiceRateRange([-12, 8, 21, 34]);
+  assert.equal(negRateRange.min, -25);
+  assert.equal(negRateRange.max, 40);
+
+  const spline = buildSmoothSvgPath([
+    { x: 0, y: 100 },
+    { x: 50, y: 40 },
+    { x: 100, y: 70 },
+    { x: 150, y: 20 },
+  ]);
+  assert.ok(spline.startsWith('M 0.00,100.00 C '));
 });

@@ -1,4 +1,5 @@
 import type { BankAccount, ExpenseCategory, TransactionRecord } from '../types/finance';
+import { getActiveCurrencySymbol } from '../config/countryThemes';
 import type { CategorySpendItem } from './finance';
 
 export interface MonthlyCashflowPoint {
@@ -9,6 +10,19 @@ export interface MonthlyCashflowPoint {
   netCashflow: number;
   savingsRatePercent: number;
   netWorth: number;
+  txCount: number;
+}
+
+export interface CashflowWindowStats {
+  avgIncome: number;
+  avgExpenses: number;
+  totalIncome: number;
+  totalExpenses: number;
+  totalNetCashflow: number;
+  activeMonthsCount: number;
+  positiveMonthsCount: number;
+  peakNetWorthIdx: number;
+  lowNetWorthIdx: number;
 }
 
 export interface DonutSegment {
@@ -90,13 +104,17 @@ export function formatMonthWindowLabel(points: Array<{ monthKey: string }>): str
   return `${SHORT_MONTHS[first.monthIndex]} ${first.year} – ${SHORT_MONTHS[last.monthIndex]} ${last.year}`;
 }
 
-export function buildSixMonthSlots(endMonthKey: string): Array<{
+export function buildMonthSlots(
+  endMonthKey: string,
+  monthCount = 6
+): Array<{
   monthKey: string;
   label: string;
   year: number;
 }> {
+  const safeCount = Math.max(2, Math.min(24, Math.round(monthCount)));
   const slots: Array<{ monthKey: string; label: string; year: number }> = [];
-  for (let offset = -5; offset <= 0; offset++) {
+  for (let offset = -(safeCount - 1); offset <= 0; offset++) {
     const mk = shiftMonthKey(endMonthKey, offset);
     const { year, monthIndex } = parseMonthKey(mk);
     slots.push({
@@ -108,22 +126,36 @@ export function buildSixMonthSlots(endMonthKey: string): Array<{
   return slots;
 }
 
+export function buildSixMonthSlots(endMonthKey: string): Array<{
+  monthKey: string;
+  label: string;
+  year: number;
+}> {
+  return buildMonthSlots(endMonthKey, 6);
+}
+
 export function buildMonthlyCashflowSeries(
   transactions: TransactionRecord[],
   currentNetWorth: number,
-  endMonthKey = '2026-12'
+  endMonthKey = '2026-12',
+  monthCount = 6
 ): MonthlyCashflowPoint[] {
-  const txByMonth = new Map<string, { income: number; expenses: number }>();
+  const txByMonth = new Map<string, { income: number; expenses: number; txCount: number }>();
 
   for (const tx of transactions) {
     const key = tx.date.slice(0, 7);
-    const current = txByMonth.get(key) ?? { income: 0, expenses: 0 };
-    if (tx.type === 'income') current.income += tx.amount;
-    if (tx.type === 'expense') current.expenses += tx.amount;
+    const current = txByMonth.get(key) ?? { income: 0, expenses: 0, txCount: 0 };
+    if (tx.type === 'income') {
+      current.income += tx.amount;
+      current.txCount += 1;
+    } else if (tx.type === 'expense') {
+      current.expenses += tx.amount;
+      current.txCount += 1;
+    }
     txByMonth.set(key, current);
   }
 
-  const slots = buildSixMonthSlots(endMonthKey);
+  const slots = buildMonthSlots(endMonthKey, monthCount);
   const spansMultipleYears = slots[0].year !== slots[slots.length - 1].year;
 
   const rawPoints = slots.map((slot, index) => {
@@ -132,19 +164,31 @@ export function buildMonthlyCashflowSeries(
     const expenses = Math.round((live?.expenses ?? 0) * 100) / 100;
     const netCashflow = Math.round((income - expenses) * 100) / 100;
     const savingsRatePercent =
-      income > 0 ? Math.max(-100, Math.min(100, Math.round((netCashflow / income) * 100))) : 0;
+      income > 0
+        ? Math.max(-100, Math.min(100, Math.round((netCashflow / income) * 100)))
+        : expenses > 0
+          ? -100
+          : 0;
 
     const showShortYear =
-      spansMultipleYears && (index === 0 || slot.label === 'Jan');
+      spansMultipleYears &&
+      monthCount <= 6 &&
+      (index === 0 || slot.label === 'Jan');
+
+    const compact12Label =
+      monthCount > 6 && slot.label === 'Jan'
+        ? `${slot.label} '${String(slot.year).slice(-2)}`
+        : slot.label;
 
     return {
       monthKey: slot.monthKey,
-      label: showShortYear ? `${slot.label} '${String(slot.year).slice(-2)}` : slot.label,
+      label: monthCount > 6 ? compact12Label : showShortYear ? `${slot.label} '${String(slot.year).slice(-2)}` : slot.label,
       income,
       expenses,
       netCashflow,
       savingsRatePercent,
       netWorth: 0,
+      txCount: live?.txCount ?? 0,
     };
   });
 
@@ -164,6 +208,155 @@ export function buildMonthlyCashflowSeries(
   }
 
   return rawPoints;
+}
+
+export function computeCashflowWindowStats(
+  points: MonthlyCashflowPoint[]
+): CashflowWindowStats {
+  if (points.length === 0) {
+    return {
+      avgIncome: 0,
+      avgExpenses: 0,
+      totalIncome: 0,
+      totalExpenses: 0,
+      totalNetCashflow: 0,
+      activeMonthsCount: 0,
+      positiveMonthsCount: 0,
+      peakNetWorthIdx: 0,
+      lowNetWorthIdx: 0,
+    };
+  }
+
+  let totalIncome = 0;
+  let totalExpenses = 0;
+  let activeMonthsCount = 0;
+  let positiveMonthsCount = 0;
+  let peakNetWorthIdx = 0;
+  let lowNetWorthIdx = 0;
+
+  points.forEach((pt, idx) => {
+    totalIncome += pt.income;
+    totalExpenses += pt.expenses;
+    if (pt.income > 0 || pt.expenses > 0) {
+      activeMonthsCount += 1;
+      if (pt.netCashflow >= 0) {
+        positiveMonthsCount += 1;
+      }
+    }
+    if (pt.netWorth >= points[peakNetWorthIdx].netWorth) {
+      peakNetWorthIdx = idx;
+    }
+    if (pt.netWorth < points[lowNetWorthIdx].netWorth) {
+      lowNetWorthIdx = idx;
+    }
+  });
+
+  const denom = activeMonthsCount > 0 ? activeMonthsCount : points.length;
+  return {
+    avgIncome: Math.round((totalIncome / denom) * 100) / 100,
+    avgExpenses: Math.round((totalExpenses / denom) * 100) / 100,
+    totalIncome: Math.round(totalIncome * 100) / 100,
+    totalExpenses: Math.round(totalExpenses * 100) / 100,
+    totalNetCashflow: Math.round((totalIncome - totalExpenses) * 100) / 100,
+    activeMonthsCount,
+    positiveMonthsCount,
+    peakNetWorthIdx,
+    lowNetWorthIdx,
+  };
+}
+
+/**
+ * Formats Y-axis and compact bar callout ticks cleanly without noisy `.00` suffixes
+ * (e.g. R 0, R 250, R 7.5k, R 15k, R 22.5k, R 1.2M).
+ */
+export function formatAxisCurrency(
+  amount: number,
+  options: { signed?: boolean; currencySymbol?: string } = {}
+): string {
+  const sym = options.currencySymbol ?? getActiveCurrencySymbol();
+  const gap = sym === 'R' || sym.length > 1 ? ' ' : '';
+  const abs = Math.abs(amount);
+
+  let numStr: string;
+  if (abs === 0) {
+    numStr = '0';
+  } else if (abs >= 1_000_000) {
+    const m = (abs / 1_000_000).toFixed(abs >= 10_000_000 ? 1 : 2).replace(/\.?0+$/, '');
+    numStr = `${m}M`;
+  } else if (abs >= 1_000) {
+    const k = (abs / 1_000).toFixed(abs % 1_000 === 0 ? 0 : 1).replace(/\.0$/, '');
+    numStr = `${k}k`;
+  } else if (Number.isInteger(Math.round(abs * 100) / 100)) {
+    numStr = String(Math.round(abs));
+  } else {
+    numStr = abs.toFixed(2);
+  }
+
+  if (amount < 0) return `-${sym}${gap}${numStr}`;
+  if (options.signed && amount > 0) return `+${sym}${gap}${numStr}`;
+  return `${sym}${gap}${numStr}`;
+}
+
+/**
+ * Builds a Fritsch-Carlson monotone cubic Bezier SVG path through (x, y) points.
+ * Smooth like an editorial curve, with zero overshoot past data extrema.
+ */
+export function buildSmoothSvgPath(points: Array<{ x: number; y: number }>): string {
+  if (points.length === 0) return '';
+  if (points.length === 1) return `M ${points[0].x},${points[0].y}`;
+  if (points.length === 2) {
+    return `M ${points[0].x},${points[0].y} L ${points[1].x},${points[1].y}`;
+  }
+
+  const n = points.length;
+  const dx: number[] = [];
+  const dy: number[] = [];
+  const slopes: number[] = [];
+
+  for (let i = 0; i < n - 1; i++) {
+    const dxi = points[i + 1].x - points[i].x || 1;
+    const dyi = points[i + 1].y - points[i].y;
+    dx.push(dxi);
+    dy.push(dyi);
+    slopes.push(dyi / dxi);
+  }
+
+  const tangents: number[] = [slopes[0]];
+  for (let i = 1; i < n - 1; i++) {
+    const m0 = slopes[i - 1];
+    const m1 = slopes[i];
+    if (m0 * m1 <= 0) {
+      tangents.push(0);
+    } else {
+      const common = dx[i - 1] + dx[i];
+      tangents.push((3 * common) / ((common + dx[i]) / m0 + (common + dx[i - 1]) / m1));
+    }
+  }
+  tangents.push(slopes[n - 2]);
+
+  let d = `M ${points[0].x.toFixed(2)},${points[0].y.toFixed(2)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = points[i];
+    const p1 = points[i + 1];
+    const seg = dx[i] / 3;
+    const cp1x = p0.x + seg;
+    const cp1y = p0.y + tangents[i] * seg;
+    const cp2x = p1.x - seg;
+    const cp2y = p1.y - tangents[i + 1] * seg;
+    d += ` C ${cp1x.toFixed(2)},${cp1y.toFixed(2)} ${cp2x.toFixed(2)},${cp2y.toFixed(2)} ${p1.x.toFixed(2)},${p1.y.toFixed(2)}`;
+  }
+  return d;
+}
+
+export function buildSmoothAreaPath(
+  points: Array<{ x: number; y: number }>,
+  baselineY: number
+): string {
+  if (points.length === 0) return '';
+  const curve = buildSmoothSvgPath(points);
+  const first = points[0];
+  const last = points[points.length - 1];
+  return `${curve} L ${last.x.toFixed(2)},${baselineY.toFixed(2)} L ${first.x.toFixed(2)},${baselineY.toFixed(2)} Z`;
 }
 
 // South African flag-inspired editorial palette for chart categories
@@ -299,7 +492,7 @@ export function buildBankAllocationBreakdown(accounts: BankAccount[]): {
 /**
  * Computes a clean, human-friendly upper Y-axis ceiling that adapts proportionally
  * from small amounts (e.g. R 50 -> R 60, R 250 -> R 300) up to large balances
- * (e.g. R 54,800 -> R 60,000, R 420,000 -> R 500,000).
+ * (e.g. R 54,800 -> R 80,000, R 320,000 -> R 400,000).
  */
 export function computeNiceAxisMax(rawMax: number): number {
   if (!Number.isFinite(rawMax) || rawMax <= 0) {
@@ -349,4 +542,33 @@ export function computeNiceBalanceRange(
     min: Math.round(min * 100) / 100,
     max: Math.round(max * 100) / 100,
   };
+}
+
+/**
+ * Computes clean [min, max] percentage bounds for savings rate charts,
+ * supporting negative months (when expenses exceed income) instead of clamping at 0%.
+ */
+export function computeNiceRateRange(rates: number[]): { min: number; max: number } {
+  if (rates.length === 0) return { min: 0, max: 60 };
+  const minRate = Math.min(0, ...rates);
+  const maxRate = Math.max(20, ...rates);
+
+  const min =
+    minRate >= 0
+      ? 0
+      : minRate >= -20
+        ? -25
+        : minRate >= -45
+          ? -50
+          : -100;
+  const max =
+    maxRate <= 35
+      ? 40
+      : maxRate <= 55
+        ? 60
+        : maxRate <= 75
+          ? 80
+          : 100;
+
+  return { min, max };
 }
