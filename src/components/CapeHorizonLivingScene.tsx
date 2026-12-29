@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { HADEDA_CALL_EVENT, playHadedaCall } from '../utils/hadedaAudio';
 
 /**
  * Zero-GPU, Zero-Credit 2.5D Procedural Game Animation Engine for FinFlow's Login Horizon:
@@ -28,6 +29,7 @@ interface BirdRigRefs {
 }
 
 export function LivingHadedaFlock() {
+  const [callingBird, setCallingBird] = useState<'lead' | 'mate' | 'scout' | null>(null);
   const leadFlightRef = useRef<HTMLDivElement | null>(null);
   const leadBodyRef = useRef<SVGGElement | null>(null);
   const leadBackWingRef = useRef<SVGGElement | null>(null);
@@ -200,6 +202,15 @@ export function LivingHadedaFlock() {
     return () => window.cancelAnimationFrame(rafId);
   }, []);
 
+  useEffect(() => {
+    const onCall = (e: Event) => {
+      const detail = (e as CustomEvent<{ calling: boolean; birdId?: 'lead' | 'mate' | 'scout' }>).detail;
+      setCallingBird(detail?.calling ? detail.birdId ?? 'lead' : null);
+    };
+    window.addEventListener(HADEDA_CALL_EVENT, onCall);
+    return () => window.removeEventListener(HADEDA_CALL_EVENT, onCall);
+  }, []);
+
   return (
     <div
       aria-hidden="true"
@@ -208,11 +219,14 @@ export function LivingHadedaFlock() {
       <div
         ref={leadFlightRef}
         data-testid="hadeda-ibis"
+        title="Click to hear the South African Hadeda Ibis call"
+        onClick={() => playHadedaCall({ volume: 0.54, birdId: 'lead' })}
         style={{ transform: 'translate3d(18vw, 8px, 0)' }}
-        className="absolute top-1 sm:top-2 left-0 will-change-transform"
+        className="pointer-events-auto cursor-pointer absolute top-1 sm:top-2 left-0 will-change-transform"
       >
         <RealisticHadedaSvg
           idPrefix="hadeda-lead"
+          isCalling={callingBird === 'lead'}
           className="w-36 h-24 sm:w-44 sm:h-28 drop-shadow-[0_4px_8px_rgba(35,33,29,0.09)]"
           bodyRef={leadBodyRef}
           backWingRef={leadBackWingRef}
@@ -224,11 +238,14 @@ export function LivingHadedaFlock() {
 
       <div
         ref={mateFlightRef}
+        title="Click to hear the South African Hadeda Ibis call"
+        onClick={() => playHadedaCall({ volume: 0.48, birdId: 'mate' })}
         style={{ transform: 'translate3d(56vw, 36px, 0) scale(0.8)' }}
-        className="absolute top-6 sm:top-8 left-0 opacity-92 will-change-transform"
+        className="pointer-events-auto cursor-pointer absolute top-6 sm:top-8 left-0 opacity-92 will-change-transform"
       >
         <RealisticHadedaSvg
           idPrefix="hadeda-mate"
+          isCalling={callingBird === 'mate'}
           className="w-34 h-22 sm:w-40 sm:h-26 drop-shadow-[0_3px_6px_rgba(35,33,29,0.07)]"
           bodyRef={mateBodyRef}
           backWingRef={mateBackWingRef}
@@ -245,6 +262,7 @@ export function LivingHadedaFlock() {
       >
         <RealisticHadedaSvg
           idPrefix="hadeda-scout"
+          isCalling={callingBird === 'scout'}
           className="w-32 h-20 sm:w-36 sm:h-24"
           bodyRef={scoutBodyRef}
           backWingRef={scoutBackWingRef}
@@ -259,6 +277,7 @@ export function LivingHadedaFlock() {
 
 function RealisticHadedaSvg({
   idPrefix,
+  isCalling = false,
   className,
   bodyRef,
   backWingRef,
@@ -267,6 +286,7 @@ function RealisticHadedaSvg({
   frontTipRef,
 }: {
   idPrefix: string;
+  isCalling?: boolean;
   className?: string;
   bodyRef: React.RefObject<SVGGElement | null>;
   backWingRef: React.RefObject<SVGGElement | null>;
@@ -415,6 +435,14 @@ function RealisticHadedaSvg({
           strokeWidth="1.6"
           strokeLinecap="round"
         />
+
+        {/* Subtle acoustic call arcs rippling from beak when "Haa-de-dah!" plays */}
+        {isCalling && (
+          <g stroke="#1F513F" strokeLinecap="round" fill="none">
+            <path d="M225 78 Q232 84 227 92" strokeWidth="1.6" strokeOpacity="0.72" className="animate-ping" />
+            <path d="M230 74 Q238 83 232 95" strokeWidth="1.3" strokeOpacity="0.48" />
+          </g>
+        )}
 
         {/* === NEAR / FOREGROUND 2-JOINT ARTICULATED WING === */}
         <g ref={frontWingRef} style={{ transformOrigin: '116px 73px' }}>

@@ -1,0 +1,6 @@
+hadeda-call.mp3
+Species: Bostrychia hagedash (Hadada Ibis)
+Location: Garden Route District Municipality, Western Cape, South Africa
+Recorded by: Shaun Swanepoel (via iNaturalist observation / sound 1770626)
+License: Creative Commons Attribution 4.0 International (CC BY 4.0) — https://creativecommons.org/licenses/by/4.0/
+Changes made: Trimmed to 3.80s excerpt with high-pass/low-pass filtering and fade-in/fade-out.
