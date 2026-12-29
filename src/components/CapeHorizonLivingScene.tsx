@@ -2,13 +2,13 @@ import { useEffect, useRef } from 'react';
 
 /**
  * Zero-GPU, Zero-Credit 2.5D Procedural Game Animation Engine for FinFlow's Login Horizon:
- * 1. Multi-jointed Flap-and-Glide Hadeda Ibis (Bostrychia hagedash) with iridescent emerald-turquoise
- *    wing coverts, white cheek stripe, pearl eye ring, and crimson culmen ridge.
- * 2. Multi-layered Wind-Rigged King Proteas (Protea cynaroides) with independent stem flex,
- *    rustling glossy fynbos leaves, imbricate scaly base cup, golden-ochre inner collar, silky white
- *    floret dome, and fluttering downy-edged rose bracts.
- * 3. Procedural 2D Canvas Table Bay Watercolor Swells, Beach Shorebreak & Sunrise Caustics
- *    matched to finflow_sa_mountain_horizon.webp.
+ * 1. Multi-jointed Flap-and-Glide Hadeda Ibis flock (Bostrychia hagedash) with scalloped iridescent
+ *    sage-emerald-bronze wing coverts, white cheek stripe, pearl eye ring, and crimson culmen ridge.
+ * 2. Multi-layered Wind-Rigged Botanical Watercolor-and-Ink King Proteas (Protea cynaroides) with
+ *    organic curved woody stems, asymmetrical rustling fynbos leaves & sprigs, 3-row imbricate
+ *    chalice scales, olive-gold stamen collar, 3/4-tilted feathered floret cushion, and fluttering
+ *    downy-edged rose-blush bracts matching FinFlow's heirloom watercolor art style.
+ * 3. Procedural 2D Canvas Table Bay Watercolor Swells, Beach Shorebreak & Sunrise Caustics.
  */
 
 function prefersReducedMotion(): boolean {
@@ -18,10 +18,15 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-/**
- * 2.5D Skeletal Hadeda Ibis (Bostrychia hagedash)
- * Driven by a lightweight rAF loop updating DOM transforms directly (zero React re-renders).
- */
+interface BirdRigRefs {
+  flight: HTMLDivElement | null;
+  body: SVGGElement | null;
+  backWing: SVGGElement | null;
+  backTip: SVGGElement | null;
+  frontWing: SVGGElement | null;
+  frontTip: SVGGElement | null;
+}
+
 export function LivingHadedaFlock() {
   const leadFlightRef = useRef<HTMLDivElement | null>(null);
   const leadBodyRef = useRef<SVGGElement | null>(null);
@@ -36,6 +41,13 @@ export function LivingHadedaFlock() {
   const mateBackTipRef = useRef<SVGGElement | null>(null);
   const mateFrontWingRef = useRef<SVGGElement | null>(null);
   const mateFrontTipRef = useRef<SVGGElement | null>(null);
+
+  const scoutFlightRef = useRef<HTMLDivElement | null>(null);
+  const scoutBodyRef = useRef<SVGGElement | null>(null);
+  const scoutBackWingRef = useRef<SVGGElement | null>(null);
+  const scoutBackTipRef = useRef<SVGGElement | null>(null);
+  const scoutFrontWingRef = useRef<SVGGElement | null>(null);
+  const scoutFrontTipRef = useRef<SVGGElement | null>(null);
 
   useEffect(() => {
     if (prefersReducedMotion()) return;
@@ -53,49 +65,35 @@ export function LivingHadedaFlock() {
         scale: number;
         flapFreq: number;
       },
-      refs: {
-        flight: HTMLDivElement | null;
-        body: SVGGElement | null;
-        backWing: SVGGElement | null;
-        backTip: SVGGElement | null;
-        frontWing: SVGGElement | null;
-        frontTip: SVGGElement | null;
-      }
+      refs: BirdRigRefs
     ) => {
       if (!refs.flight) return;
       const localT = tSec + opts.timeOffset;
-      const progress = ((localT % opts.cycleDuration) + opts.cycleDuration) / opts.cycleDuration;
-      const wrapped = progress % 1;
+      const wrapped = (((localT % opts.cycleDuration) + opts.cycleDuration) % opts.cycleDuration) / opts.cycleDuration;
 
-      // Cross viewport from -18vw to +112vw with gentle thermal wave
-      const xVw = -18 + wrapped * 130;
+      // Cross viewport from -16vw to +110vw so evenly staggered birds keep the Cape sky alive
+      const xVw = -16 + wrapped * 126;
       const thermalY =
         opts.baseY +
-        Math.sin(wrapped * Math.PI * 2.4) * opts.waveAmpY +
-        Math.cos(wrapped * Math.PI * 5.1) * (opts.waveAmpY * 0.32);
+        Math.sin(wrapped * Math.PI * 2.3) * opts.waveAmpY +
+        Math.cos(wrapped * Math.PI * 4.8) * (opts.waveAmpY * 0.3);
 
-      // Natural flap-and-glide cadence: ~3.6s active wingbeats followed by ~1.9s thermal soar
-      const cadencePeriod = 5.5;
+      // Authentic Hadeda flap-and-glide rhythm: 4 deep wingbeats followed by an outstretched thermal glide
+      const cadencePeriod = 5.4;
       const cadencePhase = (localT % cadencePeriod) / cadencePeriod;
-      // Smooth cosine window: active flapping for [0..0.66], outstretched thermal glide for [0.66..1.0]
       let flapEnvelope = 1;
       if (cadencePhase > 0.62 && cadencePhase < 0.94) {
         const g = (cadencePhase - 0.62) / 0.32;
-        // Smooth dip down to 0.08 during glide, then smooth ramp back up
         flapEnvelope = 1 - 0.92 * Math.sin(g * Math.PI);
       }
 
       const omega = localT * opts.flapFreq * Math.PI * 2;
       const primaryStroke = Math.sin(omega) * flapEnvelope;
-      // Outer primary feathers lag the inner shoulder by ~0.68 rad (realistic whip/camber)
       const tipLagStroke = Math.sin(omega - 0.68) * flapEnvelope;
 
-      // Body counter-recoil and subtle pitch into climbs
-      const bodyLift = -primaryStroke * 3.4 - (1 - flapEnvelope) * 1.8;
-      const pitchDeg =
-        Math.cos(wrapped * Math.PI * 2.4) * -2.6 + primaryStroke * 1.6;
+      const bodyLift = -primaryStroke * 3.2 - (1 - flapEnvelope) * 1.6;
+      const pitchDeg = Math.cos(wrapped * Math.PI * 2.3) * -2.4 + primaryStroke * 1.5;
 
-      // Soft fade in/out at screen edges
       const opacity =
         wrapped < 0.05
           ? wrapped / 0.05
@@ -110,25 +108,23 @@ export function LivingHadedaFlock() {
         refs.body.style.transform = `translate3d(0, ${bodyLift.toFixed(2)}px, 0) rotate(${pitchDeg.toFixed(2)}deg)`;
       }
 
-      // 2.5D wing foreshortening: upstroke lifts high (scaleY ~ 1.0, neg angle),
-      // downstroke sweeps below body plane (scaleY flips/compresses smoothly & angles forward)
-      const glideDihedral = (1 - flapEnvelope) * -7;
+      const glideDihedral = (1 - flapEnvelope) * -6.5;
       if (refs.frontWing) {
-        const rot = primaryStroke * 26 + glideDihedral;
-        const sy = 0.86 - primaryStroke * 0.34;
+        const rot = primaryStroke * 25 + glideDihedral;
+        const sy = 0.88 - primaryStroke * 0.33;
         refs.frontWing.style.transform = `rotate(${rot.toFixed(2)}deg) scaleY(${sy.toFixed(3)})`;
       }
       if (refs.frontTip) {
-        const tipRot = tipLagStroke * 19;
+        const tipRot = tipLagStroke * 18;
         refs.frontTip.style.transform = `rotate(${tipRot.toFixed(2)}deg)`;
       }
       if (refs.backWing) {
-        const rot = primaryStroke * 20 + glideDihedral * 0.8 - 5;
-        const sy = 0.88 - primaryStroke * 0.26;
+        const rot = primaryStroke * 19 + glideDihedral * 0.8 - 5;
+        const sy = 0.9 - primaryStroke * 0.25;
         refs.backWing.style.transform = `rotate(${rot.toFixed(2)}deg) scaleY(${sy.toFixed(3)})`;
       }
       if (refs.backTip) {
-        const tipRot = tipLagStroke * 15;
+        const tipRot = tipLagStroke * 14;
         refs.backTip.style.transform = `rotate(${tipRot.toFixed(2)}deg)`;
       }
     };
@@ -136,15 +132,16 @@ export function LivingHadedaFlock() {
     const tick = (now: number) => {
       if (!document.hidden) {
         const tSec = (now - start) / 1000;
+        // 3 phase-locked birds across a 24s cycle (offsets 3.5s, 11.5s, 19.5s -> always 1-2 birds visible)
         animateBird(
           tSec,
           {
-            cycleDuration: 21,
-            timeOffset: 4.4,
+            cycleDuration: 24,
+            timeOffset: 4.5,
             baseY: 6,
-            waveAmpY: 11,
+            waveAmpY: 10,
             scale: 1,
-            flapFreq: 1.55,
+            flapFreq: 1.52,
           },
           {
             flight: leadFlightRef.current,
@@ -159,12 +156,12 @@ export function LivingHadedaFlock() {
         animateBird(
           tSec,
           {
-            cycleDuration: 24.5,
-            timeOffset: 15.2,
-            baseY: 36,
-            waveAmpY: 9,
+            cycleDuration: 24,
+            timeOffset: 12.5,
+            baseY: 34,
+            waveAmpY: 8.5,
             scale: 0.8,
-            flapFreq: 1.68,
+            flapFreq: 1.66,
           },
           {
             flight: mateFlightRef.current,
@@ -173,6 +170,26 @@ export function LivingHadedaFlock() {
             backTip: mateBackTipRef.current,
             frontWing: mateFrontWingRef.current,
             frontTip: mateFrontTipRef.current,
+          }
+        );
+
+        animateBird(
+          tSec,
+          {
+            cycleDuration: 24,
+            timeOffset: 20.5,
+            baseY: 18,
+            waveAmpY: 7,
+            scale: 0.64,
+            flapFreq: 1.74,
+          },
+          {
+            flight: scoutFlightRef.current,
+            body: scoutBodyRef.current,
+            backWing: scoutBackWingRef.current,
+            backTip: scoutBackTipRef.current,
+            frontWing: scoutFrontWingRef.current,
+            frontTip: scoutFrontTipRef.current,
           }
         );
       }
@@ -196,7 +213,7 @@ export function LivingHadedaFlock() {
       >
         <RealisticHadedaSvg
           idPrefix="hadeda-lead"
-          className="w-36 h-24 sm:w-46 sm:h-30 drop-shadow-[0_4px_8px_rgba(35,33,29,0.10)]"
+          className="w-36 h-24 sm:w-44 sm:h-28 drop-shadow-[0_4px_8px_rgba(35,33,29,0.09)]"
           bodyRef={leadBodyRef}
           backWingRef={leadBackWingRef}
           backTipRef={leadBackTipRef}
@@ -207,17 +224,33 @@ export function LivingHadedaFlock() {
 
       <div
         ref={mateFlightRef}
-        style={{ transform: 'translate3d(58vw, 38px, 0) scale(0.8)' }}
-        className="absolute top-6 sm:top-9 left-0 opacity-92 will-change-transform"
+        style={{ transform: 'translate3d(56vw, 36px, 0) scale(0.8)' }}
+        className="absolute top-6 sm:top-8 left-0 opacity-92 will-change-transform"
       >
         <RealisticHadedaSvg
           idPrefix="hadeda-mate"
-          className="w-34 h-22 sm:w-42 sm:h-28 drop-shadow-[0_3px_6px_rgba(35,33,29,0.08)]"
+          className="w-34 h-22 sm:w-40 sm:h-26 drop-shadow-[0_3px_6px_rgba(35,33,29,0.07)]"
           bodyRef={mateBodyRef}
           backWingRef={mateBackWingRef}
           backTipRef={mateBackTipRef}
           frontWingRef={mateFrontWingRef}
           frontTipRef={mateFrontTipRef}
+        />
+      </div>
+
+      <div
+        ref={scoutFlightRef}
+        style={{ transform: 'translate3d(-24vw, 20px, 0) scale(0.64)' }}
+        className="absolute top-3 sm:top-5 left-0 opacity-78 will-change-transform"
+      >
+        <RealisticHadedaSvg
+          idPrefix="hadeda-scout"
+          className="w-32 h-20 sm:w-36 sm:h-24"
+          bodyRef={scoutBodyRef}
+          backWingRef={scoutBackWingRef}
+          backTipRef={scoutBackTipRef}
+          frontWingRef={scoutFrontWingRef}
+          frontTipRef={scoutFrontTipRef}
         />
       </div>
     </div>
@@ -250,38 +283,38 @@ function RealisticHadedaSvg({
       className={className}
     >
       <defs>
-        {/* Soft ash-brown & olive-taupe Hadeda body plumage */}
+        {/* Warm olive-taupe & ash-brown Hadeda body plumage (Reference Photo 3) */}
         <linearGradient id={`${idPrefix}-body`} x1="56" y1="62" x2="164" y2="96" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#7C7265" />
-          <stop offset="48%" stopColor="#6B6258" />
-          <stop offset="100%" stopColor="#534C45" />
+          <stop offset="0%" stopColor="#7A6E5E" />
+          <stop offset="52%" stopColor="#695F53" />
+          <stop offset="100%" stopColor="#524A42" />
         </linearGradient>
 
         <linearGradient id={`${idPrefix}-neck`} x1="132" y1="56" x2="176" y2="76" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#8A8177" />
-          <stop offset="60%" stopColor="#716961" />
-          <stop offset="100%" stopColor="#5B554E" />
+          <stop offset="0%" stopColor="#8A8279" />
+          <stop offset="60%" stopColor="#706962" />
+          <stop offset="100%" stopColor="#5A544E" />
         </linearGradient>
 
-        {/* Authentic metallic iridescent turquoise-emerald-bronze greater & median coverts */}
-        <linearGradient id={`${idPrefix}-iridescent`} x1="118" y1="68" x2="54" y2="24" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#738458" />
-          <stop offset="28%" stopColor="#4B9A7C" />
-          <stop offset="64%" stopColor="#64BFA0" />
-          <stop offset="100%" stopColor="#2F6B57" />
+        {/* Natural feathered metallic sage-emerald-bronze iridescence (Reference Photos 3 & 4) */}
+        <linearGradient id={`${idPrefix}-iridescent`} x1="120" y1="70" x2="58" y2="28" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#736C55" />
+          <stop offset="30%" stopColor="#5B7E60" />
+          <stop offset="68%" stopColor="#57987E" />
+          <stop offset="100%" stopColor="#386452" />
         </linearGradient>
 
-        {/* Charcoal-bronze flight primaries */}
-        <linearGradient id={`${idPrefix}-primaries`} x1="94" y1="58" x2="22" y2="14" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#474E48" />
-          <stop offset="55%" stopColor="#323836" />
-          <stop offset="100%" stopColor="#232726" />
+        {/* Olive-charcoal flight primaries */}
+        <linearGradient id={`${idPrefix}-primaries`} x1="96" y1="60" x2="22" y2="16" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#4F5249" />
+          <stop offset="55%" stopColor="#393D3A" />
+          <stop offset="100%" stopColor="#282C2B" />
         </linearGradient>
 
         <linearGradient id={`${idPrefix}-backwing`} x1="108" y1="68" x2="36" y2="18" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#3B6D59" />
-          <stop offset="50%" stopColor="#2D4A40" />
-          <stop offset="100%" stopColor="#232827" />
+          <stop offset="0%" stopColor="#4C6B5A" />
+          <stop offset="55%" stopColor="#364840" />
+          <stop offset="100%" stopColor="#272C2B" />
         </linearGradient>
       </defs>
 
@@ -291,159 +324,164 @@ function RealisticHadedaSvg({
           <path
             d="M114 70 C104 49, 86 33, 64 25 C72 42, 84 57, 98 72 Z"
             fill={`url(#${idPrefix}-backwing)`}
-            stroke="#2E2A25"
-            strokeOpacity="0.45"
-            strokeWidth="1.1"
+            stroke="#3B352E"
+            strokeOpacity="0.42"
+            strokeWidth="1"
           />
           <g ref={backTipRef} style={{ transformOrigin: '68px 34px' }}>
             <path
               d="M72 34 C56 24, 41 19, 25 18 C31 23, 39 27, 46 30 L22 25 C28 30, 38 34, 47 36 L26 34 C34 39, 44 42, 54 44 L35 44 C46 49, 60 54, 76 58 Z"
-              fill="#282E2C"
-              stroke="#222524"
-              strokeOpacity="0.45"
-              strokeWidth="1"
+              fill="#2E3331"
+              stroke="#262928"
+              strokeOpacity="0.42"
+              strokeWidth="0.95"
               strokeLinejoin="round"
             />
           </g>
         </g>
 
-        {/* === STREAMLINED TRAILING DARK LEGS (tucked cleanly beneath tail, zero cartoon red toes) === */}
+        {/* === STREAMLINED TRAILING DARK LEGS === */}
         <path
           d="M66 84 C52 87, 38 90, 26 92 M68 86.5 C55 90, 42 93, 30 95"
-          stroke="#2E3133"
-          strokeWidth="1.9"
+          stroke="#35383A"
+          strokeWidth="1.8"
           strokeLinecap="round"
         />
         <path
           d="M26 92 L19 91.5 M26 92 L20 94.2 M30 95 L23 95 M30 95 L24 97.4"
-          stroke="#3A3D40"
-          strokeWidth="1.2"
+          stroke="#404346"
+          strokeWidth="1.15"
           strokeLinecap="round"
         />
 
         {/* === BROAD ROUNDED BRONZE-SLATE TAIL === */}
         <path
           d="M68 78 L31 74 C26 78, 28 85, 36 88 L66 86 Z"
-          fill="#353B37"
-          stroke="#282623"
-          strokeOpacity="0.55"
-          strokeWidth="1.2"
+          fill="#3C413C"
+          stroke="#2E2A26"
+          strokeOpacity="0.48"
+          strokeWidth="1.1"
           strokeLinejoin="round"
-        />
-        <path
-          d="M62 80 L34 78 M61 83 L36 83"
-          stroke="#52685D"
-          strokeOpacity="0.4"
-          strokeWidth="0.9"
         />
 
         {/* === BODY, EXTENDED NECK & HEAD === */}
         <path
           d="M60 80 C70 65, 95 60, 124 65 C137 67, 147 64, 156 59 C163 55, 172 55, 177 60 C180 65, 176 72, 167 74 C156 76, 147 83, 132 88 C108 94, 80 92, 60 80 Z"
           fill={`url(#${idPrefix}-body)`}
-          stroke="#2E2924"
-          strokeOpacity="0.52"
-          strokeWidth="1.25"
+          stroke="#36302A"
+          strokeOpacity="0.46"
+          strokeWidth="1.15"
           strokeLinejoin="round"
         />
 
-        {/* Soft grey-ash neck & breast feather sheen */}
+        {/* Ash-grey neck & breast shading */}
         <path
           d="M126 66 C138 67, 149 64, 158 59 C164 56, 172 56, 176 61 C178 65, 174 71, 166 73 C156 75, 147 81, 135 85 C129 79, 126 72, 126 66 Z"
           fill={`url(#${idPrefix}-neck)`}
         />
         <path
           d="M84 87 C104 90, 124 87, 141 79"
-          stroke="#9E9488"
-          strokeOpacity="0.5"
-          strokeWidth="1.5"
+          stroke="#A49A8D"
+          strokeOpacity="0.48"
+          strokeWidth="1.4"
           strokeLinecap="round"
         />
 
-        {/* Dark facial lores */}
+        {/* Dark lores + White Cheek Stripe + Pearl-Ringed Eye */}
         <path
           d="M166 59 C170 57.5, 175 58.5, 178 62 C176 65.5, 171 66.5, 166 64.5 Z"
-          fill="#2D2B29"
+          fill="#2E2C2A"
         />
-
-        {/* Authentic Hadeda Ivory-White Cheek / Moustache Stripe (Reference Photos 3 & 4) */}
         <path
-          d="M161 65.2 C166.5 67.2, 172.5 67, 176.8 65.2 C173.5 68.8, 166.5 69.2, 160.2 66.8 Z"
+          d="M160.8 65.1 C166.5 67.2, 172.5 67, 176.8 65.2 C173.5 68.8, 166.5 69.2, 160 66.8 Z"
           fill="#F6F1E7"
         />
-
-        {/* Pearl-White Iris Ring & Dark Pupil (Reference Photo 4) */}
-        <circle cx="169.5" cy="61.2" r="2.35" fill="#ECE7DF" stroke="#262422" strokeWidth="0.55" />
-        <circle cx="169.7" cy="61.2" r="1.25" fill="#141618" />
+        <circle cx="169.5" cy="61.2" r="2.3" fill="#ECE7DF" stroke="#282624" strokeWidth="0.55" />
+        <circle cx="169.7" cy="61.2" r="1.2" fill="#141618" />
         <circle cx="170.2" cy="60.7" r="0.45" fill="#FFFFFF" />
 
-        {/* Long Slender Decurved Ibis Bill + Crimson-Red Culmen Ridge (Reference Photo 4) */}
+        {/* Decurved Ibis Bill + Crimson Culmen Ridge */}
         <path
           d="M176.5 60.5 C195 62.5, 213 73.5, 225 91.5 C224.2 92.2, 222.8 91.5, 221.4 89.8 C209.5 75.8, 193.5 67.2, 175.8 65.4 Z"
-          fill="#25282B"
-          stroke="#1B1D20"
-          strokeOpacity="0.7"
+          fill="#282B2E"
+          stroke="#1D1F22"
+          strokeOpacity="0.65"
           strokeWidth="0.8"
           strokeLinejoin="round"
         />
-        {/* Crimson upper culmen streak along basal half of beak */}
         <path
           d="M177.2 61.1 C189 62.6, 200.5 68.2, 209.5 75.8"
-          stroke="#C5413C"
-          strokeWidth="1.65"
+          stroke="#C2433D"
+          strokeWidth="1.6"
           strokeLinecap="round"
         />
 
         {/* === NEAR / FOREGROUND 2-JOINT ARTICULATED WING === */}
         <g ref={frontWingRef} style={{ transformOrigin: '116px 73px' }}>
-          {/* Outer wrist + slotted primary flight feathers (lags inner wing for whip/camber) */}
+          {/* Outer wrist + slotted primary flight feathers */}
           <g ref={frontTipRef} style={{ transformOrigin: '78px 44px' }}>
             <path
               d="M86 44 C66 28, 45 18, 20 14 C27 20, 36 25, 45 29 L16 23 C23 29, 34 34, 44 37 L19 34 C27 40, 39 45, 50 47 L26 46 C36 52, 48 56, 59 58 L38 58 C52 64, 70 69, 90 72 Z"
               fill={`url(#${idPrefix}-primaries)`}
-              stroke="#232625"
-              strokeOpacity="0.52"
-              strokeWidth="1.05"
+              stroke="#292C2B"
+              strokeOpacity="0.48"
+              strokeWidth="1"
               strokeLinejoin="round"
             />
-            {/* Delicate primary feather shafts */}
             <path
               d="M82 48 C63 35, 44 25, 25 18 M78 53 C59 42, 40 33, 22 27 M76 58 C58 50, 41 43, 25 38"
-              stroke="#687870"
-              strokeOpacity="0.38"
+              stroke="#7A877E"
+              strokeOpacity="0.34"
               strokeWidth="0.85"
               strokeLinecap="round"
             />
           </g>
 
-          {/* Inner Wing Coverts: Iridescent Emerald-Turquoise Scalloped Plumage (Reference Photos 3 & 4) */}
+          {/* Warm olive-taupe shoulder base blending smoothly into body */}
           <path
-            d="M122 73 C114 52, 95 34, 72 27 C67 39, 69 54, 78 66 C90 72, 106 76, 122 73 Z"
-            fill={`url(#${idPrefix}-iridescent)`}
-            stroke="#284237"
-            strokeOpacity="0.45"
-            strokeWidth="1.05"
-            strokeLinejoin="round"
+            d="M123 73 C115 52, 95 34, 71 27 C66 39, 68 54, 77 67 C90 73, 107 76, 123 73 Z"
+            fill="#6E6557"
+            stroke="#36302A"
+            strokeOpacity="0.4"
+            strokeWidth="0.95"
           />
 
-          {/* Layered scalloped metallic feather rows */}
+          {/* Layered Scalloped Iridescent Emerald-Bronze Covert Feathers (blended, non-blocky) */}
           <path
-            d="M114 66 C104 54, 91 44, 76 39 M108 70 C97 60, 84 51, 72 47"
-            stroke="#9BE3C8"
-            strokeOpacity="0.5"
+            d="M115 69 C106 52, 90 38, 71 31 C68 42, 71 54, 79 65 C90 69, 103 71, 115 69 Z"
+            fill={`url(#${idPrefix}-iridescent)`}
+            fillOpacity="0.92"
+          />
+          {/* Individual scalloped covert feather arcs */}
+          <path
+            d="M73 38 Q81 36 87 43 Q94 41 100 49 Q107 48 112 56"
+            stroke="#87C4AA"
+            strokeOpacity="0.52"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <path
+            d="M72 48 Q80 46 86 53 Q93 52 99 59 Q106 58 112 65"
+            stroke="#7AB89E"
+            strokeOpacity="0.48"
             strokeWidth="1.15"
             strokeLinecap="round"
+            fill="none"
           />
           <path
-            d="M121 71 C114 57, 101 44, 86 37 C91 49, 98 61, 109 71 Z"
-            fill="#7D8662"
-            fillOpacity="0.58"
+            d="M76 58 Q84 57 90 63 Q98 62 105 68"
+            stroke="#315244"
+            strokeOpacity="0.42"
+            strokeWidth="1"
+            strokeLinecap="round"
+            fill="none"
           />
-          {/* Taupe lesser shoulder coverts blending smoothly into back */}
+          {/* Taupe-olive lesser coverts overlapping top of shoulder */}
           <path
-            d="M123 72 C118 60, 108 50, 96 45 C100 55, 107 65, 117 73 Z"
-            fill="#7A7064"
-            fillOpacity="0.82"
+            d="M122 72 C116 58, 104 46, 89 40 C94 51, 102 62, 114 72 Z"
+            fill="#766C5D"
+            fillOpacity="0.76"
           />
         </g>
       </g>
@@ -452,12 +490,8 @@ function RealisticHadedaSvg({
 }
 
 /**
- * Multi-Layered Wind-Rigged King Proteas (Protea cynaroides)
- * Built from Reference Photos 5 & 6:
- * - Woody crimson-terracotta stem
- * - Broad glossy fynbos leaves with chartreuse midribs & red-tinted margins (independent rustle!)
- * - Imbricate scaly base cup + pointed velvety rose bracts with frosty-white downy fringes
- * - Golden-ochre inner collar + domed snow-white silky floret cone
+ * Multi-Layered Wind-Rigged Botanical Watercolor-and-Ink King Proteas (Protea cynaroides)
+ * Styled after FinFlow's heirloom watercolor illustrations & Reference Photos 5 & 6.
  */
 export function LivingForegroundProteas() {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -473,41 +507,39 @@ export function LivingForegroundProteas() {
       if (root && !document.hidden) {
         const t = (now - start) / 1000;
 
-        // Compound Cape Doctor sea-breeze harmonics (organic wind gusts, never robotic)
+        // Organic Cape coastal sea-breeze harmonics
         const gustA =
-          Math.sin(t * 1.15) * 3.8 +
-          Math.sin(t * 2.35 + 0.8) * 1.65 +
-          Math.cos(t * 0.62) * 1.1;
+          Math.sin(t * 1.12) * 3.9 +
+          Math.sin(t * 2.32 + 0.8) * 1.7 +
+          Math.cos(t * 0.6) * 1.1;
         const headLagA =
-          Math.sin(t * 1.15 - 0.45) * 2.5 +
-          Math.sin(t * 2.35 + 0.3) * 1.25;
+          Math.sin(t * 1.12 - 0.48) * 2.7 +
+          Math.sin(t * 2.32 + 0.3) * 1.3;
         const leafRustleA1 =
-          Math.sin(t * 1.9 + 0.4) * 5.6 + Math.sin(t * 3.7) * 2.2;
+          Math.sin(t * 1.92 + 0.4) * 5.8 + Math.sin(t * 3.65) * 2.2;
         const leafRustleA2 =
-          Math.sin(t * 1.75 + 1.9) * 6.2 + Math.cos(t * 3.4 + 0.6) * 2.4;
-        const bractBreathA = Math.sin(t * 1.6 - 0.3) * 2.6;
+          Math.sin(t * 1.74 + 1.9) * 6.4 + Math.cos(t * 3.35 + 0.6) * 2.4;
+        const bractBreathA = Math.sin(t * 1.58 - 0.3) * 2.8;
 
-        // Companion left protea (phase-offset)
         const gustB =
-          10.5 +
-          Math.sin(t * 1.28 - 1.1) * 3.5 +
-          Math.sin(t * 2.5 + 1.4) * 1.5;
-        const headLagB = Math.sin(t * 1.28 - 1.55) * 2.3;
-        const leafRustleB = Math.sin(t * 2.05 - 0.7) * 5.8;
+          12 +
+          Math.sin(t * 1.26 - 1.1) * 3.6 +
+          Math.sin(t * 2.45 + 1.4) * 1.5;
+        const headLagB = Math.sin(t * 1.26 - 1.55) * 2.4;
+        const leafRustleB = Math.sin(t * 2.05 - 0.7) * 6.0;
 
-        // Right protea (mirror coastal gust)
         const gustC =
-          Math.sin(t * 1.08 - 0.6) * -4.1 +
-          Math.sin(t * 2.22 + 1.7) * -1.7 +
-          Math.cos(t * 0.58 + 1.1) * -1.1;
+          Math.sin(t * 1.06 - 0.6) * -4.2 +
+          Math.sin(t * 2.2 + 1.7) * -1.7 +
+          Math.cos(t * 0.56 + 1.1) * -1.1;
         const headLagC =
-          Math.sin(t * 1.08 - 1.05) * -2.6 +
-          Math.sin(t * 2.22 + 1.2) * -1.2;
+          Math.sin(t * 1.06 - 1.08) * -2.7 +
+          Math.sin(t * 2.2 + 1.2) * -1.3;
         const leafRustleC1 =
-          Math.sin(t * 1.85 + 1.2) * -5.8 + Math.sin(t * 3.5 + 0.4) * -2.3;
+          Math.sin(t * 1.84 + 1.2) * -6.0 + Math.sin(t * 3.45 + 0.4) * -2.3;
         const leafRustleC2 =
-          Math.sin(t * 1.68 + 2.6) * -6.4 + Math.cos(t * 3.2) * -2.2;
-        const bractBreathC = Math.sin(t * 1.52 + 0.9) * 2.7;
+          Math.sin(t * 1.66 + 2.6) * -6.5 + Math.cos(t * 3.15) * -2.2;
+        const bractBreathC = Math.sin(t * 1.5 + 0.9) * 2.8;
 
         root.style.setProperty('--protea-a-stem', `${gustA.toFixed(2)}deg`);
         root.style.setProperty('--protea-a-head', `${headLagA.toFixed(2)}deg`);
@@ -536,51 +568,51 @@ export function LivingForegroundProteas() {
 
   return (
     <div ref={containerRef} className="relative z-0 w-full">
-      {/* Bottom-Left King Protea Cluster (Hero Open Bloom + Companion Bloom) */}
-      <div className="absolute left-[-10px] sm:left-2 lg:left-5 bottom-[-12px] flex items-end">
+      {/* Bottom-Left King Protea Botanical Cluster */}
+      <div className="absolute left-[-12px] sm:left-1 lg:left-4 bottom-[-14px] flex items-end">
         <div
           style={{
-            transformOrigin: '50% 98%',
+            transformOrigin: '46% 98%',
             transform: 'rotate(var(--protea-a-stem, 0deg))',
           }}
           className="will-change-transform"
         >
-          <DetailedKingProteaSvg
+          <WatercolorKingProteaSvg
             idPrefix="kp-left-hero"
             varPrefix="a"
-            className="w-30 h-34 sm:w-46 sm:h-52 lg:w-54 lg:h-60 drop-shadow-[0_6px_14px_rgba(35,33,29,0.14)]"
+            className="w-32 h-36 sm:w-48 sm:h-54 lg:w-56 lg:h-62 drop-shadow-[0_6px_14px_rgba(45,38,30,0.12)]"
           />
         </div>
 
         <div
           style={{
-            transformOrigin: '48% 98%',
-            transform: 'rotate(var(--protea-b-stem, 10deg))',
+            transformOrigin: '46% 98%',
+            transform: 'rotate(var(--protea-b-stem, 12deg))',
           }}
-          className="hidden sm:block -ml-18 lg:-ml-22 mb-[-12px] will-change-transform"
+          className="hidden sm:block -ml-20 lg:-ml-24 mb-[-14px] will-change-transform"
         >
-          <DetailedKingProteaSvg
+          <WatercolorKingProteaSvg
             idPrefix="kp-left-mate"
             varPrefix="b"
-            className="w-30 h-34 lg:w-38 lg:h-44 opacity-95 drop-shadow-[0_4px_10px_rgba(35,33,29,0.12)]"
+            className="w-30 h-34 lg:w-40 lg:h-46 opacity-95 drop-shadow-[0_4px_10px_rgba(45,38,30,0.10)]"
           />
         </div>
       </div>
 
-      {/* Bottom-Right King Protea Hero Bloom */}
-      <div className="absolute right-[-10px] sm:right-2 lg:right-5 bottom-[-12px] flex items-end">
+      {/* Bottom-Right King Protea Botanical Cluster */}
+      <div className="absolute right-[-12px] sm:right-1 lg:right-4 bottom-[-14px] flex items-end">
         <div
           style={{
-            transformOrigin: '50% 98%',
+            transformOrigin: '54% 98%',
             transform: 'rotate(var(--protea-c-stem, 0deg))',
           }}
           className="will-change-transform"
         >
-          <DetailedKingProteaSvg
+          <WatercolorKingProteaSvg
             idPrefix="kp-right-hero"
             varPrefix="c"
             mirrored
-            className="w-30 h-34 sm:w-44 sm:h-50 lg:w-52 lg:h-58 drop-shadow-[0_6px_14px_rgba(35,33,29,0.14)]"
+            className="w-32 h-36 sm:w-46 sm:h-52 lg:w-54 lg:h-60 drop-shadow-[0_6px_14px_rgba(45,38,30,0.12)]"
           />
         </div>
       </div>
@@ -588,7 +620,7 @@ export function LivingForegroundProteas() {
   );
 }
 
-function DetailedKingProteaSvg({
+function WatercolorKingProteaSvg({
   idPrefix,
   varPrefix,
   mirrored = false,
@@ -599,15 +631,35 @@ function DetailedKingProteaSvg({
   mirrored?: boolean;
   className?: string;
 }) {
-  // Back crown bracts: angle in degrees around center (130, 120)
-  const backBractAngles = [-68, -54, -40, -27, -13, 0, 13, 27, 40, 54, 68];
+  // Double-ring staggered back bracts (outer + inner gap-filling ring, natural slight asymmetry)
+  const outerBackBracts = [
+    { deg: -66, len: 0.84, w: 1.0 },
+    { deg: -50, len: 0.91, w: 1.02 },
+    { deg: -34, len: 0.96, w: 1.04 },
+    { deg: -17, len: 1.0, w: 1.05 },
+    { deg: -1, len: 1.02, w: 1.04 },
+    { deg: 16, len: 0.99, w: 1.05 },
+    { deg: 33, len: 0.95, w: 1.03 },
+    { deg: 49, len: 0.89, w: 1.0 },
+    { deg: 64, len: 0.82, w: 0.96 },
+  ];
+  const innerBackBracts = [
+    { deg: -58, len: 0.88 },
+    { deg: -42, len: 0.94 },
+    { deg: -25, len: 0.98 },
+    { deg: -9, len: 1.01 },
+    { deg: 8, len: 1.0 },
+    { deg: 24, len: 0.97 },
+    { deg: 41, len: 0.92 },
+    { deg: 57, len: 0.85 },
+  ];
 
-  // Silky white styles radiating cleanly from the golden collar toward the domed apex (130, 74)
-  const styleOffsets = [-42, -35, -28, -21, -14, -7, 0, 7, 14, 21, 28, 35, 42];
+  // Curved watercolor floret tufts converging toward a 3/4-tilted blush dimple at (133, 83)
+  const floretAngles = Array.from({ length: 24 }, (_, idx) => (idx / 24) * Math.PI * 2);
 
   return (
     <svg
-      viewBox="0 0 260 300"
+      viewBox="0 0 280 310"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
@@ -615,376 +667,431 @@ function DetailedKingProteaSvg({
       style={mirrored ? { transform: 'scaleX(-1)' } : undefined}
     >
       <defs>
-        {/* Woody crimson-terracotta protea stem (Reference Photo 5) */}
-        <linearGradient id={`${idPrefix}-stem`} x1="118" y1="200" x2="138" y2="200" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#5C281E" />
-          <stop offset="45%" stopColor="#863F30" />
-          <stop offset="100%" stopColor="#682E23" />
+        {/* Organic woody terracotta-sepia protea stem */}
+        <linearGradient id={`${idPrefix}-stem`} x1="114" y1="180" x2="136" y2="290" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#6D3B2F" />
+          <stop offset="50%" stopColor="#8B4D3D" />
+          <stop offset="100%" stopColor="#5B3328" />
         </linearGradient>
 
-        {/* Glossy broad fynbos olive-emerald leaves */}
-        <linearGradient id={`${idPrefix}-leaf-l`} x1="34" y1="180" x2="124" y2="262" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#688F52" />
-          <stop offset="52%" stopColor="#466F42" />
-          <stop offset="100%" stopColor="#2B4B2E" />
+        {/* Botanical watercolor sage & olive fynbos leaves (matching protea_corner_sprig.png) */}
+        <linearGradient id={`${idPrefix}-sage-dark`} x1="40" y1="160" x2="130" y2="260" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#6F8C69" />
+          <stop offset="55%" stopColor="#4F6E4E" />
+          <stop offset="100%" stopColor="#39533B" />
         </linearGradient>
 
-        <linearGradient id={`${idPrefix}-leaf-r`} x1="224" y1="176" x2="128" y2="260" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#709758" />
-          <stop offset="50%" stopColor="#4B7445" />
-          <stop offset="100%" stopColor="#2E5031" />
+        <linearGradient id={`${idPrefix}-sage-warm`} x1="220" y1="170" x2="128" y2="268" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#9CAB6E" />
+          <stop offset="52%" stopColor="#738A5C" />
+          <stop offset="100%" stopColor="#4D6648" />
         </linearGradient>
 
-        {/* Velvety King Protea rose-carmine bract gradient */}
-        <linearGradient id={`${idPrefix}-bract-back`} x1="130" y1="18" x2="130" y2="128" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#BE445E" />
-          <stop offset="38%" stopColor="#DF6E84" />
-          <stop offset="82%" stopColor="#F1A7B5" />
-          <stop offset="100%" stopColor="#E6B6A8" />
+        {/* Heirloom watercolor dusty-rose & antique carmine bracts */}
+        <linearGradient id={`${idPrefix}-bract-outer`} x1="130" y1="18" x2="130" y2="132" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#B84B60" />
+          <stop offset="35%" stopColor="#D87485" />
+          <stop offset="78%" stopColor="#EBB4BC" />
+          <stop offset="100%" stopColor="#E4C6B4" />
         </linearGradient>
 
-        <linearGradient id={`${idPrefix}-bract-front`} x1="130" y1="92" x2="130" y2="168" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#D1546E" />
-          <stop offset="48%" stopColor="#EB8D9E" />
-          <stop offset="100%" stopColor="#F6CFD5" />
+        <linearGradient id={`${idPrefix}-bract-inner`} x1="130" y1="24" x2="130" y2="132" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#C9596E" />
+          <stop offset="45%" stopColor="#E692A0" />
+          <stop offset="90%" stopColor="#F6D7DB" />
+          <stop offset="100%" stopColor="#ECD4C6" />
         </linearGradient>
 
-        {/* Silky snow-white domed floret cone with soft spherical parchment shading */}
-        <radialGradient id={`${idPrefix}-cone`} cx="46%" cy="34%" r="64%">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="54%" stopColor="#FAF5EE" />
-          <stop offset="84%" stopColor="#E6DDD0" />
-          <stop offset="100%" stopColor="#CEBFA9" />
+        <linearGradient id={`${idPrefix}-cup-scale`} x1="130" y1="108" x2="130" y2="178" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#CF6276" />
+          <stop offset="50%" stopColor="#EA9DA9" />
+          <stop offset="100%" stopColor="#F5DCE0" />
+        </linearGradient>
+
+        {/* 3/4-tilted hemispherical silky ivory floret cushion */}
+        <radialGradient id={`${idPrefix}-dome`} cx="52%" cy="38%" r="60%">
+          <stop offset="0%" stopColor="#FFFDF9" />
+          <stop offset="48%" stopColor="#FBF5EC" />
+          <stop offset="80%" stopColor="#E6DACB" />
+          <stop offset="100%" stopColor="#C9B7A2" />
         </radialGradient>
-
-        {/* Golden-ochre inner stamen collar at base of white dome (Reference Photos 5 & 6) */}
-        <linearGradient id={`${idPrefix}-collar`} x1="80" y1="126" x2="180" y2="126" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#9B6A23" />
-          <stop offset="50%" stopColor="#D19A3E" />
-          <stop offset="100%" stopColor="#956420" />
-        </linearGradient>
       </defs>
 
-      {/* === WOODY CRIMSON-TERRACOTTA STEM === */}
+      {/* === CURVED ORGANIC WOODY STEM === */}
       <path
-        d="M123 158 C121 200, 120 246, 122 296 L135 296 C133 246, 134 200, 136 158 Z"
+        d="M132 162 C126 198, 121 246, 125 304 L137 304 C133 246, 137 198, 143 162 Z"
         fill={`url(#${idPrefix}-stem)`}
+        stroke="#4A382E"
+        strokeOpacity="0.45"
+        strokeWidth="1"
       />
       <path
-        d="M127 164 C125 206, 125 248, 126 292"
-        stroke="#A95C49"
-        strokeOpacity="0.55"
-        strokeWidth="1.8"
+        d="M135 168 C130 206, 127 250, 129 298"
+        stroke="#AD6B58"
+        strokeOpacity="0.5"
+        strokeWidth="1.5"
         strokeLinecap="round"
       />
 
-      {/* === INDEPENDENTLY RUSTLING GLOSSY FYNBOS LEAVES (broad obovate with chartreuse midribs & red edges) === */}
-      {/* Upper back leaves */}
+      {/* === LAYER 1: BACK FYNBOS SPRIGS & UPPER LEAVES (independent breeze rustle) === */}
       <g
         style={{
-          transformOrigin: '126px 214px',
+          transformOrigin: '132px 206px',
           transform: `rotate(var(--protea-${varPrefix}-leaf2, 0deg))`,
         }}
       >
-        <path
-          d="M125 216 C100 198, 76 174, 68 148 C67 142, 74 139, 82 144 C104 158, 118 184, 126 212 Z"
-          fill="#3E643B"
-          stroke="#7E4C3F"
-          strokeOpacity="0.45"
-          strokeWidth="1.1"
-        />
-        <path d="M124 213 C104 191, 88 168, 74 146" stroke="#A6BD68" strokeOpacity="0.7" strokeWidth="1.3" strokeLinecap="round" />
+        {/* Delicate left trailing eucalyptus/fynbos sprig */}
+        <path d="M126 210 C96 184, 68 152, 42 124" stroke="#5E6E4E" strokeWidth="1.3" strokeLinecap="round" />
+        <path d="M96 182 C82 178, 72 168, 70 156 C82 158, 92 168, 96 182 Z" fill="#8D9F73" stroke="#4D453B" strokeOpacity="0.38" strokeWidth="0.85" />
+        <path d="M74 160 C60 158, 48 148, 46 136 C58 138, 70 146, 74 160 Z" fill="#9CAE7E" stroke="#4D453B" strokeOpacity="0.36" strokeWidth="0.85" />
+        <path d="M84 168 C84 154, 90 142, 98 134 C100 146, 94 158, 84 168 Z" fill="#788E68" stroke="#4D453B" strokeOpacity="0.36" strokeWidth="0.85" />
+        <path d="M56 140 C44 136, 36 128, 34 118 C46 120, 54 128, 56 140 Z" fill="#A9B88C" stroke="#4D453B" strokeOpacity="0.34" strokeWidth="0.8" />
 
+        {/* Right upper wavy obovate fynbos leaf */}
         <path
-          d="M133 218 C158 198, 182 174, 192 148 C193 142, 186 139, 178 144 C156 158, 141 184, 133 214 Z"
-          fill="#436B3F"
-          stroke="#7E4C3F"
-          strokeOpacity="0.45"
-          strokeWidth="1.1"
+          d="M138 206 C162 182, 192 156, 218 146 C224 144, 227 152, 221 160 C202 184, 170 202, 138 212 Z"
+          fill={`url(#${idPrefix}-sage-warm)`}
+          stroke="#4D453B"
+          strokeOpacity="0.44"
+          strokeWidth="1"
         />
-        <path d="M134 214 C154 192, 170 169, 185 146" stroke="#A6BD68" strokeOpacity="0.7" strokeWidth="1.3" strokeLinecap="round" />
+        <path d="M139 209 C167 190, 194 168, 219 151" stroke="#C6CE8C" strokeOpacity="0.72" strokeWidth="1.2" strokeLinecap="round" />
       </g>
 
-      {/* Broad foreground left fynbos leaves */}
+      {/* === LAYER 2: FOREGROUND LEFT CUPPED FYNBOS FOLIAGE === */}
       <g
         style={{
-          transformOrigin: '124px 262px',
+          transformOrigin: '128px 256px',
           transform: `rotate(var(--protea-${varPrefix}-leaf1, 0deg))`,
         }}
       >
+        {/* Broad lower-left olive leaf with organic wavy contour */}
         <path
-          d="M124 268 C88 258, 46 236, 22 204 C16 196, 23 184, 36 186 C68 190, 102 222, 125 260 Z"
-          fill={`url(#${idPrefix}-leaf-l)`}
-          stroke="#864E40"
-          strokeOpacity="0.55"
-          strokeWidth="1.2"
-        />
-        <path
-          d="M123 263 C92 242, 58 216, 28 194"
-          stroke="#B4C972"
-          strokeOpacity="0.82"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-        <path
-          d="M124 256 C98 232, 74 202, 64 174 C62 167, 70 162, 80 167 C102 180, 117 216, 126 250 Z"
-          fill="#527B4A"
-          stroke="#864E40"
+          d="M128 268 C94 264, 54 246, 24 222 C16 215, 20 203, 32 203 C56 203, 76 214, 96 230 C110 242, 120 254, 129 262 Z"
+          fill={`url(#${idPrefix}-sage-dark)`}
+          stroke="#5C4438"
           strokeOpacity="0.48"
-          strokeWidth="1.1"
+          strokeWidth="1.05"
         />
+        {/* Sunlit upper half wash on leaf */}
         <path
-          d="M124 251 C104 224, 86 196, 71 171"
-          stroke="#B8CD78"
-          strokeOpacity="0.75"
-          strokeWidth="1.35"
-          strokeLinecap="round"
+          d="M128 264 C98 246, 64 220, 26 211 C30 204, 48 204, 72 214 C96 225, 115 244, 128 262 Z"
+          fill="#8CA372"
+          fillOpacity="0.45"
+        />
+        <path d="M127 264 C94 246, 60 226, 26 212" stroke="#C4CE8A" strokeOpacity="0.75" strokeWidth="1.35" strokeLinecap="round" />
+
+        {/* Mid-left ascending cupped fynbos leaf */}
+        <path
+          d="M129 248 C100 228, 72 198, 60 170 C57 162, 65 156, 75 161 C99 173, 118 206, 131 242 Z"
+          fill={`url(#${idPrefix}-sage-warm)`}
+          stroke="#5C4438"
+          strokeOpacity="0.46"
+          strokeWidth="1"
+        />
+        <path d="M129 244 C105 218, 84 190, 66 164" stroke="#CFD698" strokeOpacity="0.75" strokeWidth="1.25" strokeLinecap="round" />
+
+        {/* Small warm olive-ochre lower bract-leaf (matching protea_corner_sprig.png) */}
+        <path
+          d="M126 276 C102 280, 78 276, 60 266 C70 254, 96 256, 126 270 Z"
+          fill="#9BA368"
+          stroke="#52463A"
+          strokeOpacity="0.44"
+          strokeWidth="0.95"
         />
       </g>
 
-      {/* Broad foreground right fynbos leaves */}
+      {/* === LAYER 3: FOREGROUND RIGHT CUPPED FYNBOS FOLIAGE & TRAILING SPRIG === */}
       <g
         style={{
-          transformOrigin: '133px 262px',
-          transform: `rotate(calc(var(--protea-${varPrefix}-leaf2, 0deg) * -0.9))`,
+          transformOrigin: '136px 258px',
+          transform: `rotate(calc(var(--protea-${varPrefix}-leaf2, 0deg) * -0.88))`,
         }}
       >
+        {/* Right trailing fine fynbos twig */}
+        <path d="M136 244 C172 232, 208 214, 242 196" stroke="#5A6B4C" strokeWidth="1.25" strokeLinecap="round" />
+        <path d="M188 224 C198 214, 210 210, 220 212 C212 222, 200 226, 188 224 Z" fill="#8B9E70" stroke="#4D453B" strokeOpacity="0.36" strokeWidth="0.8" />
+        <path d="M210 212 C220 200, 232 196, 244 198 C234 208, 222 212, 210 212 Z" fill="#9EB082" stroke="#4D453B" strokeOpacity="0.35" strokeWidth="0.8" />
+
+        {/* Broad lower-right deep sage fynbos leaf */}
         <path
-          d="M132 268 C168 258, 210 236, 236 204 C242 196, 235 184, 222 186 C190 190, 155 222, 132 260 Z"
-          fill={`url(#${idPrefix}-leaf-r)`}
-          stroke="#864E40"
-          strokeOpacity="0.55"
-          strokeWidth="1.2"
-        />
-        <path
-          d="M134 263 C165 242, 199 216, 229 194"
-          stroke="#B4C972"
-          strokeOpacity="0.82"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-        <path
-          d="M133 254 C159 230, 183 200, 193 172 C195 165, 187 160, 177 165 C155 178, 140 214, 131 248 Z"
-          fill="#56804D"
-          stroke="#864E40"
+          d="M134 268 C168 262, 208 246, 238 226 C246 220, 242 208, 230 208 C202 208, 164 232, 134 260 Z"
+          fill={`url(#${idPrefix}-sage-dark)`}
+          stroke="#5C4438"
           strokeOpacity="0.48"
-          strokeWidth="1.1"
+          strokeWidth="1.05"
         />
+        <path d="M135 264 C168 246, 204 228, 236 216" stroke="#BECA84" strokeOpacity="0.74" strokeWidth="1.35" strokeLinecap="round" />
+
+        {/* Mid-right olive-sage leaf */}
         <path
-          d="M133 249 C153 222, 171 194, 186 169"
-          stroke="#B8CD78"
-          strokeOpacity="0.75"
-          strokeWidth="1.35"
-          strokeLinecap="round"
+          d="M135 244 C156 220, 178 192, 186 166 C188 159, 180 155, 171 160 C152 172, 141 206, 133 238 Z"
+          fill="#63805B"
+          stroke="#5C4438"
+          strokeOpacity="0.45"
+          strokeWidth="1"
         />
+        <path d="M135 240 C152 214, 168 188, 180 163" stroke="#C5CE8C" strokeOpacity="0.7" strokeWidth="1.2" strokeLinecap="round" />
       </g>
 
-      {/* === SECONDARY NODDING KING PROTEA FLOWERHEAD === */}
+      {/* === LAYER 4: SECONDARY NODDING 3/4-CUPPED KING PROTEA FLOWERHEAD === */}
       <g
         style={{
-          transformOrigin: '130px 164px',
+          transformOrigin: '136px 168px',
           transform: `rotate(var(--protea-${varPrefix}-head, 0deg))`,
         }}
       >
-        {/* BACK ROYAL CROWN OF POINTED VELVETY ROSE BRACTS WITH SILKY WHITE FRINGE */}
+        {/* STAGGERED DOUBLE-RING ROYAL CROWN OF CUPPED WATERCOLOR BRACTS */}
         <g
           style={{
-            transformOrigin: '130px 132px',
-            transform: `scaleX(calc(1 + 0.004 * 0)) rotate(calc(var(--protea-${varPrefix}-bract, 0deg) * 0.45))`,
+            transformOrigin: '134px 132px',
+            transform: `rotate(calc(var(--protea-${varPrefix}-bract, 0deg) * 0.45))`,
           }}
         >
-          {backBractAngles.map((deg, idx) => {
-            const distFromCenter = Math.abs(deg) / 68;
-            const lenScale = 1 - distFromCenter * 0.14;
-            return (
-              <g
-                key={deg}
-                transform={`translate(130, 128) rotate(${deg}) scale(1, ${lenScale.toFixed(3)})`}
-              >
-                <path
-                  d="M -13 0 C -17 -38, -11 -76, 0 -110 C 11 -76, 17 -38, 13 0 Z"
-                  fill={`url(#${idPrefix}-bract-back)`}
-                  fillOpacity={idx % 2 === 0 ? 0.96 : 0.88}
-                  stroke="#FCEFF1"
-                  strokeOpacity="0.82"
-                  strokeWidth="1.35"
-                  strokeLinejoin="round"
-                />
-                {/* Subtle velvet central ridge */}
-                <path
-                  d="M 0 -98 L 0 -18"
-                  stroke="#A63850"
-                  strokeOpacity="0.26"
-                  strokeWidth="1.1"
-                  strokeLinecap="round"
-                />
-              </g>
-            );
-          })}
+          {/* Outer back crown ring */}
+          {outerBackBracts.map((b) => (
+            <g
+              key={`out-${b.deg}`}
+              transform={`translate(134, 126) rotate(${b.deg}) scale(${b.w}, ${b.len})`}
+            >
+              <path
+                d="M -13 4 C -18 -34, -12 -74, 0 -106 C 12 -74, 18 -34, 13 4 Z"
+                fill={`url(#${idPrefix}-bract-outer)`}
+                stroke="#633D42"
+                strokeOpacity="0.38"
+                strokeWidth="0.95"
+                strokeLinejoin="round"
+              />
+              {/* Frosty silky white ciliate inner rim */}
+              <path
+                d="M -11.5 -6 C -15 -38, -10 -72, 0 -102 C 10 -72, 15 -38, 11.5 -6"
+                stroke="#FFF7F8"
+                strokeOpacity="0.72"
+                strokeWidth="1.15"
+                fill="none"
+              />
+            </g>
+          ))}
+
+          {/* Inner gap-filling crown ring (eliminates geometric wheel gaps!) */}
+          {innerBackBracts.map((b) => (
+            <g
+              key={`in-${b.deg}`}
+              transform={`translate(134, 126) rotate(${b.deg}) scale(0.96, ${b.len})`}
+            >
+              <path
+                d="M -12 4 C -16 -32, -10 -68, 0 -98 C 10 -68, 16 -32, 12 4 Z"
+                fill={`url(#${idPrefix}-bract-inner)`}
+                stroke="#633D42"
+                strokeOpacity="0.34"
+                strokeWidth="0.9"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M -10 -6 C -13 -35, -8 -66, 0 -94 C 8 -66, 13 -35, 10 -6"
+                stroke="#FFF8F9"
+                strokeOpacity="0.78"
+                strokeWidth="1.1"
+                fill="none"
+              />
+            </g>
+          ))}
         </g>
 
-        {/* GOLDEN-OCHRE INNER STAMEN COLLAR (visible ring between bracts and white dome in Photos 5 & 6) */}
-        <ellipse
-          cx="130"
-          cy="118"
-          rx="55"
-          ry="24"
-          fill={`url(#${idPrefix}-collar)`}
-        />
-        {/* Fine golden stamen spikes around base of white cushion */}
-        {Array.from({ length: 21 }).map((_, idx) => {
-          const x = 80 + idx * 5;
-          const archY = 122 - Math.sin((idx / 20) * Math.PI) * 12;
+        {/* OLIVE-GOLD & AMBER INNER STAMEN COLLAR AROUND CUSHION RIM (Photos 5, 6 & protea_corner_sprig.png) */}
+        <ellipse cx="134" cy="112" rx="54" ry="34" fill="#9E823C" fillOpacity="0.78" />
+        {Array.from({ length: 26 }).map((_, idx) => {
+          const ang = Math.PI + (idx / 25) * Math.PI;
+          const x1 = 134 + Math.cos(ang) * 53;
+          const y1 = 112 + Math.sin(ang) * 32;
+          const x2 = 134 + Math.cos(ang) * 44;
+          const y2 = 110 + Math.sin(ang) * 24;
           return (
             <line
               key={idx}
-              x1={x}
-              y1={archY + 9}
-              x2={130 + (x - 130) * 0.82}
-              y2={archY - 7}
-              stroke={idx % 2 === 0 ? '#E8B85C' : '#8A5A19'}
+              x1={x1.toFixed(1)}
+              y1={y1.toFixed(1)}
+              x2={x2.toFixed(1)}
+              y2={y2.toFixed(1)}
+              stroke={idx % 2 === 0 ? '#DFB65C' : '#6F6D32'}
               strokeWidth="1.35"
               strokeLinecap="round"
             />
           );
         })}
 
-        {/* SILKY SNOW-WHITE DOMED FLORET CONE (Reference Photos 5 & 6) */}
-        <path
-          d="M 79 116 C 82 78, 105 56, 130 54 C 155 56, 178 78, 181 116 C 166 134, 94 134, 79 116 Z"
-          fill={`url(#${idPrefix}-cone)`}
+        {/* BROAD ROUNDED 3/4-TILTED VELVETY FLORET CUSHION (soft dome, never a sharp pointed cone) */}
+        <ellipse
+          cx="134"
+          cy="106"
+          rx="49"
+          ry="37"
+          fill={`url(#${idPrefix}-dome)`}
+          stroke="#7A6558"
+          strokeOpacity="0.28"
+          strokeWidth="0.95"
         />
 
-        {/* Silky white & pearl-silver feathery styles converging cleanly to the dome apex */}
-        {styleOffsets.map((dx, idx) => {
-          const startX = 130 + dx * 1.16;
-          const startY = 121 - (1 - Math.abs(dx) / 46) * 6;
-          const ctrlX = 130 + dx * 0.72;
-          const ctrlY = 78 + Math.abs(dx) * 0.24;
-          const tipX = 130 + dx * 0.14;
-          const tipY = 56 + Math.abs(dx) * 0.08;
+        {/* Soft blush-rose dimpled center swirl at (136, 93) + radiating curved watercolor floret strands */}
+        <ellipse cx="136" cy="93" rx="14" ry="8" fill="#EBD0D2" fillOpacity="0.65" />
+        {floretAngles.map((theta, idx) => {
+          const outerRx = 46;
+          const outerRy = 34;
+          const sx = 134 + Math.cos(theta) * outerRx;
+          const sy = 106 + Math.sin(theta) * outerRy;
+          // Curve organically toward the 3/4-tilted apex (136, 92)
+          const cx = 135 + Math.cos(theta + 0.18) * (outerRx * 0.54);
+          const cy = 99 + Math.sin(theta + 0.18) * (outerRy * 0.54) - 4;
+          const tx = 136 + Math.cos(theta) * 5.5;
+          const ty = 92 + Math.sin(theta) * 3.5;
           return (
-            <g key={dx}>
+            <g key={idx}>
               <path
-                d={`M ${startX.toFixed(1)} ${startY.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${tipX.toFixed(1)} ${tipY.toFixed(1)}`}
-                stroke={idx % 2 === 0 ? '#B7AA9B' : '#CFC3B4'}
-                strokeOpacity="0.62"
-                strokeWidth="1.35"
+                d={`M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}`}
+                stroke={idx % 3 === 0 ? '#B7858B' : '#A89484'}
+                strokeOpacity="0.46"
+                strokeWidth="1.2"
                 strokeLinecap="round"
               />
               <path
-                d={`M ${(startX - 1.2).toFixed(1)} ${(startY - 1).toFixed(1)} Q ${(ctrlX - 0.8).toFixed(1)} ${(ctrlY - 1.5).toFixed(1)} ${tipX.toFixed(1)} ${tipY.toFixed(1)}`}
+                d={`M ${(sx - 0.8).toFixed(1)} ${(sy - 0.8).toFixed(1)} Q ${(cx - 0.6).toFixed(1)} ${(cy - 1).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}`}
                 stroke="#FFFFFF"
-                strokeOpacity="0.92"
-                strokeWidth="1.55"
+                strokeOpacity="0.88"
+                strokeWidth="1.4"
                 strokeLinecap="round"
               />
             </g>
           );
         })}
 
-        {/* Soft blush-ivory tufted crown tip */}
-        <ellipse cx="130" cy="57" rx="13" ry="4.5" fill="#F8E6E8" fillOpacity="0.72" />
-
-        {/* FOREGROUND BOWL BRACTS CRADLING THE DOME (flutter subtly with wind gusts) */}
+        {/* === FOREGROUND CUPPED CHALICE BRACTS & 3-ROW IMBRICATE SCALY BASE (like protea_corner_sprig.png & Photo 6) === */}
+        {/* Left side cupping bracts (breathe with breeze) */}
         <g
           style={{
-            transformOrigin: '105px 144px',
-            transform: `rotate(calc(var(--protea-${varPrefix}-bract, 0deg) * -0.7))`,
+            transformOrigin: '104px 144px',
+            transform: `rotate(calc(var(--protea-${varPrefix}-bract, 0deg) * -0.65))`,
           }}
         >
           <path
-            d="M 102 146 C 74 134, 54 110, 44 78 C 66 92, 86 114, 108 138 Z"
-            fill={`url(#${idPrefix}-bract-front)`}
-            stroke="#FFF4F6"
-            strokeOpacity="0.82"
-            strokeWidth="1.2"
+            d="M 96 142 C 70 128, 54 102, 52 72 C 68 88, 84 108, 102 132 Z"
+            fill={`url(#${idPrefix}-bract-outer)`}
+            stroke="#633D42"
+            strokeOpacity="0.4"
+            strokeWidth="0.95"
           />
           <path
-            d="M 114 150 C 92 138, 76 116, 72 88 C 90 102, 106 122, 120 144 Z"
-            fill={`url(#${idPrefix}-bract-front)`}
-            stroke="#FFF4F6"
-            strokeOpacity="0.85"
-            strokeWidth="1.2"
+            d="M 106 148 C 84 134, 72 110, 72 82 C 86 98, 100 118, 114 140 Z"
+            fill={`url(#${idPrefix}-cup-scale)`}
+            stroke="#633D42"
+            strokeOpacity="0.38"
+            strokeWidth="0.95"
+          />
+          <path
+            d="M 73 84 C 86 100, 99 118, 112 138"
+            stroke="#FFF7F8"
+            strokeOpacity="0.78"
+            strokeWidth="1.1"
           />
         </g>
 
+        {/* Right side cupping bracts (breathe with breeze) */}
         <g
           style={{
-            transformOrigin: '155px 144px',
-            transform: `rotate(calc(var(--protea-${varPrefix}-bract, 0deg) * 0.7))`,
+            transformOrigin: '164px 144px',
+            transform: `rotate(calc(var(--protea-${varPrefix}-bract, 0deg) * 0.65))`,
           }}
         >
           <path
-            d="M 158 146 C 186 134, 206 110, 216 78 C 194 92, 174 114, 152 138 Z"
-            fill={`url(#${idPrefix}-bract-front)`}
-            stroke="#FFF4F6"
-            strokeOpacity="0.82"
-            strokeWidth="1.2"
+            d="M 172 142 C 198 128, 214 102, 216 72 C 200 88, 184 108, 166 132 Z"
+            fill={`url(#${idPrefix}-bract-outer)`}
+            stroke="#633D42"
+            strokeOpacity="0.4"
+            strokeWidth="0.95"
           />
           <path
-            d="M 146 150 C 168 138, 184 116, 188 88 C 170 102, 154 122, 140 144 Z"
-            fill={`url(#${idPrefix}-bract-front)`}
-            stroke="#FFF4F6"
-            strokeOpacity="0.85"
-            strokeWidth="1.2"
+            d="M 162 148 C 184 134, 196 110, 196 82 C 182 98, 168 118, 154 140 Z"
+            fill={`url(#${idPrefix}-cup-scale)`}
+            stroke="#633D42"
+            strokeOpacity="0.38"
+            strokeWidth="0.95"
+          />
+          <path
+            d="M 195 84 C 182 100, 169 118, 156 138"
+            stroke="#FFF7F8"
+            strokeOpacity="0.78"
+            strokeWidth="1.1"
           />
         </g>
 
-        {/* Center foreground petal */}
-        <path
-          d="M 120 152 C 118 132, 123 110, 130 94 C 137 110, 142 132, 140 152 Z"
-          fill={`url(#${idPrefix}-bract-front)`}
-          stroke="#FFF5F7"
-          strokeOpacity="0.88"
-          strokeWidth="1.2"
-        />
+        {/* Upper front rim bracts hugging the white cushion */}
+        {[
+          { x: 108, tilt: -22, h: 48 },
+          { x: 124, tilt: -8, h: 52 },
+          { x: 142, tilt: 7, h: 52 },
+          { x: 158, tilt: 21, h: 48 },
+        ].map((p, idx) => (
+          <g key={idx} transform={`translate(${p.x}, 148) rotate(${p.tilt})`}>
+            <path
+              d={`M -11 2 C -13 -16, -8 -${p.h - 12}, 0 -${p.h} C 8 -${p.h - 12}, 13 -16, 11 2 Z`}
+              fill={`url(#${idPrefix}-cup-scale)`}
+              stroke="#633D42"
+              strokeOpacity="0.4"
+              strokeWidth="0.95"
+            />
+            <path
+              d={`M -9.5 -2 C -11 -17, -7 -${p.h - 13}, 0 -${p.h - 3} C 7 -${p.h - 13}, 11 -17, 9.5 -2`}
+              stroke="#FFF8F9"
+              strokeOpacity="0.82"
+              strokeWidth="1.05"
+              fill="none"
+            />
+          </g>
+        ))}
 
-        {/* IMBRICATE SCALY INVOLUCRAL BASE CUP (artichoke-like overlapping rose & sage scales from Photos 5 & 6) */}
-        <path
-          d="M 92 144 C 98 132, 108 126, 116 142 C 110 152, 98 152, 92 144 Z"
-          fill="#E59AA7"
-          stroke="#FFF2F4"
-          strokeOpacity="0.7"
-          strokeWidth="0.95"
-        />
-        <path
-          d="M 168 144 C 162 132, 152 126, 144 142 C 150 152, 162 152, 168 144 Z"
-          fill="#E59AA7"
-          stroke="#FFF2F4"
-          strokeOpacity="0.7"
-          strokeWidth="0.95"
-        />
-        <path
-          d="M 104 152 C 110 138, 120 134, 127 150 C 120 159, 110 158, 104 152 Z"
-          fill="#F0BEC6"
-          stroke="#FFF5F6"
-          strokeOpacity="0.75"
-          strokeWidth="0.95"
-        />
-        <path
-          d="M 156 152 C 150 138, 140 134, 133 150 C 140 159, 150 158, 156 152 Z"
-          fill="#F0BEC6"
-          stroke="#FFF5F6"
-          strokeOpacity="0.75"
-          strokeWidth="0.95"
-        />
-        <path
-          d="M 118 156 C 123 142, 137 142, 142 156 C 136 165, 124 165, 118 156 Z"
-          fill="#F5D3D8"
-          stroke="#9E5664"
-          strokeOpacity="0.32"
-          strokeWidth="0.95"
-        />
-        {/* Small sage-rose basal scales */}
-        <path
-          d="M 112 162 C 118 154, 126 155, 130 165 C 123 169, 115 167, 112 162 Z"
-          fill="#C28D7E"
-        />
-        <path
-          d="M 148 162 C 142 154, 134 155, 130 165 C 137 169, 145 167, 148 162 Z"
-          fill="#B68072"
-        />
+        {/* Mid imbricate shingle scales (overlapping curved petals around belly of chalice) */}
+        {[
+          { x: 96, y: 150, tilt: -36 },
+          { x: 114, y: 156, tilt: -16 },
+          { x: 134, y: 158, tilt: 0 },
+          { x: 154, y: 156, tilt: 16 },
+          { x: 172, y: 150, tilt: 36 },
+        ].map((s, idx) => (
+          <g key={idx} transform={`translate(${s.x}, ${s.y}) rotate(${s.tilt})`}>
+            <path
+              d="M -12 4 C -14 -10, -8 -24, 0 -30 C 8 -24, 14 -10, 12 4 C 5 9, -5 9, -12 4 Z"
+              fill={idx % 2 === 0 ? '#E595A2' : '#F0BFC7'}
+              stroke="#633D42"
+              strokeOpacity="0.42"
+              strokeWidth="0.9"
+            />
+            <path
+              d="M -10 1 C -11 -10, -6 -21, 0 -27 C 6 -21, 11 -10, 10 1"
+              stroke="#FFF6F8"
+              strokeOpacity="0.72"
+              strokeWidth="0.95"
+              fill="none"
+            />
+          </g>
+        ))}
+
+        {/* Basal receptacle scales (small blush-sage & carmine-brown scales meeting the stem) */}
+        {[
+          { x: 112, y: 164, tilt: -26, fill: '#CE828D' },
+          { x: 126, y: 168, tilt: -10, fill: '#DF9FA8' },
+          { x: 142, y: 168, tilt: 10, fill: '#D9949E' },
+          { x: 156, y: 164, tilt: 26, fill: '#C87B86' },
+          { x: 134, y: 171, tilt: 0, fill: '#B68A74' },
+        ].map((b, idx) => (
+          <g key={idx} transform={`translate(${b.x}, ${b.y}) rotate(${b.tilt})`}>
+            <path
+              d="M -9 3 C -10 -5, -5 -13, 0 -17 C 5 -13, 10 -5, 9 3 C 4 6, -4 6, -9 3 Z"
+              fill={b.fill}
+              stroke="#5A3B3D"
+              strokeOpacity="0.45"
+              strokeWidth="0.85"
+            />
+          </g>
+        ))}
       </g>
     </svg>
   );
@@ -992,7 +1099,6 @@ function DetailedKingProteaSvg({
 
 /**
  * Zero-GPU Procedural 2D Canvas Table Bay Waves, Shorebreak Foam & Devil's Peak Sunrise Water Glints.
- * Mapped directly to the water geometry of finflow_sa_mountain_horizon.webp (no central yellow bars).
  */
 export function TableBayWaterCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -1027,7 +1133,6 @@ export function TableBayWaterCanvas() {
         : null;
     ro?.observe(canvas);
 
-    // Diagonal Blouberg beach shoreline curve y(nx) in normalized [0..1] image coordinates
     const beachEdgeY = (nx: number): number => {
       if (nx < 0.24) return 0.70 + (nx / 0.24) * 0.13;
       if (nx < 0.54) return 0.83 + ((nx - 0.24) / 0.30) * 0.06;
@@ -1042,7 +1147,6 @@ export function TableBayWaterCanvas() {
       ctx.clearRect(0, 0, width, height);
 
       ctx.save();
-      // Clip strictly inside Table Bay's painted water basin
       ctx.beginPath();
       ctx.moveTo(width * 0.04, height * 0.67);
       ctx.lineTo(width * 0.46, height * 0.642);
@@ -1055,17 +1159,16 @@ export function TableBayWaterCanvas() {
       ctx.closePath();
       ctx.clip();
 
-      // 1. Perspective-spaced rolling watercolor ocean swells (7 depth bands)
+      // 1. Perspective-spaced rolling watercolor ocean swells
       const bandDepths = [0.08, 0.20, 0.34, 0.49, 0.64, 0.79, 0.91];
       for (let b = 0; b < bandDepths.length; b++) {
-        const depth = bandDepths[b]; // 0 = far harbour, 1 = near shore
+        const depth = bandDepths[b];
         const amp = (0.9 + depth * 2.4) * (height / 360);
         const speed = 0.65 + depth * 0.75;
         const freq = 0.016 - depth * 0.005;
         const xStart = width * (0.06 + (1 - depth) * 0.04);
         const xEnd = width * 0.95;
 
-        // Soft slate-teal watercolor wave trough ribbon
         ctx.beginPath();
         const stepPx = Math.max(8, Math.round(width / 90));
         let started = false;
@@ -1090,13 +1193,12 @@ export function TableBayWaterCanvas() {
         ctx.lineCap = 'round';
         ctx.stroke();
 
-        // Delicate sea-foam crest highlights on mid-to-near swells
         if (b >= 2) {
           const segCount = 3;
           for (let s = 0; s < segCount; s++) {
             const centerNx =
               0.16 +
-              ((s * 0.27 + b * 0.13 + tSec * 0.014 * (s % 2 === 0 ? 1 : -1)) % 0.74 + 0.74) %
+              (((s * 0.27 + b * 0.13 + tSec * 0.014 * (s % 2 === 0 ? 1 : -1)) % 0.74) + 0.74) %
                 0.74;
             const spanW = width * (0.055 + depth * 0.045);
             const pulse =
@@ -1116,19 +1218,18 @@ export function TableBayWaterCanvas() {
               if (dx === -spanW / 2) ctx.moveTo(x, wy);
               else ctx.lineTo(x, wy);
             }
-            ctx.strokeStyle = `rgba(255, 253, 247, ${(0.22 + pulse * 0.38).toFixed(3)})`;
-            ctx.lineWidth = 0.9 + depth * 1.15;
+            ctx.strokeStyle = `rgba(255, 253, 247, ${(0.24 + pulse * 0.4).toFixed(3)})`;
+            ctx.lineWidth = 0.95 + depth * 1.2;
             ctx.stroke();
           }
         }
       }
 
-      // 2. Gentle Blouberg Beach Shorebreak Foam (washes softly onto the curved sandy beach)
+      // 2. Gentle Blouberg Beach Shorebreak Foam
       for (let w = 0; w < 2; w++) {
-        const cycle = ((tSec * 0.18 + w * 0.5) % 1);
-        // Push toward beach (cycle 0 -> 1 moves closer to beachEdgeY)
+        const cycle = (tSec * 0.18 + w * 0.5) % 1;
         const shorePull = 0.026 * (1 - cycle);
-        const alpha = Math.sin(cycle * Math.PI) * 0.52;
+        const alpha = Math.sin(cycle * Math.PI) * 0.54;
 
         ctx.beginPath();
         let first = true;
@@ -1145,17 +1246,16 @@ export function TableBayWaterCanvas() {
           }
         }
         ctx.strokeStyle = `rgba(255, 252, 244, ${alpha.toFixed(3)})`;
-        ctx.lineWidth = 1.6 - cycle * 0.6;
+        ctx.lineWidth = 1.65 - cycle * 0.6;
         ctx.lineCap = 'round';
         ctx.stroke();
       }
 
-      // 3. Devil's Peak Sunrise Water Caustics / Glints (right-side sun column x = 0.72..0.90)
+      // 3. Devil's Peak Sunrise Water Caustics
       const glintRows = 14;
       for (let r = 0; r < glintRows; r++) {
         const frac = r / (glintRows - 1);
         const ny = 0.655 + frac * 0.225;
-        // Slight perspective widening closer to shore
         const colCenter = 0.815 - frac * 0.015;
         const spread = 0.028 + frac * 0.048;
         const drift = Math.sin(tSec * 1.35 + r * 1.9) * spread * 0.55;
@@ -1167,8 +1267,8 @@ export function TableBayWaterCanvas() {
         ctx.beginPath();
         ctx.moveTo(gx - gw / 2, gy);
         ctx.quadraticCurveTo(gx, gy - 0.8, gx + gw / 2, gy);
-        ctx.strokeStyle = `rgba(255, 226, 138, ${(0.18 + twinkle * 0.34).toFixed(3)})`;
-        ctx.lineWidth = 1.2 + frac * 1.1;
+        ctx.strokeStyle = `rgba(255, 226, 138, ${(0.2 + twinkle * 0.35).toFixed(3)})`;
+        ctx.lineWidth = 1.25 + frac * 1.1;
         ctx.lineCap = 'round';
         ctx.stroke();
       }

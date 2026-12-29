@@ -783,7 +783,7 @@ export function TwoFactorLoginScreen({
                         onClick={() => setShowTermsModal(true)}
                         className="text-[10.5px] text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] hover:underline cursor-pointer"
                       >
-                        Terms &amp; Conditions · Accuracy Notice
+                        {t.termsAndConditions}
                       </button>
                     )}
                   </div>
