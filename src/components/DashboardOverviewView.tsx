@@ -8,6 +8,7 @@ import type {
 import { BANK_LABELS, formatZAR, type PortfolioSummary, type TfsaProgress } from '../utils/finance';
 import { AnalyticsChartsDashboard } from './AnalyticsChartsDashboard';
 import { FinanceInsightsPanel } from './FinanceInsightsPanel';
+import { useI18n } from '../utils/i18n';
 import { useTermsAgreement } from '../utils/termsAgreement';
 import {
   AfricanPenguinProteaScene,
@@ -57,6 +58,7 @@ export function DashboardOverviewView({
   const firstName = userName.trim().split(' ')[0] || 'Friend';
   const recentTx = transactions.slice(0, 5);
   const { agreed: termsAgreed, agree: agreeToTerms } = useTermsAgreement();
+  const { t } = useI18n();
 
   return (
     <div className="space-y-5">
@@ -65,10 +67,10 @@ export function DashboardOverviewView({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-              Sawubona, {firstName}
+              {t.greeting}, {firstName}
             </p>
             <h2 className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-[var(--rv-ink)]">
-              Your Money Snapshot
+              {t.moneySnapshot}
             </h2>
           </div>
         </div>
@@ -76,39 +78,43 @@ export function DashboardOverviewView({
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
           {[
             {
-              label: 'Total Balance',
+              testId: 'kpi-total-balance',
+              label: t.kpiTotalBalance,
               value: formatZAR(summary.netWorth),
               sub:
                 summary.totalLiabilities > 0
-                  ? 'What you have minus debt'
-                  : 'All your accounts combined',
+                  ? t.kpiTotalBalanceDebtSub
+                  : t.kpiTotalBalanceSub,
               barColor: 'bg-[#1F513F]',
             },
             {
-              label: 'Money In (Month)',
+              testId: 'kpi-money-in-month-',
+              label: t.kpiMoneyIn,
               value: formatZAR(summary.monthlyIncome),
-              sub: 'Salary & cash that came in',
+              sub: t.kpiMoneyInSub,
               barColor: 'bg-[#DDA234]',
             },
             {
-              label: 'Money Out (Month)',
+              testId: 'kpi-money-out-month-',
+              label: t.kpiMoneyOut,
               value: formatZAR(summary.monthlyExpenses),
               sub:
                 summary.monthlyIncome > 0
                   ? summary.monthlyCashflow >= 0
-                    ? `Left over: ${formatZAR(summary.monthlyCashflow)}`
-                    : `Over by ${formatZAR(Math.abs(summary.monthlyCashflow))}`
-                  : 'Everything you spent so far',
+                    ? `${t.kpiLeftOver}: ${formatZAR(summary.monthlyCashflow)}`
+                    : `${t.kpiOverBy} ${formatZAR(Math.abs(summary.monthlyCashflow))}`
+                  : t.kpiMoneyOutSub,
               barColor: 'bg-[#D65572]',
             },
             {
-              label: 'Tax-Free Left',
+              testId: 'kpi-tax-free-left',
+              label: t.kpiTaxFreeLeft,
               value: formatZAR(tfsa.annualRemaining),
-              sub: `${tfsa.annualPercent}% of ${formatZAR(tfsa.annualLimit)} yearly limit used`,
+              sub: `${tfsa.annualPercent}% / ${formatZAR(tfsa.annualLimit)}`,
               barColor: 'bg-[#2B629E]',
             },
           ].map((kpi) => (
-            <div key={kpi.label} className="rv-bezel-shell">
+            <div key={kpi.testId} className="rv-bezel-shell">
               <div className="rv-bezel-core overflow-hidden h-full flex flex-col">
                 <div className={`h-1.5 w-full ${kpi.barColor}`} />
                 <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-1.5">
@@ -116,7 +122,7 @@ export function DashboardOverviewView({
                     {kpi.label}
                   </div>
                   <div
-                    data-testid={`kpi-${kpi.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                    data-testid={kpi.testId}
                     className="font-mono-num text-base sm:text-xl font-extrabold tracking-tight text-[var(--rv-ink)] break-words"
                   >
                     {kpi.value}
@@ -164,10 +170,10 @@ export function DashboardOverviewView({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h3 className="font-display text-base font-extrabold text-[var(--rv-ink)]">
-                  Recent Activity
+                  {t.recentActivity}
                 </h3>
                 <p className="text-xs text-[var(--rv-ink-muted)]">
-                  Your latest money coming in and going out.
+                  {t.recentActivitySub}
                 </p>
               </div>
               <button
@@ -175,7 +181,7 @@ export function DashboardOverviewView({
                 onClick={() => onNavigateTab('transactions')}
                 className="inline-flex items-center gap-1 text-xs font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline cursor-pointer whitespace-nowrap"
               >
-                <span>See All</span>
+                <span>{t.seeAll}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -188,10 +194,10 @@ export function DashboardOverviewView({
                 {/* Center Empty Copy & Primary Green CTA */}
                 <div className="relative z-10 text-center space-y-2 flex-1 px-1">
                   <p className="font-display text-sm sm:text-[15px] font-extrabold text-[var(--rv-ink)] sm:whitespace-nowrap">
-                    No spending or income added yet
+                    {t.noActivityYet}
                   </p>
                   <p className="text-xs text-[var(--rv-ink-muted)]">
-                    Tap the button below to record your first entry.
+                    {t.tapToRecordFirst}
                   </p>
                   <div className="pt-1">
                     <button
@@ -200,7 +206,7 @@ export function DashboardOverviewView({
                       className="inline-flex items-center gap-1.5 px-5 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-bold hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.6)] cursor-pointer whitespace-nowrap"
                     >
                       <Plus className="w-3.5 h-3.5 text-[#E4A93C]" strokeWidth={2.5} />
-                      <span>Add First Entry</span>
+                      <span>{t.addFirstEntry}</span>
                     </button>
                   </div>
                 </div>

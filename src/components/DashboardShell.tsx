@@ -24,6 +24,8 @@ import {
   SidebarTabIllustration,
 } from './BotanicalIllustrations';
 import { ProfileAvatarBadge, type ProfileAvatarId } from './ProfileAvatarPicker';
+import { TopRightLanguageSupport } from './TopRightLanguageSupport';
+import { useI18n } from '../utils/i18n';
 
 export type DashboardTab = 'overview' | 'accounts' | 'transactions' | 'budgets' | 'security';
 
@@ -87,6 +89,7 @@ export function DashboardShell({
   onLockAndSignOut,
   children,
 }: DashboardShellProps) {
+  const { t } = useI18n();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarHidden, setSidebarHidden] = useState<boolean>(() => {
     try {
@@ -177,7 +180,49 @@ export function DashboardShell({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const currentMeta = TAB_TITLES[activeTab];
+  const translatedNav: Record<DashboardTab, { label: string; subtitle: string; title: string; shortTitle: string; pageSub: string }> = {
+    overview: {
+      label: t.navHome,
+      subtitle: t.navHomeSub,
+      title: t.titleHome,
+      shortTitle: t.navHome,
+      pageSub: t.subHome,
+    },
+    accounts: {
+      label: t.navBanks,
+      subtitle: t.navBanksSub,
+      title: t.titleBanks,
+      shortTitle: t.navBanks,
+      pageSub: t.subBanks,
+    },
+    transactions: {
+      label: t.navSpending,
+      subtitle: t.navSpendingSub,
+      title: t.titleSpending,
+      shortTitle: t.navSpending,
+      pageSub: t.subSpending,
+    },
+    budgets: {
+      label: t.navBudgets,
+      subtitle: t.navBudgetsSub,
+      title: t.titleBudgets,
+      shortTitle: t.navBudgets,
+      pageSub: t.subBudgets,
+    },
+    security: {
+      label: t.navSettings,
+      subtitle: t.navSettingsSub,
+      title: t.titleSettings,
+      shortTitle: t.navSettings,
+      pageSub: t.subSettings,
+    },
+  };
+
+  const currentMeta = {
+    title: translatedNav[activeTab].title ?? TAB_TITLES[activeTab].title,
+    shortTitle: translatedNav[activeTab].shortTitle ?? TAB_TITLES[activeTab].shortTitle,
+    subtitle: translatedNav[activeTab].pageSub ?? TAB_TITLES[activeTab].subtitle,
+  };
   const initials = userName
     .split(' ')
     .map((part) => part[0])
@@ -243,14 +288,14 @@ export function DashboardShell({
                 <Icon className="relative z-10 w-4 h-4 shrink-0" strokeWidth={1.85} />
                 <div className="relative z-10 min-w-0">
                   <div className="font-display text-[13.5px] font-bold leading-tight truncate">
-                    {item.label}
+                    {translatedNav[item.id]?.label ?? item.label}
                   </div>
                   <div
                     className={`text-[11px] truncate ${
                       active ? 'text-[#E7EFE9]/85' : 'text-[var(--rv-ink-muted)]'
                     }`}
                   >
-                    {item.subtitle}
+                    {translatedNav[item.id]?.subtitle ?? item.subtitle}
                   </div>
                 </div>
               </button>
@@ -279,7 +324,7 @@ export function DashboardShell({
           className="w-full h-9 px-3 rounded-full border border-[var(--rv-border)] bg-[var(--rv-canvas)] text-xs font-bold text-[var(--rv-ink)] inline-flex items-center justify-center gap-1.5 hover:border-[#C94A4A] hover:text-[#C94A4A] transition-colors cursor-pointer whitespace-nowrap"
         >
           <LogOut className="w-3.5 h-3.5" />
-          <span>Sign Out</span>
+          <span>{t.signOut}</span>
         </button>
       </div>
     </div>
@@ -333,7 +378,7 @@ export function DashboardShell({
         {/* Main Dashboard Column */}
         <div className="flex-1 min-w-0 flex flex-col">
           {/* Botanical Parchment Top Utility Bar with Centered South African Floral Garland */}
-          <header className="sticky top-0 z-30 h-[72px] bg-[var(--rv-canvas)]/95 backdrop-blur-md border-b border-[var(--rv-border)] px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2.5 sm:gap-4 overflow-hidden">
+          <header className="sticky top-0 z-30 h-[72px] bg-[var(--rv-canvas)]/95 backdrop-blur-md border-b border-[var(--rv-border)] px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2.5 sm:gap-4 overflow-visible">
             <div className="relative z-10 flex items-center gap-2.5 sm:gap-3 min-w-0">
               <button
                 type="button"
@@ -374,11 +419,18 @@ export function DashboardShell({
             </div>
 
             {/* Centered Watercolor Botanical Garland (King Proteas, Bird of Paradise & Sunbird) */}
-            <div className="hidden xl:flex items-center justify-center pointer-events-none select-none flex-1 max-w-[490px] h-full overflow-visible">
+            <div className="hidden xl:flex items-center justify-center pointer-events-none select-none flex-1 max-w-[490px] h-full overflow-hidden">
               <HeaderBotanicalGarland className="w-[480px] h-[142px] scale-[1.24] translate-y-1.5" />
             </div>
 
             <div className="relative z-10 flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <div className="hidden lg:block mr-1">
+                <TopRightLanguageSupport variant="inline" showSupportLink />
+              </div>
+              <div className="lg:hidden">
+                <TopRightLanguageSupport variant="inline" showSupportLink={false} />
+              </div>
+
               <button
                 type="button"
                 data-testid="privacy-blur-toggle"
@@ -405,8 +457,8 @@ export function DashboardShell({
                 className="inline-flex items-center justify-center gap-1.5 w-9 sm:w-auto sm:px-4 h-9 sm:h-10 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:bg-[var(--rv-surface)] active:scale-[0.98] transition-all shadow-[0_4px_12px_-6px_rgba(102,78,42,0.2)] cursor-pointer whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5 text-[var(--rv-ink-muted)]" strokeWidth={2.1} />
-                <span className="hidden xl:inline">Export Data</span>
-                <span className="hidden sm:inline xl:hidden">Export</span>
+                <span className="hidden xl:inline">{t.exportData}</span>
+                <span className="hidden sm:inline xl:hidden">{t.exportShort}</span>
               </button>
 
               <button
@@ -414,8 +466,8 @@ export function DashboardShell({
                 onClick={onOpenAddTx}
                 className="group inline-flex items-center gap-1.5 sm:gap-2.5 pl-3.5 sm:pl-4 pr-1 sm:pr-1.5 h-9 sm:h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.65)] cursor-pointer whitespace-nowrap"
               >
-                <span className="sm:hidden">Add</span>
-                <span className="hidden sm:inline">Add Entry</span>
+                <span className="sm:hidden">{t.addShort}</span>
+                <span className="hidden sm:inline">{t.addEntry}</span>
                 <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#E4A93C] text-[#1D2B22] flex items-center justify-center transition-transform duration-300 group-hover:scale-105">
                   <Plus className="w-3.5 h-3.5" strokeWidth={2.6} />
                 </span>

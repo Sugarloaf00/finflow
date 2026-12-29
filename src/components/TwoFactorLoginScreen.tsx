@@ -21,6 +21,13 @@ import {
 } from './ProfileAvatarPicker';
 import { OtpCodeInput } from './OtpCodeInput';
 import { TermsAndConditionsModal } from './TermsAndConditionsModal';
+import {
+  LivingForegroundProteas,
+  LivingHadedaFlock,
+  TableBayWaterCanvas,
+} from './CapeHorizonLivingScene';
+import { TopRightLanguageSupport } from './TopRightLanguageSupport';
+import { useI18n } from '../utils/i18n';
 import { markTermsAgreed } from '../utils/termsAgreement';
 import type {
   TwoFactorChallengeResponse,
@@ -75,268 +82,6 @@ interface TwoFactorLoginScreenProps {
 
 type AuthView = 'welcome-back' | 'login' | 'register' | 'verify-2fa' | 'enroll-2fa' | 'enroll-recovery';
 
-/** Detailed illustrated South African Hadeda Ibis (Bostrychia hagedash) in flight */
-function HadedaIbisSvg({
-  idPrefix,
-  className = 'w-44 h-28',
-}: {
-  idPrefix: string;
-  className?: string;
-}) {
-  return (
-    <svg
-      viewBox="0 0 210 132"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      className={className}
-    >
-      <defs>
-        <linearGradient id={`${idPrefix}-body`} x1="48" y1="54" x2="156" y2="82" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#A69B8E" />
-          <stop offset="55%" stopColor="#867B6F" />
-          <stop offset="100%" stopColor="#655C53" />
-        </linearGradient>
-
-        <linearGradient id={`${idPrefix}-wing`} x1="112" y1="74" x2="34" y2="18" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#9A5B76" />
-          <stop offset="34%" stopColor="#7A4863" />
-          <stop offset="65%" stopColor="#2F634A" />
-          <stop offset="88%" stopColor="#1E4332" />
-          <stop offset="100%" stopColor="#262A28" />
-        </linearGradient>
-
-        <linearGradient id={`${idPrefix}-backwing`} x1="94" y1="62" x2="30" y2="16" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#72425D" />
-          <stop offset="52%" stopColor="#27543E" />
-          <stop offset="100%" stopColor="#232927" />
-        </linearGradient>
-      </defs>
-
-      <g className="ff-hadeda-bob">
-        <g className="ff-hadeda-wing-back">
-          <path
-            d="M90 64 C78 44, 58 24, 34 19 L22 23 L32 29 L19 32 L31 37 L24 42 C42 48, 62 56, 82 68 Z"
-            fill={`url(#${idPrefix}-backwing)`}
-            stroke="#030507"
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M78 57 C66 42, 51 30, 35 25 M70 59 C58 47, 45 38, 32 34"
-            stroke="#030507"
-            strokeOpacity="0.45"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-          />
-        </g>
-
-        <path
-          d="M58 76 L26 86 M62 80 L30 92"
-          stroke="#14181D"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-        />
-        <path
-          d="M26 86 L15 84 M26 86 L16 89 M30 92 L19 91 M30 92 L20 96"
-          stroke="#DE3831"
-          strokeWidth="2.3"
-          strokeLinecap="round"
-        />
-
-        <path
-          d="M62 72 L30 68 C27 72, 29 79, 36 82 L60 80 Z"
-          fill="#222A28"
-          stroke="#030507"
-          strokeWidth="2.4"
-          strokeLinejoin="round"
-        />
-
-        <path
-          d="M56 75 C64 58, 86 52, 114 58 C126 60, 134 55, 141 51 C147 47, 156 48, 160 54 C163 60, 157 67, 147 69 C137 72, 130 78, 116 82 C95 87, 72 86, 56 75 Z"
-          fill={`url(#${idPrefix}-body)`}
-          stroke="#030507"
-          strokeWidth="2.6"
-          strokeLinejoin="round"
-        />
-
-        <path
-          d="M92 79 C108 80, 123 76, 136 67 C139 64, 142 61, 145 60"
-          stroke="#B5AA9C"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeOpacity="0.65"
-        />
-
-        <path
-          d="M144 53 C149 51, 156 52, 160 56 C158 61, 152 64, 145 62 Z"
-          fill="#231E1B"
-        />
-
-        <path
-          d="M142 62 C148 64.5, 154 64, 158 61.5 C154 66, 147 66.5, 141 64 Z"
-          fill="#FFFFFF"
-          stroke="#030507"
-          strokeWidth="1.2"
-          strokeLinejoin="round"
-        />
-
-        <circle cx="151" cy="56" r="2.9" fill="#030507" stroke="#E8E1D8" strokeWidth="0.9" />
-        <circle cx="152" cy="55.1" r="0.9" fill="#FFFFFF" />
-
-        <path
-          d="M158 55 C175 56, 191 67, 202 85 C190 74, 176 65, 157 62 Z"
-          fill="#111418"
-          stroke="#030507"
-          strokeWidth="2.2"
-          strokeLinejoin="round"
-        />
-
-          <path
-            d="M159 55.8 C172 57, 184 64, 193 74"
-            stroke="#C45B56"
-            strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-
-        <g className="ff-hadeda-wing-front">
-          <path
-            d="M108 66 C100 38, 76 14, 46 10 L32 14 L44 21 L27 25 L41 32 L28 38 L44 43 L35 49 C54 58, 74 69, 98 76 Z"
-            fill={`url(#${idPrefix}-wing)`}
-            stroke="#030507"
-            strokeWidth="2.6"
-            strokeLinejoin="round"
-          />
-
-          <path
-            d="M106 64 C99 44, 83 25, 62 17 C72 28, 82 43, 92 60 Z"
-            fill="#877B6D"
-            stroke="#030507"
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          />
-
-          <path
-            d="M96 68 C89 48, 76 31, 59 24 C63 40, 72 55, 86 70 Z"
-            fill="#B53E7E"
-            fillOpacity="0.9"
-            stroke="#030507"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          />
-
-          <path
-            d="M84 68 C73 53, 62 39, 49 30 C54 44, 64 58, 78 70 Z"
-            fill="#1D6B46"
-            fillOpacity="0.88"
-          />
-
-          <path
-            d="M78 52 L44 21 M74 56 L41 32 M72 61 L44 43 M92 58 C84 44, 75 33, 64 26"
-            stroke="#030507"
-            strokeOpacity="0.55"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-          />
-        </g>
-      </g>
-    </svg>
-  );
-}
-
-/** Botanical Ink-and-Watercolor South African King Protea matching FinFlow's dashboard UI */
-function StaticKingProteaSvg({
-  mirrored = false,
-  className = 'w-44 h-48',
-}: {
-  mirrored?: boolean;
-  className?: string;
-}) {
-  return (
-    <svg
-      viewBox="0 0 260 296"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      className={className}
-      style={mirrored ? { transform: 'scaleX(-1)' } : undefined}
-    >
-      {/* Muted Fynbos Sage & Eucalyptus Leaves */}
-      <path d="M122 200 C102 184, 86 164, 72 138 C90 144, 108 162, 124 190 Z" fill="#5D8468" stroke="#3B352E" strokeOpacity="0.28" strokeWidth="1.2" />
-      <path d="M122 200 C98 184, 80 162, 70 138 C76 164, 94 186, 120 202 Z" fill="#8C9E78" fillOpacity="0.7" />
-      <path d="M116 260 C82 248, 52 226, 26 202 C54 208, 86 226, 118 254 Z" fill="#2E543E" stroke="#3B352E" strokeOpacity="0.28" strokeWidth="1.2" />
-      <path d="M120 266 C82 254, 52 224, 34 176 C32 172, 36 169, 41 172 C68 194, 98 224, 124 260 Z" fill="#466F55" stroke="#3B352E" strokeOpacity="0.25" strokeWidth="1.2" />
-      <path d="M117 262 C85 248, 59 220, 42 180 C66 200, 94 228, 118 258 Z" fill="#7D9B7E" fillOpacity="0.65" />
-      <path d="M124 256 C100 232, 84 204, 74 174 C92 184, 110 208, 126 244 Z" fill="#3B644C" stroke="#3B352E" strokeOpacity="0.25" strokeWidth="1.2" />
-      <path d="M124 256 C102 230, 86 202, 74 174 C82 204, 98 232, 121 258 Z" fill="#234532" fillOpacity="0.7" />
-      <path d="M126 204 C146 184, 166 168, 186 154 C178 176, 158 196, 128 214 Z" fill="#5D8468" stroke="#3B352E" strokeOpacity="0.25" strokeWidth="1.2" />
-      <path d="M124 254 C156 238, 184 208, 198 174 C200 169, 196 166, 191 169 C164 190, 140 218, 122 246 Z" fill="#4A7359" stroke="#3B352E" strokeOpacity="0.25" strokeWidth="1.2" />
-      <path d="M124 250 C152 234, 178 206, 192 175 C168 194, 144 220, 124 244 Z" fill="#2E543E" fillOpacity="0.75" />
-      <path d="M122 276 C158 266, 198 242, 236 228 C228 216, 206 218, 180 232 C156 246, 136 260, 122 270 Z" fill="#537A60" stroke="#3B352E" strokeOpacity="0.25" strokeWidth="1.2" />
-      {/* Warm Sepia Woody Stem */}
-      <path d="M122 150 C118 190, 116 236, 118 282 C119 287, 125 287, 127 282 C127 236, 130 190, 134 150 Z" fill="#6E5A46" stroke="#3B352E" strokeOpacity="0.3" strokeWidth="1.2" />
-
-      {/* Outer Botanical Watercolor King Protea Bracts (Blush Rose, Dusty Pink & Soft Coral) */}
-      <path d="M90 124 C64 112, 46 92, 34 68 C56 76, 76 92, 98 118 Z" fill="#EEC2C9" stroke="#5A393D" strokeOpacity="0.24" strokeWidth="1.1" />
-      <path d="M94 112 C70 96, 56 74, 52 50 C70 64, 86 84, 102 108 Z" fill="#E3B3A6" stroke="#5A393D" strokeOpacity="0.22" strokeWidth="1.1" />
-      <path d="M96 102 C74 80, 62 56, 60 32 C76 48, 90 70, 104 98 Z" fill="#E69AA5" stroke="#5A393D" strokeOpacity="0.24" strokeWidth="1.1" />
-      <path d="M104 88 C86 64, 76 40, 74 18 C92 36, 104 58, 112 84 Z" fill="#DFA796" stroke="#5A393D" strokeOpacity="0.22" strokeWidth="1.1" />
-      <path d="M114 78 C100 54, 94 34, 98 18 C112 34, 122 54, 124 76 Z" fill="#D57A89" stroke="#5A393D" strokeOpacity="0.24" strokeWidth="1.1" />
-      <path d="M116 74 C108 48, 110 24, 120 6 C132 24, 138 48, 136 74 Z" fill="#C96578" stroke="#5A393D" strokeOpacity="0.26" strokeWidth="1.1" />
-      <path d="M118 72 C112 48, 114 28, 120 12 C124 30, 126 50, 124 72 Z" fill="#B55267" fillOpacity="0.75" />
-      <path d="M134 74 C138 50, 144 30, 154 16 C160 36, 158 58, 148 78 Z" fill="#D98386" stroke="#5A393D" strokeOpacity="0.24" strokeWidth="1.1" />
-      <path d="M148 76 C154 50, 160 28, 168 12 C174 34, 172 58, 162 82 Z" fill="#EDB5BC" stroke="#5A393D" strokeOpacity="0.22" strokeWidth="1.1" />
-      <path d="M164 78 C170 52, 170 30, 168 14 C176 34, 176 58, 168 82 Z" fill="#C66074" fillOpacity="0.82" />
-      <path d="M166 94 C178 68, 190 46, 204 28 C206 54, 198 78, 180 102 Z" fill="#DF8F98" stroke="#5A393D" strokeOpacity="0.24" strokeWidth="1.1" />
-      <path d="M174 96 C188 72, 200 50, 204 30 C210 50, 204 74, 186 98 Z" fill="#AE4D62" fillOpacity="0.72" />
-      <path d="M178 106 C196 80, 208 58, 214 40 C222 60, 214 88, 192 114 Z" fill="#CF7284" stroke="#5A393D" strokeOpacity="0.24" strokeWidth="1.1" />
-      <path d="M186 116 C206 94, 220 72, 228 54 C232 76, 218 102, 194 124 Z" fill="#DA9496" stroke="#5A393D" strokeOpacity="0.22" strokeWidth="1.1" />
-      <path d="M184 112 C202 92, 212 72, 212 56 C222 72, 214 96, 192 118 Z" fill="#E8C2A8" fillOpacity="0.72" />
-
-      {/* Creamy Parchment Feathered King Protea Crown */}
-      <path d="M84 114 C84 74, 106 54, 134 54 C162 54, 186 76, 186 112 C172 138, 98 140, 84 114 Z" fill="#FBF4E9" stroke="#7A6557" strokeOpacity="0.22" strokeWidth="1.1" />
-      <path d="M86 110 C86 78, 106 58, 130 56 C112 70, 98 90, 96 118 Z" fill="#CDBAA8" fillOpacity="0.52" />
-      <path d="M134 55 C120 72, 108 94, 106 124 C114 98, 126 76, 138 56 Z" fill="#DFCBB8" fillOpacity="0.62" />
-      <path d="M142 56 C134 78, 130 100, 132 126 C140 102, 146 80, 148 58 Z" fill="#C4AE9A" fillOpacity="0.5" />
-      <path d="M150 58 C154 80, 156 102, 152 126 C162 104, 166 82, 160 62 Z" fill="#E4D7C8" fillOpacity="0.68" />
-      <path d="M164 66 C174 82, 178 100, 174 120 C184 104, 184 84, 172 70 Z" fill="#C7B3A2" fillOpacity="0.52" />
-      <path
-        d="M100 116 C108 92, 120 72, 134 58 M116 124 C122 98, 130 76, 140 58 M136 126 C140 100, 144 78, 146 58 M156 122 C158 98, 156 78, 148 60"
-        stroke="#FFFDF9"
-        strokeWidth="2.8"
-        strokeLinecap="round"
-        strokeOpacity="0.85"
-      />
-      <path
-        d="M94 106 C100 84, 114 68, 130 58 M124 122 C126 98, 134 76, 142 60 M148 122 C148 98, 146 78, 142 62 M168 112 C166 90, 158 74, 148 64"
-        stroke="#9A8273"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeOpacity="0.52"
-      />
-
-      {/* Foreground Layered Botanical Rose Bracts */}
-      <path d="M110 132 L106 116 L116 128 L120 112 L126 126 L138 112 L144 128 L152 114 L156 130 Z" fill="#765742" fillOpacity="0.7" />
-      <path d="M106 144 C76 136, 56 116, 48 92 C46 86, 52 84, 58 88 C78 104, 96 122, 112 140 Z" fill="#A54A5C" stroke="#5A393D" strokeOpacity="0.24" strokeWidth="1.1" />
-      <path d="M104 142 C78 134, 60 114, 54 94 C72 106, 90 122, 108 138 Z" fill="#E3959D" />
-      <path d="M102 146 C78 140, 58 130, 44 116 C66 122, 86 132, 106 142 Z" fill="#CE6D7E" />
-      <path d="M116 148 C96 140, 84 126, 84 106 C100 116, 112 130, 122 146 Z" fill="#F8E2E4" stroke="#5A393D" strokeOpacity="0.2" strokeWidth="1" />
-      <path d="M118 148 C100 140, 90 126, 90 110 C104 120, 114 132, 122 146 Z" fill="#D98B7C" />
-      <path d="M152 144 C166 128, 176 110, 174 92 C160 106, 150 124, 146 142 Z" fill="#E1B296" />
-      <path d="M158 144 C178 132, 192 114, 196 90 C198 114, 186 136, 162 148 Z" fill="#C96578" />
-      <path d="M156 146 C178 136, 196 116, 206 94 C202 120, 186 140, 160 150 Z" fill="#E69AA3" />
-      <path d="M174 142 C198 128, 216 108, 224 84 C216 112, 198 134, 172 148 Z" fill="#D27885" />
-      <path d="M122 150 C118 130, 122 112, 132 100 C142 114, 146 132, 138 150 Z" fill="#D47E87" stroke="#5A393D" strokeOpacity="0.22" strokeWidth="1" />
-      <path d="M142 152 C164 148, 184 140, 196 126 C182 126, 164 134, 144 148 Z" fill="#F4D7DC" />
-      <path d="M144 152 C166 150, 186 142, 198 128 C184 132, 166 138, 146 148 Z" fill="#CC6E7E" />
-      <path d="M118 154 C96 152, 82 144, 74 134 C92 136, 108 142, 122 150 Z" fill="#E59A9F" />
-      <path d="M112 144 C118 156, 132 160, 144 154 C146 144, 136 138, 124 140 C118 140, 114 142, 112 144 Z" fill="#9E4A5C" />
-      <path d="M114 146 C120 156, 132 159, 142 154 C140 146, 132 142, 122 144 C118 144, 115 145, 114 146 Z" fill="#EDB5BD" />
-      <path d="M138 156 C152 158, 164 156, 174 150 C162 150, 150 152, 138 154 Z" fill="#E8A2AC" />
-    </svg>
-  );
-}
-
 /** Refined South African Heritage Ndebele Geometric Ribbon matching FinFlow's dashboard UI */
 function StaticNdebeleRibbonSvg() {
   return (
@@ -387,6 +132,7 @@ export function TwoFactorLoginScreen({
   onCompleteRegistrationEntry,
   onCancelPendingRegistration,
 }: TwoFactorLoginScreenProps) {
+  const { t } = useI18n();
   const [view, setView] = useState<AuthView>(() => {
     if (initialMode) return initialMode;
     return returningProfile ? 'welcome-back' : 'login';
@@ -652,27 +398,16 @@ export function TwoFactorLoginScreen({
       data-entering={isEntering3D ? 'true' : 'false'}
       className={`ff-stage-3d ${isEntering3D ? 'ff-entering' : ''} relative min-h-[100dvh] w-full overflow-hidden bg-[#F8F5EE] dark:bg-[#0B0E12] text-[var(--rv-ink)] flex flex-col justify-between`}
     >
-      {/* Flying South African Hadeda Ibis Layer */}
-      <div
-        aria-hidden="true"
-        className="ff-birds-3d pointer-events-none fixed inset-x-0 top-3 sm:top-4 h-48 sm:h-52 overflow-hidden z-10"
-      >
-        <div
-          data-testid="hadeda-ibis"
-          style={{ animationDelay: '-2.6s' }}
-          className="ff-hadeda-flight absolute top-1 sm:top-2 left-0"
-        >
-          <HadedaIbisSvg idPrefix="hadeda-lead" className="w-34 h-22 sm:w-44 sm:h-28 drop-shadow-sm" />
-        </div>
-        <div
-          style={{ animationDelay: '-8.2s', animationDuration: '21s' }}
-          className="ff-hadeda-flight absolute top-11 sm:top-14 left-0 opacity-90"
-        >
-          <HadedaIbisSvg idPrefix="hadeda-wingman" className="w-26 h-17 sm:w-34 sm:h-22" />
-        </div>
-      </div>
+      {/* Top-Right Language Switcher ([SA Flag] EN | ZA) & Help & Support */}
+      <TopRightLanguageSupport
+        variant="floating"
+        onOpenTerms={() => setShowTermsModal(true)}
+      />
 
-      {/* Midground 3D Horizon Layer (Table Mountain, Animated Sunlight & Table Bay Waves) */}
+      {/* 2.5D Multi-Jointed Kinematic South African Hadeda Ibis Layer */}
+      <LivingHadedaFlock />
+
+      {/* Midground 3D Horizon Layer (Table Mountain, Sunrise Glow & Procedural 2D Canvas Table Bay Waves) */}
       <div
         aria-hidden="true"
         className="ff-horizon-layer pointer-events-none fixed inset-x-0 bottom-0 z-0 flex justify-center overflow-visible"
@@ -685,26 +420,25 @@ export function TwoFactorLoginScreen({
           >
             <defs>
               <linearGradient id="ff-ray-grad" x1="0%" y1="100%" x2="0%" y2="0%">
-                <stop offset="0%" stopColor="#FFCA45" stopOpacity="0.34" />
-                <stop offset="32%" stopColor="#FFE18A" stopOpacity="0.16" />
-                <stop offset="68%" stopColor="#FFF5D6" stopOpacity="0" />
+                <stop offset="0%" stopColor="#FFCA45" stopOpacity="0.28" />
+                <stop offset="36%" stopColor="#FFE18A" stopOpacity="0.13" />
+                <stop offset="72%" stopColor="#FFF5D6" stopOpacity="0" />
                 <stop offset="100%" stopColor="#FFF5D6" stopOpacity="0" />
               </linearGradient>
             </defs>
-            <g className="ff-sun-rays" style={{ transformOrigin: '900px 418px' }}>
-              <polygon points="900,418 710,40 790,20" fill="url(#ff-ray-grad)" />
-              <polygon points="900,418 862,10 946,10" fill="url(#ff-ray-grad)" />
-              <polygon points="900,418 1020,25 1110,55" fill="url(#ff-ray-grad)" />
-              <polygon points="900,418 1210,120 1320,180" fill="url(#ff-ray-grad)" />
-              <polygon points="900,418 560,130 655,70" fill="url(#ff-ray-grad)" />
+            <g className="ff-sun-rays" style={{ transformOrigin: '1120px 380px' }}>
+              <polygon points="1120,380 910,36 992,18" fill="url(#ff-ray-grad)" />
+              <polygon points="1120,380 1076,10 1162,10" fill="url(#ff-ray-grad)" />
+              <polygon points="1120,380 1236,28 1330,62" fill="url(#ff-ray-grad)" />
+              <polygon points="1120,380 760,118 852,64" fill="url(#ff-ray-grad)" />
             </g>
           </svg>
 
           <div
-            className="ff-sun-halo pointer-events-none absolute left-[60%] sm:left-[62.5%] top-[18%] sm:top-[16%] w-44 h-44 sm:w-64 sm:h-64 lg:w-84 lg:h-84 rounded-full z-[12]"
+            className="ff-sun-halo pointer-events-none absolute left-[73%] sm:left-[77%] top-[20%] sm:top-[18%] w-44 h-44 sm:w-64 sm:h-64 lg:w-84 lg:h-84 rounded-full z-[12]"
             style={{
               background:
-                'radial-gradient(circle, rgba(255, 206, 74, 0.34) 0%, rgba(255, 184, 28, 0.12) 44%, rgba(255, 184, 28, 0) 70%)',
+                'radial-gradient(circle, rgba(255, 206, 74, 0.28) 0%, rgba(255, 184, 28, 0.10) 44%, rgba(255, 184, 28, 0) 70%)',
             }}
           />
 
@@ -717,96 +451,17 @@ export function TwoFactorLoginScreen({
             className="relative z-0 w-full h-auto min-h-[220px] max-h-[54vh] object-cover object-top block select-none dark:opacity-85"
           />
 
-          <svg
-            data-testid="horizon-ambient-waves"
-            viewBox="0 0 1440 380"
-            preserveAspectRatio="xMidYMax slice"
-            className="pointer-events-none absolute inset-0 z-10 w-full h-full"
-          >
-            <g opacity="0.88">
-              <path
-                d="M726 266 Q764 263 804 266"
-                stroke="#FFE38A"
-                strokeWidth="4"
-                strokeLinecap="round"
-                className="ff-shimmer-bar"
-                style={{ animationDelay: '0s' }}
-              />
-              <path
-                d="M686 280 Q748 276 812 280"
-                stroke="#FFD15C"
-                strokeWidth="4.5"
-                strokeLinecap="round"
-                className="ff-shimmer-bar"
-                style={{ animationDelay: '-1.3s', animationDuration: '5.1s' }}
-              />
-              <path
-                d="M708 296 Q758 293 802 296"
-                stroke="#FFE79B"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                className="ff-shimmer-bar"
-                style={{ animationDelay: '-2.6s', animationDuration: '4.2s' }}
-              />
-              <path
-                d="M740 312 Q772 310 806 312"
-                stroke="#FFD15C"
-                strokeWidth="3"
-                strokeLinecap="round"
-                className="ff-shimmer-bar"
-                style={{ animationDelay: '-0.8s', animationDuration: '4.8s' }}
-              />
-            </g>
-
-            <g fill="none" strokeLinecap="round">
-              <g className="ff-wave-a" style={{ animationDelay: '-0.6s' }}>
-                <path d="M460 296 Q504 290 548 297" stroke="#FFFFFF" strokeWidth="3.2" strokeOpacity="0.88" />
-                <path d="M472 302 Q508 298 538 302" stroke="#092B57" strokeWidth="1.8" strokeOpacity="0.45" />
-              </g>
-              <g className="ff-wave-b" style={{ animationDelay: '-2.2s' }}>
-                <path d="M582 332 Q640 325 702 334" stroke="#FFFFFF" strokeWidth="3.4" strokeOpacity="0.82" />
-                <path d="M598 338 Q646 334 690 339" stroke="#092B57" strokeWidth="1.8" strokeOpacity="0.4" />
-              </g>
-              <g className="ff-wave-a" style={{ animationDelay: '-3.4s', animationDuration: '7.4s' }}>
-                <path d="M874 308 Q936 301 998 309" stroke="#FFFFFF" strokeWidth="3" strokeOpacity="0.84" />
-                <path d="M892 314 Q942 310 986 315" stroke="#092B57" strokeWidth="1.6" strokeOpacity="0.4" />
-              </g>
-              <g className="ff-wave-b" style={{ animationDelay: '-4.8s', animationDuration: '8.2s' }}>
-                <path d="M1078 286 Q1134 281 1192 287" stroke="#FFFFFF" strokeWidth="2.8" strokeOpacity="0.85" />
-              </g>
-              <g className="ff-wave-a" style={{ animationDelay: '-1.8s', animationDuration: '6.8s' }}>
-                <path d="M982 346 Q1046 340 1112 347" stroke="#FFFFFF" strokeWidth="3.2" strokeOpacity="0.78" />
-                <path d="M1002 352 Q1052 348 1098 353" stroke="#092B57" strokeWidth="1.6" strokeOpacity="0.38" />
-              </g>
-              <g className="ff-wave-b" style={{ animationDelay: '-0.9s', animationDuration: '5.8s' }}>
-                <path d="M542 268 Q574 265 608 269" stroke="#FFFFFF" strokeWidth="2.2" strokeOpacity="0.72" />
-              </g>
-            </g>
-          </svg>
+          <TableBayWaterCanvas />
         </div>
       </div>
 
-      {/* STATIC Foreground Framing Layer: Left & Right King Proteas + Ndebele Chevron Ribbon */}
+      {/* Living Wind-Rigged Foreground Framing Layer: Left & Right King Proteas + Ndebele Chevron Ribbon */}
       <div
         data-testid="static-foreground-frame"
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 bottom-0 z-15 flex flex-col justify-end"
       >
-        <div className="relative z-0 w-full">
-          <div className="absolute left-[-8px] sm:left-3 lg:left-6 bottom-[-14px] flex items-end">
-            <div className="ff-protea-sway-left">
-              <StaticKingProteaSvg className="w-28 h-32 sm:w-44 sm:h-48 lg:w-52 lg:h-56" />
-            </div>
-            <div className="hidden sm:block ff-protea-sway-companion -ml-20 lg:-ml-24 mb-[-8px]">
-              <StaticKingProteaSvg className="w-30 h-34 lg:w-38 lg:h-42" />
-            </div>
-          </div>
-          <div className="absolute right-[-8px] sm:right-3 lg:right-6 bottom-[-14px]">
-            <div className="ff-protea-sway-right">
-              <StaticKingProteaSvg mirrored className="w-28 h-32 sm:w-42 sm:h-46 lg:w-50 lg:h-54" />
-            </div>
-          </div>
-        </div>
+        <LivingForegroundProteas />
         <div className="relative z-10 w-full">
           <StaticNdebeleRibbonSvg />
         </div>
@@ -876,7 +531,7 @@ export function TwoFactorLoginScreen({
 
                 <div className="space-y-0.5">
                   <h1 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
-                    Welcome back, {returningProfile.name.trim().split(' ')[0] || 'Friend'}
+                    {t.welcomeBack}, {returningProfile.name.trim().split(' ')[0] || 'Friend'}
                   </h1>
                   <p className="text-xs text-[var(--rv-ink-muted)] truncate max-w-[260px]">
                     {returningProfile.email}
@@ -900,21 +555,21 @@ export function TwoFactorLoginScreen({
                   onClick={handleWelcomeBackSignIn}
                   className="group w-full h-11 pl-5 pr-1.5 rounded-full bg-[#007749] text-white border-2 border-[#030507] font-display font-bold text-xs flex items-center justify-between hover:opacity-95 active:scale-[0.98] transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] disabled:opacity-50 cursor-pointer"
                 >
-                  <span>{submitting ? 'Signing In…' : 'Sign In'}</span>
+                  <span>{submitting ? t.signingIn : t.signIn}</span>
                   <span className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
                 </button>
 
                 <p className="text-xs text-[var(--rv-ink-muted)] pt-0.5">
-                  Not you?{' '}
+                  {t.notYou}{' '}
                   <button
                     type="button"
                     data-testid="welcome-back-signup-btn"
                     onClick={handleNotYouSignUp}
                     className="font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline cursor-pointer"
                   >
-                    Sign up
+                    {t.signUp}
                   </button>
                 </p>
               </div>
@@ -949,7 +604,7 @@ export function TwoFactorLoginScreen({
                         : 'text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)]'
                     }`}
                   >
-                    Sign In
+                    {t.signIn}
                   </button>
                   <button
                     type="button"
@@ -966,7 +621,7 @@ export function TwoFactorLoginScreen({
                         : 'text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)]'
                     }`}
                   >
-                    Sign Up
+                    {t.signUp}
                   </button>
                 </div>
 
@@ -980,10 +635,10 @@ export function TwoFactorLoginScreen({
                     <input
                       id="ff-auth-name"
                       type="text"
-                      aria-label="Full Name"
+                      aria-label={t.fullName}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="Full name"
+                      placeholder={t.fullName}
                       autoComplete="name"
                       className="w-full h-10 px-3.5 rounded-xl border-2 border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm focus:outline-none focus:border-[#007749]"
                     />
@@ -993,10 +648,10 @@ export function TwoFactorLoginScreen({
                 <input
                   id="ff-auth-email"
                   type="email"
-                  aria-label="Email"
+                  aria-label={t.emailAddress}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email address"
+                  placeholder={t.emailAddress}
                   autoComplete="email"
                   className="w-full h-10 px-3.5 rounded-xl border-2 border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm focus:outline-none focus:border-[#007749]"
                 />
@@ -1006,10 +661,10 @@ export function TwoFactorLoginScreen({
                     <input
                       id="ff-auth-password"
                       type={showPassword ? 'text' : 'password'}
-                      aria-label="Password"
+                      aria-label={t.password}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Password"
+                      placeholder={t.password}
                       autoComplete={view === 'register' ? 'new-password' : 'current-password'}
                       className="w-full h-10 pl-3.5 pr-10 rounded-xl border-2 border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm focus:outline-none focus:border-[#007749]"
                     />
@@ -1028,7 +683,7 @@ export function TwoFactorLoginScreen({
                   </div>
                   {view === 'register' && (
                     <p className="text-[11px] text-[var(--rv-ink-muted)] pl-1">
-                      At least 10 characters with 1 uppercase letter and 1 number.
+                      {t.passwordRuleHint}
                     </p>
                   )}
                 </div>
@@ -1044,10 +699,10 @@ export function TwoFactorLoginScreen({
                       />
                       <span className="text-[11.5px] leading-snug text-[var(--rv-ink)]">
                         <span className="font-display font-bold block">
-                          Set up 2-Factor Auth (2FA) now
+                          {t.setup2faNow}
                         </span>
                         <span className="text-[var(--rv-ink-muted)]">
-                          Scan a QR code with Google Authenticator, Authy, or Apple Passwords.
+                          {t.setup2faDesc}
                         </span>
                       </span>
                     </label>
@@ -1097,13 +752,13 @@ export function TwoFactorLoginScreen({
                   <span>
                     {submitting
                       ? view === 'register'
-                        ? 'Creating Account…'
-                        : 'Checking Credentials…'
+                        ? t.creatingAccount
+                        : t.checkingCredentials
                       : view === 'register'
                         ? enable2faOnSignUp
-                          ? 'Continue to 2FA Setup'
-                          : 'Create Account'
-                        : 'Sign In'}
+                          ? t.continueTo2fa
+                          : t.createAccount
+                        : t.signIn}
                   </span>
                   <span className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                     <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1119,7 +774,7 @@ export function TwoFactorLoginScreen({
                       onClick={handleTryDemoClick}
                       className="inline-flex items-center gap-1 min-h-[34px] px-3 text-[11.5px] font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline disabled:opacity-50 cursor-pointer"
                     >
-                      <span>Try Live Demo</span>
+                      <span>{t.tryLiveDemo}</span>
                       <span aria-hidden="true">→</span>
                     </button>
                     {view === 'login' && (

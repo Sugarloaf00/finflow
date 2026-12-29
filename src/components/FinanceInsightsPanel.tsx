@@ -3,6 +3,7 @@ import { ArrowDownRight, ArrowUpRight, Check } from 'lucide-react';
 import type { ExpenseCategory, TransactionRecord } from '../types/finance';
 import { formatZAR, type PortfolioSummary, type TfsaProgress } from '../utils/finance';
 import { computeFinanceInsights } from '../utils/financeInsights';
+import { useI18n } from '../utils/i18n';
 import { useTermsAgreement } from '../utils/termsAgreement';
 import { ProteaCornerSprig } from './BotanicalIllustrations';
 
@@ -28,6 +29,7 @@ export function FinanceInsightsPanel({
   onOpenTerms,
 }: FinanceInsightsPanelProps) {
   const { agreed, agree } = useTermsAgreement();
+  const { t } = useI18n();
 
   const insights = useMemo(
     () =>
@@ -83,7 +85,7 @@ export function FinanceInsightsPanel({
 
           <div className="relative z-10 flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[var(--rv-hairline)]">
             <h3 className="font-display text-sm sm:text-[15px] font-bold text-[var(--rv-ink)]">
-              At a glance · {insights.monthLabel}
+              {t.atAGlance} · {insights.monthLabel}
             </h3>
             {summary.monthlyIncome > 0 && (
               <span className="text-[11px] font-mono-num text-[var(--rv-ink-muted)]">
@@ -99,7 +101,7 @@ export function FinanceInsightsPanel({
             {/* Column 1: Daily spending pace */}
             <div className="sm:pr-5 space-y-1.5">
               <div className="text-[11px] font-display font-semibold text-[var(--rv-ink-muted)]">
-                Daily average
+                {t.dailyAverage}
               </div>
               <div className="font-mono-num text-base sm:text-lg font-bold text-[var(--rv-ink)]">
                 {formatZAR(insights.dailyAverageSpend)}
@@ -144,7 +146,7 @@ export function FinanceInsightsPanel({
             <div className="sm:px-5 space-y-1.5">
               <div className="flex items-center justify-between gap-2 text-[11px]">
                 <span className="font-display font-semibold text-[var(--rv-ink-muted)]">
-                  Biggest spend
+                  {t.biggestSpend}
                 </span>
                 {insights.topCategory && (
                   <button
@@ -190,7 +192,7 @@ export function FinanceInsightsPanel({
             {/* Column 3: Subscriptions & bank fees */}
             <div className="sm:px-5 pt-3 sm:pt-0 border-t sm:border-t-0 border-[var(--rv-hairline)] xl:pt-0 space-y-1.5">
               <div className="text-[11px] font-display font-semibold text-[var(--rv-ink-muted)]">
-                Subscriptions &amp; fees
+                {t.subscriptionsAndFees}
               </div>
               <div className="font-mono-num text-base sm:text-lg font-bold text-[var(--rv-ink)]">
                 {formatZAR(feesAndSubsTotal)}
@@ -218,7 +220,7 @@ export function FinanceInsightsPanel({
                   ? 'SARS cap exceeded'
                   : insights.overBudgetCategories.length > 0
                     ? 'Over budget'
-                    : 'Safety buffer'}
+                    : t.safetyBuffer}
               </div>
 
               {insights.tfsaPenaltyWarning > 0 ? (

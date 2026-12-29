@@ -30,6 +30,8 @@ import penguinProteaImg from '../assets/images/penguin_protea_vignette.png';
 import type { SouthAfricanBankCode } from '../types/finance';
 import { DEFAULT_SA_TAX_RULES } from '../config/saTaxRules';
 import { TermsAndConditionsModal } from './TermsAndConditionsModal';
+import { TopRightLanguageSupport } from './TopRightLanguageSupport';
+import { useI18n } from '../utils/i18n';
 
 const TFSA_ANNUAL_LABEL = `R ${DEFAULT_SA_TAX_RULES.tfsaAnnualLimit.toLocaleString('en-US')}`;
 const TFSA_LIFETIME_LABEL = `R ${DEFAULT_SA_TAX_RULES.tfsaLifetimeLimit.toLocaleString('en-US')}`;
@@ -229,6 +231,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
   const [payday, setPayday] = useState<keyof typeof PAYDAY_CYCLES>('25');
   const [billing, setBilling] = useState<'annual' | 'monthly'>('annual');
   const [showTermsModal, setShowTermsModal] = useState(false);
+  const { t } = useI18n();
 
   const { scrollYProgress } = useScroll({
     target: stageRef,
@@ -267,7 +270,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
       </a>
 
       {/* Signature Botanical Parchment Top Bar (Single Brand Emblem — Zero Duplicate Logos) */}
-      <header className="sticky top-0 z-50 h-[74px] bg-[var(--rv-canvas)]/95 backdrop-blur-md border-b border-[var(--rv-border)] overflow-hidden">
+      <header className="sticky top-0 z-50 h-[74px] bg-[var(--rv-canvas)]/95 backdrop-blur-md border-b border-[var(--rv-border)] overflow-visible">
         <div className="max-w-6xl mx-auto h-full px-4 sm:px-8 flex items-center justify-between gap-3">
           <a
             href="#main-content"
@@ -285,29 +288,43 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
           </a>
 
           {/* Exact FinFlow Watercolor Botanical Garland */}
-          <div className="hidden lg:flex items-center justify-center pointer-events-none select-none flex-1 max-w-[440px] h-full overflow-visible">
+          <div className="hidden xl:flex items-center justify-center pointer-events-none select-none flex-1 max-w-[440px] h-full overflow-hidden">
             <HeaderBotanicalGarland className="w-[430px] h-[132px] scale-[1.18] translate-y-1.5" />
           </div>
 
-          <nav aria-label="Primary navigation" className="relative z-10 flex items-center gap-2 sm:gap-3">
+          <nav aria-label="Primary navigation" className="relative z-10 flex items-center gap-1.5 sm:gap-2.5">
+            <div className="hidden md:block">
+              <TopRightLanguageSupport
+                variant="inline"
+                showSupportLink
+                onOpenTerms={() => setShowTermsModal(true)}
+              />
+            </div>
+            <div className="md:hidden">
+              <TopRightLanguageSupport
+                variant="inline"
+                showSupportLink={false}
+                onOpenTerms={() => setShowTermsModal(true)}
+              />
+            </div>
             <a
               href="#how-it-works"
-              className="hidden md:inline-block px-3 py-2 text-sm font-medium text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] transition-colors duration-300 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
+              className="hidden lg:inline-block px-2.5 py-2 text-xs sm:text-sm font-medium text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] transition-colors duration-300 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
             >
-              How it works
+              {t.howItWorks}
             </a>
             <a
               href="#pricing"
-              className="hidden md:inline-block px-3 py-2 text-sm font-medium text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] transition-colors duration-300 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
+              className="hidden lg:inline-block px-2.5 py-2 text-xs sm:text-sm font-medium text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] transition-colors duration-300 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
             >
-              Pricing
+              {t.pricing}
             </a>
             <button
               type="button"
               onClick={() => onOpenAuth('login')}
-              className="px-3.5 h-10 rounded-full text-xs sm:text-sm font-display font-semibold text-[var(--rv-ink)] hover:bg-[var(--rv-surface)] active:scale-[0.98] transition-all duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
+              className="px-3 h-10 rounded-full text-xs sm:text-sm font-display font-semibold text-[var(--rv-ink)] hover:bg-[var(--rv-surface)] active:scale-[0.98] transition-all duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
             >
-              Sign in
+              {t.signIn}
             </button>
             <button
               type="button"
@@ -315,7 +332,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
               onClick={() => onOpenAuth('register')}
               className="group inline-flex items-center gap-2 pl-4 pr-1.5 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs sm:text-sm font-display font-semibold hover:bg-[#184132] active:scale-[0.98] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_10px_22px_-10px_rgba(31,81,63,0.65)] cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
             >
-              <span>Start your account</span>
+              <span>{t.startYourAccount}</span>
               <span className="w-7 h-7 rounded-full bg-[#E4A93C] text-[#1D2B22] flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                 <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.5} />
               </span>
