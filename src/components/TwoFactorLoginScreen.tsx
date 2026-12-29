@@ -21,6 +21,7 @@ import {
 } from './ProfileAvatarPicker';
 import { OtpCodeInput } from './OtpCodeInput';
 import { TermsAndConditionsModal } from './TermsAndConditionsModal';
+import { markTermsAgreed } from '../utils/termsAgreement';
 import type {
   TwoFactorChallengeResponse,
   TwoFactorConfirmResponse,
@@ -505,6 +506,7 @@ export function TwoFactorLoginScreen({
     setSubmitting(true);
     try {
       if (view === 'register') {
+        markTermsAgreed();
         const res = await onPasswordRegister({
           name,
           email,

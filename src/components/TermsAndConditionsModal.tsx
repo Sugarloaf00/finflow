@@ -1,6 +1,7 @@
-import { AlertTriangle, ShieldCheck, X } from 'lucide-react';
+import { AlertTriangle, Check, ShieldCheck, X } from 'lucide-react';
 import { NdebeleBeadStrip } from './BotanicalIllustrations';
 import { DEFAULT_SA_TAX_RULES } from '../config/saTaxRules';
+import { markTermsAgreed } from '../utils/termsAgreement';
 
 interface TermsAndConditionsModalProps {
   onClose: () => void;
@@ -149,13 +150,24 @@ export function TermsAndConditionsModal({ onClose }: TermsAndConditionsModalProp
               </section>
             </div>
 
-            <div className="pt-2 border-t border-[var(--rv-hairline)] flex items-center justify-end">
+            <div className="pt-2 border-t border-[var(--rv-hairline)] flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="h-10 px-6 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] cursor-pointer"
+                className="h-10 px-4 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] cursor-pointer"
               >
                 Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  markTermsAgreed();
+                  onClose();
+                }}
+                className="h-10 px-5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold inline-flex items-center gap-1.5 hover:bg-[#184132] cursor-pointer"
+              >
+                <Check className="w-3.5 h-3.5 text-[#E4A93C]" />
+                <span>I agree</span>
               </button>
             </div>
           </div>

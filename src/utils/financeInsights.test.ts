@@ -168,10 +168,26 @@ test('computeFinanceInsights calculates exact month-over-month deltas, fees, tra
   assert.equal(report.subscriptionsSpent, 429.99);
   assert.equal(report.subscriptionsCount, 1);
 
-  // Trailing average across Nov (10,000) and Dec (5,479.99) = 7,740.00 -> 30,000 / 7,740 = 3.9 months
+  // Trailing average across Nov (10,000) and Dec (5,479.99) = 7,740.00 -> 30,000 / 7,740 = 3.9 months (~118 days)
   assert.equal(report.trailingMonthsUsed, 2);
   assert.equal(report.trailingAvgMonthlyExpenses, 7_740);
   assert.equal(report.cashBufferMonths, 3.9);
+  assert.equal(report.cashBufferDays, 118);
+  assert.equal(report.feesAndSubsSharePercent, 8.7); // (49.50 + 429.99) / 5479.99 = 8.7498% -> 8.7%
+
+  // Sub-month cash buffer formats cleanly in days (e.g. R 4,207.01 vs R 20,597.39/mo -> 6 days)
+  const smallAcc: BankAccount[] = [{ ...accounts[0], balance: 4207.01 }];
+  const smallSummary = computePortfolioSummary(smallAcc, transactions, budgets, '2026-12', 'ZAR');
+  const smallReport = computeFinanceInsights({
+    transactions,
+    summary: smallSummary,
+    tfsa,
+    selectedMonthKey: '2026-12',
+    currentMonthKey: '2026-12',
+    todayIso: '2026-12-20',
+  });
+  assert.equal(smallReport.cashBufferMonths, 0.5);
+  assert.equal(smallReport.cashBufferDays, 17);
 
   // Budget overage detected cleanly
   assert.equal(report.overBudgetCategories.length, 1);

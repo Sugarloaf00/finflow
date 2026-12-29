@@ -8,6 +8,7 @@ import type {
 import { BANK_LABELS, formatZAR, type PortfolioSummary, type TfsaProgress } from '../utils/finance';
 import { AnalyticsChartsDashboard } from './AnalyticsChartsDashboard';
 import { FinanceInsightsPanel } from './FinanceInsightsPanel';
+import { useTermsAgreement } from '../utils/termsAgreement';
 import {
   AfricanPenguinProteaScene,
   BouldersBeachPenguinsScene,
@@ -55,6 +56,7 @@ export function DashboardOverviewView({
 }: DashboardOverviewViewProps) {
   const firstName = userName.trim().split(' ')[0] || 'Friend';
   const recentTx = transactions.slice(0, 5);
+  const { agreed: termsAgreed, agree: agreeToTerms } = useTermsAgreement();
 
   return (
     <div className="space-y-5">
@@ -381,16 +383,25 @@ export function DashboardOverviewView({
         </div>
       </div>
 
-      {transactions.length === 0 && onOpenTerms && (
-        <div className="text-center text-[11px] text-[var(--rv-ink-muted)] pb-1">
-          Personal tracking tool only. Statement imports and summaries can contain errors, so
-          double-check figures against your bank and SARS.{' '}
+      {transactions.length === 0 && onOpenTerms && !termsAgreed && (
+        <div className="px-1.5 flex flex-wrap items-center justify-center gap-2 text-[11px] text-[var(--rv-ink-muted)] pb-1">
+          <span>
+            Statement imports and summaries can contain errors, so double-check figures against
+            your bank and SARS.{' '}
+            <button
+              type="button"
+              onClick={onOpenTerms}
+              className="font-semibold text-[var(--rv-ink)] underline underline-offset-2 hover:text-[#1F513F] dark:hover:text-[#6EE7B7] cursor-pointer"
+            >
+              Terms &amp; conditions
+            </button>
+          </span>
           <button
             type="button"
-            onClick={onOpenTerms}
-            className="font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline cursor-pointer"
+            onClick={agreeToTerms}
+            className="px-2.5 py-0.5 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-[10.5px] font-display font-semibold text-[#1F513F] dark:text-[#6EE7B7] hover:bg-[#1F513F] hover:text-[#FFFDF8] transition-colors cursor-pointer"
           >
-            Terms and conditions
+            I agree
           </button>
         </div>
       )}

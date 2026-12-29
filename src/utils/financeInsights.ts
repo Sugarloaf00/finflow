@@ -43,6 +43,8 @@ export interface FinanceInsightsReport {
   trailingAvgMonthlyExpenses: number;
   trailingMonthsUsed: number;
   cashBufferMonths: number | null;
+  cashBufferDays: number | null;
+  feesAndSubsSharePercent: number;
   overBudgetCategories: CategorySpendItem[];
   warningBudgetCategories: CategorySpendItem[];
   tfsaPenaltyWarning: number;
@@ -235,6 +237,19 @@ export function computeFinanceInsights(input: {
         : 0
       : null;
 
+  const cashBufferDays =
+    trailingAvgMonthlyExpenses > 0
+      ? summary.totalAssets > 0
+        ? Math.max(1, Math.round((summary.totalAssets / trailingAvgMonthlyExpenses) * 30.4375))
+        : 0
+      : null;
+
+  const feesAndSubsTotal = round2(netBankFees + subscriptionsSpent);
+  const feesAndSubsSharePercent =
+    summary.monthlyExpenses > 0 && feesAndSubsTotal > 0
+      ? Math.min(100, Math.round((feesAndSubsTotal / summary.monthlyExpenses) * 1000) / 10)
+      : 0;
+
   const overBudgetCategories = summary.categoryBreakdown
     .filter((b) => b.limit > 0 && b.spent > b.limit)
     .sort((a, b) => b.spent - b.limit - (a.spent - a.limit));
@@ -267,6 +282,8 @@ export function computeFinanceInsights(input: {
     trailingAvgMonthlyExpenses,
     trailingMonthsUsed,
     cashBufferMonths,
+    cashBufferDays,
+    feesAndSubsSharePercent,
     overBudgetCategories,
     warningBudgetCategories,
     tfsaPenaltyWarning: tfsa.potentialSarsPenalty,
