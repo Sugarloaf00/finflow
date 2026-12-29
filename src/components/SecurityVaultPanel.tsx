@@ -955,9 +955,8 @@ export function SecurityVaultPanel({
               <div className="flex items-start sm:items-center gap-3">
                 <ShieldCheck className="w-4 h-4 text-[#1F513F] dark:text-[#6EE7B7] shrink-0 mt-0.5 sm:mt-0" />
                 <span>
-                  Encrypted locally on this device (AES-256-GCM). Imported statements and insights
-                  can contain inaccuracies — always double-check against your official bank
-                  statements and SARS.
+                  Encrypted locally on this device (AES-256-GCM). Imported statements and summaries
+                  can contain errors, so double-check figures against your bank statements and SARS.
                 </span>
               </div>
               {onOpenTerms && (
@@ -966,7 +965,7 @@ export function SecurityVaultPanel({
                   onClick={onOpenTerms}
                   className="font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline cursor-pointer whitespace-nowrap"
                 >
-                  Terms &amp; Conditions →
+                  Terms and conditions
                 </button>
               )}
             </div>

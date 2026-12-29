@@ -7,7 +7,6 @@ import {
   Loader2,
   Plus,
   RefreshCw,
-  Sparkles,
   Upload,
   X,
 } from 'lucide-react';
@@ -43,7 +42,7 @@ interface BankStatementImportModalProps {
 function getSourceBadge(row: ParsedBankRow): { label: string; className: string } {
   if (row.categorizedBy === 'ai') {
     return {
-      label: 'AI Sorted',
+      label: 'Sorted',
       className: 'bg-[#E2EFE7] text-[#1F513F] border-[#B8D6C5] dark:bg-[#1F513F]/30 dark:text-[#6EE7B7]',
     };
   }
@@ -132,13 +131,11 @@ export function BankStatementImportModal({
       setEditableRows(result.rows);
       if (result.mode === 'gemini-ai') {
         setAiModeLabel(
-          `AI sorted ${result.improvedCount > 0 ? `${result.improvedCount} items` : 'all entries'}`
+          `Sorted ${result.improvedCount > 0 ? `${result.improvedCount} items` : 'all entries'}`
         );
       } else {
         setAiModeLabel(
-          result.improvedCount > 0
-            ? `Smart-sorted ${result.improvedCount} items`
-            : 'Smart-sorted locally'
+          result.improvedCount > 0 ? `Sorted ${result.improvedCount} items` : 'Categories matched'
         );
       }
     } finally {
@@ -513,15 +510,12 @@ export function BankStatementImportModal({
             <>
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-                Smart CSV Import · AI Sorted
-              </p>
               <h2 className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
-                Import Bank Statement
+                Import bank statement
               </h2>
               <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
                 Supports FNB, Capitec, Standard Bank, Absa, Nedbank, TymeBank, Discovery,
-                EasyEquities &amp; international CSVs. Duplicates are skipped automatically.
+                EasyEquities, and international CSV exports. Duplicate entries are skipped.
               </p>
             </div>
             <button
@@ -606,12 +600,11 @@ export function BankStatementImportModal({
             </div>
           </div>
 
-          {/* Optional Custom Auto-Rule Builder */}
+          {/* Optional Custom Rule Builder */}
           <div className="rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)]/70 p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-display font-bold text-[var(--rv-ink)]">
-                <Sparkles className="w-3.5 h-3.5 text-[#D89A32]" />
-                <span>Custom Auto-Tag Rule (Optional)</span>
+              <div className="text-xs font-display font-bold text-[var(--rv-ink)]">
+                Category rule (optional)
               </div>
               {savedNotice && (
                 <span className="text-[11px] font-bold text-[#1F513F] dark:text-[#6EE7B7]">
@@ -667,11 +660,10 @@ export function BankStatementImportModal({
                   {aiSorting ? (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E2EFE7] dark:bg-[#1F513F]/30 text-[11px] font-bold text-[#1F513F] dark:text-[#6EE7B7]">
                       <Loader2 className="w-3 h-3 animate-spin" />
-                      <span>AI sorting categories…</span>
+                      <span>Sorting categories…</span>
                     </span>
                   ) : aiModeLabel ? (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F9EFD8] dark:bg-[#DDA234]/20 text-[11px] font-bold text-[#8A5D12] dark:text-[#F4C76E]">
-                      <Sparkles className="w-3 h-3" />
                       <span>{aiModeLabel}</span>
                     </span>
                   ) : null}
@@ -685,7 +677,7 @@ export function BankStatementImportModal({
                     className="inline-flex items-center gap-1 px-2.5 h-7 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-[11px] font-display font-bold text-[var(--rv-ink)] hover:border-[#1F513F] disabled:opacity-50 cursor-pointer"
                   >
                     <RefreshCw className={`w-3 h-3 ${aiSorting ? 'animate-spin' : ''}`} />
-                    <span>Re-run AI Sort</span>
+                    <span>Re-sort</span>
                   </button>
                   <span className="text-[var(--rv-ink-muted)] font-semibold">
                     <strong className="text-[#1F513F] dark:text-[#6EE7B7]">

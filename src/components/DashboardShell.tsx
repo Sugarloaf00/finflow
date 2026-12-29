@@ -63,7 +63,7 @@ const SIDEBAR_ITEMS: {
 const TAB_TITLES: Record<DashboardTab, { title: string; shortTitle: string; subtitle: string }> = {
   overview: { title: 'Home', shortTitle: 'Home', subtitle: 'Your South African money at a glance' },
   accounts: { title: 'My Banks', shortTitle: 'My Banks', subtitle: 'Keep all your SA bank accounts in one place' },
-  transactions: { title: 'Money In & Out', shortTitle: 'Spending', subtitle: 'Track every Rand you earn and spend' },
+  transactions: { title: 'Money In & Out', shortTitle: 'Spending', subtitle: 'Every payment in and out' },
   budgets: { title: 'Budgets & Savings Goals', shortTitle: 'Budgets', subtitle: 'Set monthly limits and grow your savings' },
   security: { title: 'Settings & Backup', shortTitle: 'Settings', subtitle: 'Export your data, connect Google, or start fresh' },
 };
@@ -383,7 +383,7 @@ export function DashboardShell({
                 type="button"
                 data-testid="privacy-blur-toggle"
                 onClick={onTogglePrivacyBlur}
-                aria-label={privacyBlur ? 'Show Rand balances' : 'Hide Rand balances'}
+                aria-label={privacyBlur ? 'Show balances' : 'Hide balances'}
                 title={privacyBlur ? 'Show balances' : 'Hide balances for screenshots'}
                 className={`inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border-[1.5px] transition-all cursor-pointer shrink-0 ${
                   privacyBlur

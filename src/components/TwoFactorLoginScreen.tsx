@@ -1068,10 +1068,10 @@ export function TwoFactorLoginScreen({
                           }}
                           className="font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] underline cursor-pointer"
                         >
-                          Terms &amp; Conditions
+                          Terms and conditions
                         </button>{' '}
-                        and understand imported figures and insights can contain inaccuracies —
-                        always double-check against my bank and SARS.
+                        and understand statement imports and summaries can contain errors, so I will
+                        double-check figures against my bank and SARS.
                       </span>
                     </label>
                   </>

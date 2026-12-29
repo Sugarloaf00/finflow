@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar, Check, Copy, Info, Plus, Sparkles, TrendingUp, Users } from 'lucide-react';
+import { Calendar, Check, Copy, Info, Plus, TrendingUp, Users } from 'lucide-react';
 import {
   computePaydayWindow,
   loadHouseholdPartner,
@@ -117,10 +117,7 @@ export function BudgetsAndTfsa({
             className="hidden sm:block w-12 h-10 -mb-1 -ml-2 -rotate-12 shrink-0"
           />
           <div>
-            <p className="text-xs font-mono-num font-bold text-[#A56A14] dark:text-[#DDA234]">
-              Monthly Limits &amp; Tax-Free Savings
-            </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5 text-[var(--rv-ink)]">
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--rv-ink)]">
               Budgets &amp; Savings Goals
             </h2>
           </div>
@@ -137,8 +134,7 @@ export function BudgetsAndTfsa({
               onClick={onOpenPaydayRoutine}
               className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:bg-[var(--rv-surface)] cursor-pointer whitespace-nowrap"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#D89A32]" />
-              <span>5-Min Payday Routine</span>
+              <span>Payday checklist</span>
             </button>
           )}
           <button
@@ -222,12 +218,12 @@ export function BudgetsAndTfsa({
                 Your Tax-Free Savings Limit
               </h3>
               <p className="text-sm text-[var(--rv-ink-muted)] leading-relaxed">
-                In South Africa, you can save up to{' '}
-                <strong>{formatZAR(saTaxRules.tfsaAnnualLimit)} a year</strong> (and{' '}
-                <strong>{formatZAR(saTaxRules.tfsaLifetimeLimit)} in your lifetime</strong>) tax-free —
-                every cent of growth is 100% yours. Just stay under{' '}
-                {formatZAR(saTaxRules.tfsaAnnualLimit)} per year to avoid a{' '}
-                {Math.round(saTaxRules.tfsaPenaltyRate * 100)}% SARS fee.
+                South African residents can contribute up to{' '}
+                <strong>{formatZAR(saTaxRules.tfsaAnnualLimit)} per tax year</strong> and{' '}
+                <strong>{formatZAR(saTaxRules.tfsaLifetimeLimit)} over a lifetime</strong> into
+                Tax-Free Savings Accounts. Stay within{' '}
+                {formatZAR(saTaxRules.tfsaAnnualLimit)} per year to avoid SARS&apos;s{' '}
+                {Math.round(saTaxRules.tfsaPenaltyRate * 100)}% excess contribution tax.
               </p>
             </div>
 
@@ -290,7 +286,7 @@ export function BudgetsAndTfsa({
           </h3>
           {categoryBreakdown.length > 0 && (
             <span className="text-xs text-[var(--rv-ink-muted)]">
-              Tracks every Rand you spend by category
+              Monthly spending against each limit
             </span>
           )}
         </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, Circle, Sparkles, X } from 'lucide-react';
+import { CheckCircle2, Circle, X } from 'lucide-react';
 import { formatZAR, type PortfolioSummary, type TfsaProgress } from '../utils/finance';
 import type { PaydayWindow } from '../utils/paydayCycle';
 
@@ -31,24 +31,24 @@ export function PaydayRoutineModal({
       title: '1. Log your salary or main income',
       desc:
         summary.monthlyIncome > 0
-          ? `Great — you already logged ${formatZAR(summary.monthlyIncome)} coming in this cycle.`
-          : 'Tap "+ Add Money In" to record your salary so your budget math starts fresh.',
+          ? `${formatZAR(summary.monthlyIncome)} incoming recorded for this cycle.`
+          : 'Select "+ Add Money In" to record your salary for this cycle.',
     },
     {
       id: 'bills',
       title: '2. Set aside money for upcoming debit orders',
       desc:
         unpaidBillsCount > 0
-          ? `You have ${unpaidBillsCount} upcoming bill(s) totaling ${formatZAR(unpaidBillsTotal)}. Keep this amount safe in your cheque account.`
-          : 'All tracked recurring bills are marked paid for this cycle!',
+          ? `${unpaidBillsCount} upcoming ${unpaidBillsCount === 1 ? 'bill' : 'bills'} totaling ${formatZAR(unpaidBillsTotal)}. Keep this amount in your paying account.`
+          : 'All tracked recurring bills are marked paid for this cycle.',
     },
     {
       id: 'savings',
-      title: '3. Pay yourself first (Savings & Tax-Free)',
+      title: '3. Check savings and tax-free room',
       desc:
         tfsa.annualRemaining > 0
-          ? `You still have ${formatZAR(tfsa.annualRemaining)} of tax-free room left this year. Even a small automatic transfer counts.`
-          : 'Awesome — you reached your annual tax-free cap for this year!',
+          ? `${formatZAR(tfsa.annualRemaining)} of tax-free room left for this tax year.`
+          : 'Annual tax-free limit reached for this tax year.',
     },
     {
       id: 'safe',
@@ -70,14 +70,10 @@ export function PaydayRoutineModal({
         <div className="rv-bezel-core p-6 space-y-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-                <Sparkles className="w-3.5 h-3.5 text-[#D89A32]" />
-                <span>5-Minute Payday Checklist</span>
-              </p>
-              <h2 className="font-display text-xl font-extrabold text-[var(--rv-ink)] mt-0.5">
-                Your Payday Routine
+              <h2 className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
+                Payday checklist
               </h2>
-              <p className="text-xs text-[var(--rv-ink-muted)]">
+              <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
                 Active cycle: <strong>{windowInfo.label}</strong>
               </p>
             </div>

@@ -1,4 +1,4 @@
-import { AlertTriangle, FileText, ShieldCheck, X } from 'lucide-react';
+import { AlertTriangle, ShieldCheck, X } from 'lucide-react';
 import { NdebeleBeadStrip } from './BotanicalIllustrations';
 import { DEFAULT_SA_TAX_RULES } from '../config/saTaxRules';
 
@@ -27,15 +27,11 @@ export function TermsAndConditionsModal({ onClose }: TermsAndConditionsModalProp
           <div className="p-5 sm:p-6 overflow-y-auto space-y-4 text-xs leading-relaxed text-[var(--rv-ink)]">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-0.5">
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-                  <FileText className="w-3.5 h-3.5" />
-                  <span>Terms &amp; Conditions · South Africa</span>
-                </div>
                 <h2 className="font-display text-lg sm:text-xl font-extrabold text-[var(--rv-ink)]">
-                  Terms of Use &amp; Accuracy Disclaimer
+                  Terms of use and accuracy notice
                 </h2>
                 <p className="text-[11px] text-[var(--rv-ink-muted)]">
-                  Effective date: 1 March 2026 · Operated by Heinrich van der Merwe
+                  Effective 1 March 2026 · Operated by Heinrich van der Merwe (South Africa)
                 </p>
               </div>
               <button
@@ -53,7 +49,7 @@ export function TermsAndConditionsModal({ onClose }: TermsAndConditionsModalProp
               <AlertTriangle className="w-4 h-4 text-[#8A5D12] dark:text-[#F4C76E] shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <div className="font-display font-bold text-[var(--rv-ink)]">
-                  Important: figures and insights can contain inaccuracies — always double-check
+                  Figures and insights can contain inaccuracies. Always double-check.
                 </div>
                 <p className="text-[var(--rv-ink-muted)]">
                   FinFlow calculates balances, category totals, and insights from the CSV files and
@@ -78,7 +74,7 @@ export function TermsAndConditionsModal({ onClose }: TermsAndConditionsModalProp
                   registered tax practitioner. Finance insights, budget comparisons, debt payoff
                   projections, Retirement Annuity refund estimates, and SARS Tax-Free Savings
                   trackers ({annualCap} annual / {lifetimeCap} lifetime) are mathematical summaries
-                  of your own entries for informational purposes only — never personalized
+                  of your own entries for informational use only. They are not personalized
                   investment, tax, or legal advice.
                 </p>
               </section>
@@ -159,7 +155,7 @@ export function TermsAndConditionsModal({ onClose }: TermsAndConditionsModalProp
                 onClick={onClose}
                 className="h-10 px-6 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] cursor-pointer"
               >
-                Understood
+                Close
               </button>
             </div>
           </div>

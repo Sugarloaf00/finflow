@@ -386,7 +386,7 @@ export function AnalyticsChartsDashboard({
               <svg
                 viewBox={`0 0 ${svgW} ${svgH}`}
                 role="img"
-                aria-label="6-month South African Rand cashflow and net worth visualization"
+                aria-label="6-month cashflow and balance chart"
                 className="w-full h-auto"
               >
                 <defs>
@@ -460,7 +460,7 @@ export function AnalyticsChartsDashboard({
                         fontWeight="600"
                         fontFamily="Plus Jakarta Sans, sans-serif"
                       >
-                        No entries in {windowRangeLabel} yet — add one or pick another month
+                        No entries in {windowRangeLabel} yet. Add one or pick another month.
                       </text>
                     )}
                     {monthlySeries.map((pt, i) => {

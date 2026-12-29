@@ -380,14 +380,14 @@ export function DashboardOverviewView({
 
       {transactions.length === 0 && onOpenTerms && (
         <div className="text-center text-[11px] text-[var(--rv-ink-muted)] pb-1">
-          Personal tracking tool only — imported statements and insights can contain inaccuracies, so
-          always double-check against your bank and SARS.{' '}
+          Personal tracking tool only. Statement imports and summaries can contain errors, so
+          double-check figures against your bank and SARS.{' '}
           <button
             type="button"
             onClick={onOpenTerms}
             className="font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline cursor-pointer"
           >
-            Terms &amp; Conditions
+            Terms and conditions
           </button>
         </div>
       )}

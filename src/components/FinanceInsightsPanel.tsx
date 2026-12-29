@@ -57,30 +57,25 @@ export function FinanceInsightsPanel({
       className="rv-bezel-shell"
     >
       <div className="rv-bezel-core p-4 sm:p-5 space-y-3.5">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <p className="text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-              Verified Math · {insights.monthLabel}
-            </p>
-            <h3 className="font-display text-base sm:text-lg font-extrabold text-[var(--rv-ink)]">
-              Finance Insights
-            </h3>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-display text-base sm:text-lg font-extrabold text-[var(--rv-ink)]">
+            Monthly summary · {insights.monthLabel}
+          </h3>
           <button
             type="button"
             onClick={onOpenTerms}
             className="inline-flex items-center gap-1.5 px-3 h-8 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-[11px] font-display font-bold text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] hover:border-[#1F513F] cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7]" />
-            <span>Terms &amp; Accuracy Note</span>
+            <span>Terms and accuracy</span>
           </button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-          {/* Card 1: Spending Pace & Month-over-Month */}
+          {/* Card 1: Daily average & month-over-month */}
           <div className="rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)] p-3.5 space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-[11px] font-display font-bold text-[var(--rv-ink-muted)]">
-              <span>Daily Spend Pace</span>
+              <span>Daily average</span>
               <TrendingUp className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7]" />
             </div>
             <div className="font-mono-num text-base sm:text-lg font-extrabold text-[var(--rv-ink)]">
@@ -113,10 +108,10 @@ export function FinanceInsightsPanel({
             </p>
           </div>
 
-          {/* Card 2: Top Category & Biggest Merchant */}
+          {/* Card 2: Top category & payee */}
           <div className="rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)] p-3.5 space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-[11px] font-display font-bold text-[var(--rv-ink-muted)]">
-              <span>Biggest Spend Driver</span>
+              <span>Top category</span>
               {insights.topCategory && (
                 <button
                   type="button"
@@ -154,10 +149,10 @@ export function FinanceInsightsPanel({
             )}
           </div>
 
-          {/* Card 3: Bank Fees & Subscriptions Check */}
+          {/* Card 3: Bank fees & subscriptions */}
           <div className="rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)] p-3.5 space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-[11px] font-display font-bold text-[var(--rv-ink-muted)]">
-              <span>Fees &amp; Subscriptions</span>
+              <span>Fees and subscriptions</span>
               <Receipt className="w-3.5 h-3.5 text-[#A56A14] dark:text-[#DDA234]" />
             </div>
             <div className="font-mono-num text-base sm:text-lg font-extrabold text-[var(--rv-ink)]">
@@ -181,10 +176,12 @@ export function FinanceInsightsPanel({
             <div className="flex items-center justify-between gap-2 text-[11px] font-display font-bold text-[var(--rv-ink-muted)]">
               <span>
                 {insights.tfsaPenaltyWarning > 0
-                  ? 'SARS TFSA Penalty Alert'
+                  ? 'SARS cap exceeded'
                   : insights.overBudgetCategories.length > 0
-                    ? 'Budget Limit Watch'
-                    : 'Cash Buffer'}
+                    ? 'Over budget'
+                    : insights.cashBufferMonths !== null
+                      ? 'Cash buffer'
+                      : 'Tax-free room left'}
               </span>
               <ShieldCheck className="w-3.5 h-3.5 text-[#2B629E] dark:text-[#7DD3FC]" />
             </div>
@@ -239,14 +236,14 @@ export function FinanceInsightsPanel({
           </div>
         </div>
 
-        {/* Always-Visible Accuracy & Double-Check Disclaimer Strip */}
+        {/* Accuracy and double-check notice */}
         <div className="rounded-xl border border-[#C9AA72]/55 bg-[#F9EFD8]/45 dark:bg-[#1F513F]/15 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--rv-ink-muted)]">
           <div className="flex items-start sm:items-center gap-2">
             <AlertTriangle className="w-3.5 h-3.5 text-[#8A5D12] dark:text-[#F4C76E] shrink-0 mt-0.5 sm:mt-0" />
             <span>
-              Calculated strictly from your uploaded CSVs and logged entries. Imported statements
-              and auto-categories can contain inaccuracies — always double-check against your bank
-              and SARS. Not financial advice.
+              Calculated from your imported statements and manual entries. Statement imports and
+              category tags can contain errors, so double-check figures against your bank and SARS.
+              Not financial advice.
             </span>
           </div>
           <button
@@ -254,7 +251,7 @@ export function FinanceInsightsPanel({
             onClick={onOpenTerms}
             className="font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline cursor-pointer whitespace-nowrap"
           >
-            Read Terms &amp; Conditions →
+            Terms and conditions
           </button>
         </div>
       </div>

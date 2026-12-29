@@ -1238,9 +1238,9 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
         </div>
 
         <div className="max-w-6xl mx-auto px-4 sm:px-8 pb-6 text-[11px] text-[var(--rv-ink-muted)] leading-relaxed">
-          Personal budgeting and record-keeping tool only — not licensed FAIS financial or SARS tax
-          advice. Imported bank statements, auto-categories, and calculated insights can contain
-          inaccuracies; always double-check figures against your official bank statements and SARS.
+          Personal budgeting and record-keeping tool only, not licensed FAIS financial or SARS tax
+          advice. Imported bank statements, category tags, and summaries can contain errors. Always
+          double-check figures against your official bank statements and SARS.
         </div>
 
         <NdebeleBeadStrip

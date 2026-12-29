@@ -57,10 +57,7 @@ export function AccountsAndFocusgroup({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--rv-border)] pb-4">
         <div className="flex items-end gap-2.5">
           <div>
-            <p className="text-xs font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-              Your South African Accounts
-            </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5 text-[var(--rv-ink)]">
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--rv-ink)]">
               My Banks &amp; Cards
             </h2>
           </div>

@@ -921,7 +921,7 @@ export default function App() {
     await opts?.beforeEnter?.();
     setActiveTab('overview');
     setIsAuthenticated(true);
-    flashBanner('Exploring FinFlow Live Demo — try adding entries or testing charts!');
+    flashBanner('Demo mode active. Sample data resets when you sign up or leave.');
   };
 
   const handleExitDemoToSignUp = () => {
@@ -1066,8 +1066,8 @@ export default function App() {
       newTxs.length === 0
         ? 'Account balance synced to your statement.'
         : shouldReplace
-          ? `Replaced account history with ${newTxs.length} ${newTxs.length === 1 ? 'entry' : 'entries'} — Home screen updated.`
-          : `Imported ${newTxs.length} bank statement ${newTxs.length === 1 ? 'entry' : 'entries'} — Home screen updated.`
+          ? `Replaced account history with ${newTxs.length} ${newTxs.length === 1 ? 'entry' : 'entries'}.`
+          : `Imported ${newTxs.length} bank statement ${newTxs.length === 1 ? 'entry' : 'entries'}.`
     );
   };
 
@@ -1812,7 +1812,7 @@ export default function App() {
         );
         setEnvelopes(res.envelopes);
         setCloudSyncStatus('Backed up to Google');
-        flashBanner('Connected Google backup — your money tracker is now synced.');
+        flashBanner('Google backup connected.');
       } else if (existingProfile) {
         setCloudSyncStatus('Backed up to Google');
       }
