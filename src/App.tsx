@@ -10,6 +10,7 @@ import {
   buildVaultExportJson,
   clearLocalStore,
   decryptLocalStore,
+  deleteCloudEncryptedBatch,
   deleteCloudEncryptedRecord,
   fetchCloudVaultProfile,
   initializeCloudVault,
@@ -18,6 +19,7 @@ import {
   LOCAL_OWNER_ID,
   removeLocalEncryptedRecord,
   rotateCloudVaultKey,
+  saveCloudEncryptedBatch,
   saveCloudEncryptedRecord,
   upsertLocalEncryptedRecords,
   type DecryptedVaultData,
@@ -34,6 +36,7 @@ import {
   calculateTfsaProgress,
   computePortfolioSummary,
   filterTransactions,
+  formatZAR,
 } from './utils/finance';
 import {
   buildPortfolioCsv,
@@ -937,7 +940,7 @@ export default function App() {
   const handleImportBankRows = async (
     accountId: string,
     rows: Array<Omit<TransactionRecord, 'id' | 'cleared'>>,
-    options?: { syncClosingBalance?: number | null }
+    options?: { syncClosingBalance?: number | null; replaceAccountTransactions?: boolean }
   ) => {
     const baseTs = Date.now();
     const newTxs: TransactionRecord[] = rows.map((row, idx) => ({
@@ -945,6 +948,14 @@ export default function App() {
       id: `tx_${baseTs}_${idx}`,
       cleared: true,
     }));
+
+    const shouldReplace = Boolean(options?.replaceAccountTransactions);
+    const removedIds = shouldReplace
+      ? transactions.filter((t) => t.accountId === accountId).map((t) => t.id)
+      : [];
+    const retainedTransactions = shouldReplace
+      ? transactions.filter((t) => t.accountId !== accountId)
+      : transactions;
 
     // Sync exact closing balance if requested; otherwise atomically apply every row delta
     let nextAccounts = accounts;
@@ -964,7 +975,7 @@ export default function App() {
     }
 
     // Sort newest-first so Home Screen Recent Activity always shows the latest entries
-    const nextTransactions = [...newTxs, ...transactions].sort(
+    const nextTransactions = [...newTxs, ...retainedTransactions].sort(
       (a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)
     );
 
@@ -983,38 +994,131 @@ export default function App() {
     const key = vaultKeyRef.current;
     if (key && vaultMeta) {
       try {
-        const [txEnv, accEnv] = await Promise.all([
-          upsertLocalEncryptedRecords(key, vaultMeta, 'transactions', newTxs),
-          upsertLocalEncryptedRecords(key, vaultMeta, 'accounts', nextAccounts),
-        ]);
-        setEnvelopes((prev) => ({ ...prev, transactions: txEnv, accounts: accEnv }));
+        if (shouldReplace) {
+          const rebuilt = await buildEncryptedLocalStore(key, vaultMeta, {
+            accounts: nextAccounts,
+            transactions: nextTransactions,
+            budgets,
+            goals,
+            bills: recurringBills,
+          });
+          setEnvelopes({
+            accounts: rebuilt.accounts,
+            transactions: rebuilt.transactions,
+            budgets: rebuilt.budgets,
+            goals: rebuilt.goals,
+            bills: rebuilt.bills ?? [],
+          });
+        } else {
+          const [txEnv, accEnv] = await Promise.all([
+            upsertLocalEncryptedRecords(key, vaultMeta, 'transactions', newTxs),
+            upsertLocalEncryptedRecords(key, vaultMeta, 'accounts', nextAccounts),
+          ]);
+          setEnvelopes((prev) => ({ ...prev, transactions: txEnv, accounts: accEnv }));
+        }
       } catch (err) {
         console.error(err);
       }
     }
 
     if (jwtSession) {
-      for (const tx of newTxs) {
-        void restCreateTransaction(jwtSession.accessToken, tx).catch(console.error);
-      }
+      void resolveBackendMode().then((mode) => {
+        if (mode !== 'rest') return;
+        return restSyncWorkspaceBulk(jwtSession.accessToken, {
+          accounts: nextAccounts,
+          transactions: nextTransactions,
+          budgets,
+          goals,
+          bills: recurringBills,
+        }).catch(console.error);
+      });
     }
 
     const cloudKey = getActiveCloudKey();
     if (authUser && cloudKey && vaultMeta) {
       const updatedAcc = nextAccounts.find((a) => a.id === accountId);
-      void Promise.all([
-        ...newTxs.map((tx) =>
-          saveCloudEncryptedRecord(authUser.uid, 'transactions', tx, cloudKey, vaultMeta.keyVersion, false)
-        ),
-        updatedAcc
-          ? saveCloudEncryptedRecord(authUser.uid, 'accounts', updatedAcc, cloudKey, vaultMeta.keyVersion, true)
-          : Promise.resolve(),
-      ]).catch(console.error);
+      void (async () => {
+        if (removedIds.length > 0) {
+          await deleteCloudEncryptedBatch(authUser.uid, 'transactions', removedIds);
+        }
+        if (newTxs.length > 0) {
+          await saveCloudEncryptedBatch(
+            authUser.uid,
+            'transactions',
+            newTxs,
+            cloudKey,
+            vaultMeta.keyVersion
+          );
+        }
+        if (updatedAcc) {
+          await saveCloudEncryptedRecord(
+            authUser.uid,
+            'accounts',
+            updatedAcc,
+            cloudKey,
+            vaultMeta.keyVersion,
+            true
+          );
+        }
+      })().catch(console.error);
     }
 
     flashBanner(
-      `Imported ${rows.length} bank statement ${rows.length === 1 ? 'entry' : 'entries'} — Home screen updated.`
+      newTxs.length === 0
+        ? 'Account balance synced to your statement.'
+        : shouldReplace
+          ? `Replaced account history with ${newTxs.length} ${newTxs.length === 1 ? 'entry' : 'entries'} — Home screen updated.`
+          : `Imported ${newTxs.length} bank statement ${newTxs.length === 1 ? 'entry' : 'entries'} — Home screen updated.`
     );
+  };
+
+  const handleUpdateAccountBalance = async (accountId: string, newBalance: number) => {
+    const exactBalance = Math.round(newBalance * 100) / 100;
+    const nowIso = new Date().toISOString();
+    const nextAccounts = accounts.map((acc) =>
+      acc.id === accountId ? { ...acc, balance: exactBalance, updatedAtIso: nowIso } : acc
+    );
+    const updatedAcc = nextAccounts.find((a) => a.id === accountId);
+    if (!updatedAcc) return;
+
+    setAccounts(nextAccounts);
+
+    const key = vaultKeyRef.current;
+    if (key && vaultMeta) {
+      try {
+        const accEnv = await upsertLocalEncryptedRecords(key, vaultMeta, 'accounts', [updatedAcc]);
+        setEnvelopes((prev) => ({ ...prev, accounts: accEnv }));
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    if (jwtSession) {
+      void resolveBackendMode().then((mode) => {
+        if (mode !== 'rest') return;
+        return restSyncWorkspaceBulk(jwtSession.accessToken, {
+          accounts: nextAccounts,
+          transactions,
+          budgets,
+          goals,
+          bills: recurringBills,
+        }).catch(console.error);
+      });
+    }
+
+    const cloudKey = getActiveCloudKey();
+    if (authUser && cloudKey && vaultMeta) {
+      void saveCloudEncryptedRecord(
+        authUser.uid,
+        'accounts',
+        updatedAcc,
+        cloudKey,
+        vaultMeta.keyVersion,
+        true
+      ).catch(console.error);
+    }
+
+    flashBanner(`Updated ${updatedAcc.name} balance to ${formatZAR(exactBalance)}.`);
   };
 
   const handleGatePasswordLogin = async (input: {
@@ -2023,6 +2127,7 @@ export default function App() {
               filters={filters}
               onUpdateFilters={handleUpdateFilters}
               onToggleAccountFilter={handleToggleAccountFilter}
+              onUpdateAccountBalance={handleUpdateAccountBalance}
               onDeleteAccount={(acc) => void handleDeleteAccount(acc)}
               onOpenAddAccount={handleOpenAddAccountGated}
               onOpenAddTx={() => setShowAddTxModal(true)}

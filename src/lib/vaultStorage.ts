@@ -438,11 +438,11 @@ export async function loadCloudVaultData(
   }
 
   const [accEnv, txEnv, budEnv, goalEnv, billEnv] = await Promise.all([
-    fetchEncryptedSubcollection(uid, 'accounts', 50),
-    fetchEncryptedSubcollection(uid, 'transactions', 250),
-    fetchEncryptedSubcollection(uid, 'budgets', 50),
-    fetchEncryptedSubcollection(uid, 'goals', 50),
-    fetchEncryptedSubcollection(uid, 'bills', 50),
+    fetchEncryptedSubcollection(uid, 'accounts', 100),
+    fetchEncryptedSubcollection(uid, 'transactions', 3000),
+    fetchEncryptedSubcollection(uid, 'budgets', 100),
+    fetchEncryptedSubcollection(uid, 'goals', 100),
+    fetchEncryptedSubcollection(uid, 'bills', 100),
   ]);
 
   const [accounts, transactions, budgets, goals, bills] = await Promise.all([
@@ -484,12 +484,34 @@ export async function saveCloudEncryptedRecord<T extends { id: string }>(
 
   try {
     if (isUpdate) {
-      await updateDoc(ref, {
-        iv,
-        ciphertext,
-        keyVersion,
-        updatedAt: serverTimestamp(),
-      });
+      try {
+        await updateDoc(ref, {
+          iv,
+          ciphertext,
+          keyVersion,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (updateErr) {
+        const code =
+          typeof updateErr === 'object' && updateErr !== null && 'code' in updateErr
+            ? String((updateErr as { code?: unknown }).code)
+            : '';
+        const msg = updateErr instanceof Error ? updateErr.message : String(updateErr);
+        if (code === 'not-found' || msg.includes('No document to update')) {
+          await setDoc(ref, {
+            id: item.id,
+            ownerId: uid,
+            iv,
+            ciphertext,
+            keyVersion,
+            aad,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          throw updateErr;
+        }
+      }
     } else {
       await setDoc(ref, {
         id: item.id,
@@ -514,6 +536,61 @@ export async function saveCloudEncryptedRecord<T extends { id: string }>(
     aad,
     updatedAtIso: new Date().toISOString(),
   };
+}
+
+const FIRESTORE_BATCH_CHUNK_SIZE = 400;
+
+export async function saveCloudEncryptedBatch<T extends { id: string }>(
+  uid: string,
+  colName: VaultCollectionName,
+  items: T[],
+  key: CryptoKey,
+  keyVersion: number
+): Promise<EncryptedEnvelope[]> {
+  if (items.length === 0) return [];
+  const envelopes = await encryptCollectionItems(key, uid, colName, items, keyVersion);
+  try {
+    for (let i = 0; i < envelopes.length; i += FIRESTORE_BATCH_CHUNK_SIZE) {
+      const chunk = envelopes.slice(i, i + FIRESTORE_BATCH_CHUNK_SIZE);
+      const batch = writeBatch(db);
+      for (const env of chunk) {
+        batch.set(doc(db, 'users', uid, colName, env.id), {
+          id: env.id,
+          ownerId: uid,
+          iv: env.iv,
+          ciphertext: env.ciphertext,
+          keyVersion: env.keyVersion,
+          aad: env.aad,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `users/${uid}/${colName}/batch`);
+  }
+  return envelopes;
+}
+
+export async function deleteCloudEncryptedBatch(
+  uid: string,
+  colName: VaultCollectionName,
+  recordIds: string[]
+): Promise<void> {
+  if (recordIds.length === 0) return;
+  try {
+    for (let i = 0; i < recordIds.length; i += FIRESTORE_BATCH_CHUNK_SIZE) {
+      const chunk = recordIds.slice(i, i + FIRESTORE_BATCH_CHUNK_SIZE);
+      const batch = writeBatch(db);
+      for (const id of chunk) {
+        batch.delete(doc(db, 'users', uid, colName, id));
+      }
+      await batch.commit();
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `users/${uid}/${colName}/batch`);
+  }
 }
 
 export async function deleteCloudEncryptedRecord(

@@ -776,14 +776,24 @@ export async function firebaseReadUserPreferences(uid: string): Promise<{
 export async function firebaseClearAllUserSubcollections(uid: string): Promise<void> {
   const cols = ['accounts', 'transactions', 'budgets', 'goals', 'bills'] as const;
   const snaps = await Promise.all(cols.map((c) => getDocs(collection(db, 'users', uid, c))));
-  const deletions: Promise<void>[] = [];
+  const refsToDelete: ReturnType<typeof doc>[] = [];
   snaps.forEach((snap, idx) => {
     const colName = cols[idx];
     snap.docs.forEach((d) => {
-      deletions.push(deleteDoc(doc(db, 'users', uid, colName, d.id)));
+      refsToDelete.push(doc(db, 'users', uid, colName, d.id));
     });
   });
-  await Promise.all(deletions);
+
+  const chunkSize = 400;
+  for (let i = 0; i < refsToDelete.length; i += chunkSize) {
+    const chunk = refsToDelete.slice(i, i + chunkSize);
+    const batch = writeBatch(db);
+    for (const ref of chunk) {
+      batch.delete(ref);
+    }
+    await batch.commit();
+  }
+
   await appendFirestoreAudit(
     uid,
     'WORKSPACE_RESET',

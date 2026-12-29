@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Plus, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { BankAccount, LedgerFilterState } from '../types/finance';
 import { BANK_LABELS, formatZAR, type PortfolioSummary, type TfsaProgress } from '../utils/finance';
 import {
@@ -17,6 +17,7 @@ interface AccountsAndFocusgroupProps {
   filters: LedgerFilterState;
   onUpdateFilters: (patch: Partial<LedgerFilterState>) => void;
   onToggleAccountFilter: (accountId: string) => void;
+  onUpdateAccountBalance?: (accountId: string, nextBalance: number) => void | Promise<void>;
   onDeleteAccount: (account: BankAccount) => void;
   onOpenAddAccount: () => void;
   onOpenAddTx: () => void;
@@ -53,6 +54,7 @@ export function AccountsAndFocusgroup({
   filters,
   onUpdateFilters,
   onToggleAccountFilter,
+  onUpdateAccountBalance,
   onDeleteAccount,
   onOpenAddAccount,
   onOpenAddTx,
@@ -60,6 +62,8 @@ export function AccountsAndFocusgroup({
 }: AccountsAndFocusgroupProps) {
   const carouselRef = useRef<HTMLDivElement>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [editingBalanceId, setEditingBalanceId] = useState<string | null>(null);
+  const [balanceDraft, setBalanceDraft] = useState<string>('');
 
   const scrollCarousel = (dir: -1 | 1) => {
     carouselRef.current?.scrollBy({ left: dir * 305, behavior: 'smooth' });
@@ -263,7 +267,7 @@ export function AccountsAndFocusgroup({
               </p>
               <p className="text-sm text-[var(--rv-ink-muted)] leading-relaxed">
                 Add your FNB, Capitec, Standard Bank, Absa, Nedbank, TymeBank, Discovery, or
-                EasyEquities account to track your total Rand balance automatically.
+                EasyEquities account to track your total balance automatically.
               </p>
               <div className="pt-2">
                 <button
@@ -323,19 +327,79 @@ export function AccountsAndFocusgroup({
                         </div>
                       </button>
 
-                      <button
-                        type="button"
-                        aria-label={`Remove ${acc.name}`}
-                        onClick={() =>
-                          setConfirmRemoveId(isConfirmingRemove ? null : acc.id)
-                        }
-                        className="w-8 h-8 rounded-full border border-[var(--rv-hairline)] text-[var(--rv-ink-muted)] hover:border-[#C94A4A] hover:text-[#C94A4A] inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
-                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {onUpdateAccountBalance && (
+                          <button
+                            type="button"
+                            aria-label={`Edit balance for ${acc.name}`}
+                            onClick={() => {
+                              if (editingBalanceId === acc.id) {
+                                setEditingBalanceId(null);
+                              } else {
+                                setConfirmRemoveId(null);
+                                setEditingBalanceId(acc.id);
+                                setBalanceDraft(acc.balance.toFixed(2));
+                              }
+                            }}
+                            className="w-8 h-8 rounded-full border border-[var(--rv-hairline)] text-[var(--rv-ink-muted)] hover:border-[#1F513F] hover:text-[#1F513F] inline-flex items-center justify-center transition-colors cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" strokeWidth={2} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          aria-label={`Remove ${acc.name}`}
+                          onClick={() => {
+                            setEditingBalanceId(null);
+                            setConfirmRemoveId(isConfirmingRemove ? null : acc.id);
+                          }}
+                          className="w-8 h-8 rounded-full border border-[var(--rv-hairline)] text-[var(--rv-ink-muted)] hover:border-[#C94A4A] hover:text-[#C94A4A] inline-flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
+                        </button>
+                      </div>
                     </div>
 
-                    {isConfirmingRemove ? (
+                    {editingBalanceId === acc.id ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const parsed = Number(balanceDraft.replace(/[,\s]/g, ''));
+                          if (!Number.isFinite(parsed)) return;
+                          void onUpdateAccountBalance?.(acc.id, Math.round(parsed * 100) / 100);
+                          setEditingBalanceId(null);
+                        }}
+                        className="rounded-xl border border-[#C9AA72] bg-[var(--rv-surface)] p-2.5 space-y-2"
+                      >
+                        <label className="block text-[11px] font-display font-bold text-[var(--rv-ink-muted)]">
+                          Current balance
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          autoFocus
+                          aria-label={`New balance for ${acc.name}`}
+                          value={balanceDraft}
+                          onChange={(e) => setBalanceDraft(e.target.value)}
+                          className="w-full h-8 px-2.5 rounded-lg border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] font-mono-num text-xs font-bold text-[var(--rv-ink)]"
+                        />
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="submit"
+                            className="flex-1 h-8 rounded-full bg-[#1F513F] text-[#FFFDF8] text-xs font-bold hover:bg-[#184132] cursor-pointer"
+                          >
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingBalanceId(null)}
+                            className="px-3 h-8 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-bold cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    ) : isConfirmingRemove ? (
                       <div className="rounded-xl border border-[#C94A4A]/40 bg-[#C94A4A]/10 p-2.5 space-y-2">
                         <p className="text-xs font-bold text-[#C94A4A]">
                           Remove &ldquo;{acc.name}&rdquo;?

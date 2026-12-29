@@ -35,7 +35,7 @@ interface BankStatementImportModalProps {
   onImportRows: (
     accountId: string,
     rows: Array<Omit<TransactionRecord, 'id' | 'cleared'>>,
-    options?: { syncClosingBalance?: number | null }
+    options?: { syncClosingBalance?: number | null; replaceAccountTransactions?: boolean }
   ) => Promise<void>;
   onClose: () => void;
 }
@@ -97,6 +97,7 @@ export function BankStatementImportModal({
   const [aiModeLabel, setAiModeLabel] = useState<string | null>(null);
   const [syncClosingBalanceChecked, setSyncClosingBalanceChecked] = useState(false);
   const [deductReserveChecked, setDeductReserveChecked] = useState(true);
+  const [replaceAccountRows, setReplaceAccountRows] = useState(false);
   const [customBalanceInput, setCustomBalanceInput] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [visibleLimit, setVisibleLimit] = useState<number>(60);
@@ -116,6 +117,11 @@ export function BankStatementImportModal({
   }, []);
 
   const selectedAccount = accounts.find((a) => a.id === selectedAccountId) ?? null;
+
+  const existingAccountTxCount = useMemo(
+    () => existingTransactions.filter((t) => t.accountId === selectedAccountId).length,
+    [existingTransactions, selectedAccountId]
+  );
 
   const runAiSort = async (rowsToSort: ParsedBankRow[], rules: CustomCategoryRule[], runId: number) => {
     setAiSorting(true);
@@ -165,16 +171,28 @@ export function BankStatementImportModal({
 
     setPreview(parsed);
     setEditableRows(parsed.rows);
+
+    const targetAcc = accounts.find((a) => a.id === selectedAccountId);
+    const accTxCount = existingTransactions.filter((t) => t.accountId === selectedAccountId).length;
+    const defaultTargetBalance =
+      parsed.availableBalance ?? parsed.effectiveClosingBalance ?? parsed.postedBalance;
+    const shouldAutoReplace =
+      accTxCount > 0 &&
+      (parsed.duplicateCount > 0 ||
+        (targetAcc !== undefined &&
+          targetAcc.balance < 0 &&
+          defaultTargetBalance !== null &&
+          defaultTargetBalance >= 0));
+    setReplaceAccountRows(shouldAutoReplace);
+
     const initialSelection: Record<string, boolean> = {};
     for (const r of parsed.rows) {
-      initialSelection[r.id] = !r.isDuplicate;
+      initialSelection[r.id] = shouldAutoReplace ? true : !r.isDuplicate;
     }
     setSelectedIds(initialSelection);
 
     const hasReserve = parsed.detectedReserve > 0;
     setDeductReserveChecked(hasReserve);
-    const defaultTargetBalance =
-      parsed.availableBalance ?? parsed.effectiveClosingBalance ?? parsed.postedBalance;
     setSyncClosingBalanceChecked(parsed.postedBalance !== null);
     setCustomBalanceInput(
       defaultTargetBalance !== null ? defaultTargetBalance.toFixed(2) : ''
@@ -197,6 +215,34 @@ export function BankStatementImportModal({
 
   const handleAccountChange = (nextAccId: string) => {
     setSelectedAccountId(nextAccId);
+    if (preview) {
+      const nextAcc = accounts.find((a) => a.id === nextAccId);
+      const nextTxCount = existingTransactions.filter((t) => t.accountId === nextAccId).length;
+      const defaultTargetBalance =
+        preview.availableBalance ?? preview.effectiveClosingBalance ?? preview.postedBalance;
+      const shouldAutoReplace =
+        nextTxCount > 0 &&
+        (preview.duplicateCount > 0 ||
+          (nextAcc !== undefined &&
+            nextAcc.balance < 0 &&
+            defaultTargetBalance !== null &&
+            defaultTargetBalance >= 0));
+      setReplaceAccountRows(shouldAutoReplace);
+      const nextSelection: Record<string, boolean> = {};
+      for (const r of editableRows) {
+        nextSelection[r.id] = shouldAutoReplace ? true : !r.isDuplicate;
+      }
+      setSelectedIds(nextSelection);
+    }
+  };
+
+  const handleToggleReplaceRows = (checked: boolean) => {
+    setReplaceAccountRows(checked);
+    const nextSelection: Record<string, boolean> = {};
+    for (const r of editableRows) {
+      nextSelection[r.id] = checked ? true : !r.isDuplicate;
+    }
+    setSelectedIds(nextSelection);
   };
 
   const handleToggleReserve = (checked: boolean) => {
@@ -292,8 +338,12 @@ export function BankStatementImportModal({
       return;
     }
     const toImport = editableRows.filter((r) => Boolean(selectedIds[r.id]));
-    if (toImport.length === 0) {
-      setError('Select at least one row to import.');
+    const canSyncOnly =
+      syncClosingBalanceChecked &&
+      preview?.postedBalance !== null &&
+      preview?.postedBalance !== undefined;
+    if (toImport.length === 0 && !canSyncOnly) {
+      setError('Select at least one row to import, or check Sync account balance.');
       return;
     }
     setImporting(true);
@@ -305,14 +355,11 @@ export function BankStatementImportModal({
         preview?.effectiveClosingBalance ??
         preview?.postedBalance ??
         null;
-      const syncClosingBalance =
-        syncClosingBalanceChecked &&
-        preview?.postedBalance !== null &&
-        preview?.postedBalance !== undefined
-          ? Number.isFinite(parsedCustom)
-            ? Math.round(parsedCustom * 100) / 100
-            : fallbackBal
-          : null;
+      const syncClosingBalance = canSyncOnly
+        ? Number.isFinite(parsedCustom)
+          ? Math.round(parsedCustom * 100) / 100
+          : fallbackBal
+        : null;
 
       await onImportRows(
         selectedAccountId,
@@ -325,7 +372,11 @@ export function BankStatementImportModal({
           date: r.date,
           note: r.note,
         })),
-        { syncClosingBalance }
+        {
+          syncClosingBalance,
+          replaceAccountTransactions:
+            replaceAccountRows && existingAccountTxCount > 0 && toImport.length > 0,
+        }
       );
       setImporting(false);
       setImportSuccess({
@@ -729,7 +780,37 @@ export function BankStatementImportModal({
                       )}
                     </div>
                   </div>
+
+                  {existingAccountTxCount > 0 && (
+                    <label className="flex items-center gap-2 pt-2 border-t border-[#C9AA72]/40 text-[11px] font-semibold text-[var(--rv-ink)] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={replaceAccountRows}
+                        onChange={(e) => handleToggleReplaceRows(e.target.checked)}
+                        className="accent-[#1F513F]"
+                      />
+                      <span>
+                        Replace {existingAccountTxCount} existing entries on this account (clears
+                        old/mismatched data)
+                      </span>
+                    </label>
+                  )}
                 </div>
+              )}
+
+              {preview.postedBalance === null && existingAccountTxCount > 0 && (
+                <label className="flex items-center gap-2 rounded-xl border border-[#C9AA72]/60 bg-[#F9EFD8]/40 dark:bg-[#1F513F]/20 px-3.5 py-2.5 text-[11px] font-semibold text-[var(--rv-ink)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={replaceAccountRows}
+                    onChange={(e) => handleToggleReplaceRows(e.target.checked)}
+                    className="accent-[#1F513F]"
+                  />
+                  <span>
+                    Replace {existingAccountTxCount} existing entries on this account (clears
+                    old/mismatched data)
+                  </span>
+                </label>
               )}
 
               {/* Newest Month Reconciliation Strip */}
@@ -927,7 +1008,16 @@ export function BankStatementImportModal({
             </button>
             <button
               type="button"
-              disabled={importing || readyRows.length === 0 || !selectedAccountId}
+              disabled={
+                importing ||
+                !selectedAccountId ||
+                (readyRows.length === 0 &&
+                  !(
+                    syncClosingBalanceChecked &&
+                    preview?.postedBalance !== null &&
+                    preview?.postedBalance !== undefined
+                  ))
+              }
               onClick={handleConfirmImport}
               className="h-10 px-5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold inline-flex items-center gap-1.5 disabled:opacity-45 cursor-pointer"
             >
@@ -935,7 +1025,11 @@ export function BankStatementImportModal({
               <span>
                 {importing
                   ? 'Importing & Updating Home…'
-                  : `Import ${readyRows.length} ${readyRows.length === 1 ? 'Entry' : 'Entries'}`}
+                  : readyRows.length === 0
+                    ? 'Sync Balance'
+                    : replaceAccountRows && existingAccountTxCount > 0
+                      ? `Replace & Import ${readyRows.length} ${readyRows.length === 1 ? 'Entry' : 'Entries'}`
+                      : `Import ${readyRows.length} ${readyRows.length === 1 ? 'Entry' : 'Entries'}`}
               </span>
             </button>
           </div>
