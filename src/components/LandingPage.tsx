@@ -46,7 +46,7 @@ import { BankBadgeIcon } from './SouthAfricanArt';
 
 interface LandingPageProps {
   onOpenAuth: (mode?: 'login' | 'register') => void;
-  onStartDemo: () => Promise<void>;
+  onStartDemo?: () => Promise<void>;
 }
 
 const BASE_EASE = [0.22, 1, 0.36, 1] as const;
@@ -420,15 +420,17 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                     </span>
                   </button>
 
-                  <button
-                    type="button"
-                    data-testid="landing-demo-btn"
-                    onClick={() => void onStartDemo()}
-                    className="group inline-flex items-center gap-1.5 px-2 py-2 text-sm font-display font-semibold text-[#1F513F] dark:text-[#6EE7B7] hover:underline underline-offset-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F] rounded-lg"
-                  >
-                    <span>Try live demo</span>
-                    <ArrowRight className="w-4 h-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5" />
-                  </button>
+                  {onStartDemo && (
+                    <button
+                      type="button"
+                      data-testid="landing-demo-btn"
+                      onClick={() => void onStartDemo()}
+                      className="group inline-flex items-center gap-1.5 px-2 py-2 text-sm font-display font-semibold text-[#1F513F] dark:text-[#6EE7B7] hover:underline underline-offset-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F] rounded-lg"
+                    >
+                      <span>Try live demo</span>
+                      <ArrowRight className="w-4 h-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5" />
+                    </button>
+                  )}
                 </div>
 
                 <p className="text-xs text-[var(--rv-ink-muted)]">
@@ -1168,14 +1170,16 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                       </span>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => void onStartDemo()}
-                      className="inline-flex items-center gap-1.5 text-sm font-display font-semibold text-[#1F513F] dark:text-[#6EE7B7] hover:underline underline-offset-4 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
-                    >
-                      <span>Try live demo first</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
+                    {onStartDemo && (
+                      <button
+                        type="button"
+                        onClick={() => void onStartDemo()}
+                        className="inline-flex items-center gap-1.5 text-sm font-display font-semibold text-[#1F513F] dark:text-[#6EE7B7] hover:underline underline-offset-4 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
+                      >
+                        <span>Try live demo first</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
 
                   <p className="text-xs text-[var(--rv-ink-muted)]">

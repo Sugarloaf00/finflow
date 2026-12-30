@@ -118,6 +118,11 @@ import {
 } from './utils/paydayCycle';
 import { processDueRecurringBills } from './utils/recurringEngine';
 import {
+  getDemoRemainingMs,
+  isDemoAccessAllowed,
+  markDemoStarted,
+} from './utils/demoGate';
+import {
   createDefaultSubscription,
   FREE_TIER_MAX_ACCOUNTS,
   hasDashboardAccess,
@@ -306,6 +311,7 @@ export default function App() {
   // Entry gate & dashboard routing state (zero boot block — renders Login on Frame 1)
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isDemoMode, setIsDemoMode] = useState(false);
+  const [demoAllowed, setDemoAllowed] = useState<boolean>(() => isDemoAccessAllowed());
   const [privacyBlur, setPrivacyBlur] = useState(false);
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
 
@@ -911,7 +917,28 @@ export default function App() {
     }
   };
 
+  const handleExitDemoToSignUp = useCallback(() => {
+    setIsDemoMode(false);
+    setIsAuthenticated(false);
+    setLandingAuthMode('register');
+    setShowLandingRoute(false);
+    setAccounts([]);
+    setTransactions([]);
+    setBudgets([]);
+    setGoals([]);
+    setRecurringBills([]);
+    saveReturningProfile(null);
+    setReturningProfile(null);
+  }, []);
+
   const handleStartLiveDemo = async (opts?: { beforeEnter?: () => Promise<void> }) => {
+    if (!isDemoAccessAllowed()) {
+      setDemoAllowed(false);
+      handleExitDemoToSignUp();
+      return;
+    }
+    markDemoStarted();
+    setDemoAllowed(isDemoAccessAllowed());
     setAccounts(SEED_ACCOUNTS);
     setTransactions(SEED_TRANSACTIONS);
     setBudgets(SEED_BUDGETS);
@@ -924,17 +951,43 @@ export default function App() {
     flashBanner('Demo mode active. Sample data resets when you sign up or leave.');
   };
 
-  const handleExitDemoToSignUp = () => {
-    setIsDemoMode(false);
-    setIsAuthenticated(false);
-    setAccounts([]);
-    setTransactions([]);
-    setBudgets([]);
-    setGoals([]);
-    setRecurringBills([]);
-    saveReturningProfile(null);
-    setReturningProfile(null);
-  };
+  // Silent demo window enforcement (auto-exits to Sign Up when window elapses; never displays any timer or notice)
+  useEffect(() => {
+    const syncDemoGate = () => {
+      const allowed = isDemoAccessAllowed();
+      setDemoAllowed(allowed);
+      if (!allowed && isDemoMode) {
+        handleExitDemoToSignUp();
+      }
+    };
+
+    syncDemoGate();
+    window.addEventListener('focus', syncDemoGate);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncDemoGate();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    let expiryTimer: number | undefined;
+    if (isDemoMode) {
+      const remainingMs = getDemoRemainingMs();
+      if (remainingMs <= 0) {
+        handleExitDemoToSignUp();
+      } else {
+        expiryTimer = window.setTimeout(syncDemoGate, Math.min(remainingMs + 50, 2_147_483_647));
+      }
+    }
+
+    return () => {
+      window.removeEventListener('focus', syncDemoGate);
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (expiryTimer !== undefined) {
+        window.clearTimeout(expiryTimer);
+      }
+    };
+  }, [isDemoMode, handleExitDemoToSignUp]);
 
   const handleImportBankRows = async (
     accountId: string,
@@ -1675,6 +1728,7 @@ export default function App() {
     saveStoredSubscription(resetSub);
     autoPostRanRef.current = false;
     setIsDemoMode(false);
+    setDemoAllowed(isDemoAccessAllowed());
     setIsAuthenticated(false);
   };
 
@@ -2014,10 +2068,14 @@ export default function App() {
       >
         <LandingPage
           onOpenAuth={handleOpenAuthFromLanding}
-          onStartDemo={async () => {
-            handleOpenAuthFromLanding();
-            await handleStartLiveDemo();
-          }}
+          onStartDemo={
+            demoAllowed
+              ? async () => {
+                  handleOpenAuthFromLanding();
+                  await handleStartLiveDemo();
+                }
+              : undefined
+          }
         />
       </Suspense>
     );
@@ -2037,7 +2095,7 @@ export default function App() {
         canQuickResume={Boolean(authUser?.email)}
         onQuickResume={handleQuickResumeSession}
         onForgetReturningProfile={handleForgetReturningProfile}
-        onStartDemo={handleStartLiveDemo}
+        onStartDemo={demoAllowed ? handleStartLiveDemo : undefined}
         onPasswordLogin={handleGatePasswordLogin}
         onVerifyTwoFactorLogin={handleGateVerifyTwoFactorLogin}
         onPasswordRegister={handleGatePasswordRegister}

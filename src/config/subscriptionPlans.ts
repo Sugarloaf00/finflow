@@ -1,3 +1,5 @@
+import { isDemoAccessAllowed } from '../utils/demoGate';
+
 export type SubscriptionTier = 'free' | 'beta' | 'pro';
 export type BillingInterval = 'monthly' | 'annual';
 export type SubscriptionStatus = 'active' | 'trialing' | 'past_due' | 'cancelled' | 'none';
@@ -40,7 +42,7 @@ export function hasDashboardAccess(
   email?: string | null,
   isDemoMode = false
 ): boolean {
-  if (isDemoMode) return true;
+  if (isDemoMode && isDemoAccessAllowed()) return true;
   if (isDeveloperAccount(email)) return true;
   if (sub && sub.tier === 'pro' && (sub.status === 'active' || sub.status === 'trialing')) {
     return true;
