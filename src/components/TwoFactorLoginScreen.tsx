@@ -27,7 +27,6 @@ import {
   TableBayWaterCanvas,
 } from './CapeHorizonLivingScene';
 import { TopRightLanguageSupport } from './TopRightLanguageSupport';
-import { useCapeHorizonAudio } from '../utils/hadedaAudio';
 import { useI18n } from '../utils/i18n';
 import { markTermsAgreed } from '../utils/termsAgreement';
 import type {
@@ -134,7 +133,6 @@ export function TwoFactorLoginScreen({
   onCancelPendingRegistration,
 }: TwoFactorLoginScreenProps) {
   const { t } = useI18n();
-  const { soundEnabled, toggleSound } = useCapeHorizonAudio();
   const [view, setView] = useState<AuthView>(() => {
     if (initialMode) return initialMode;
     return returningProfile ? 'welcome-back' : 'login';
@@ -400,12 +398,13 @@ export function TwoFactorLoginScreen({
       data-entering={isEntering3D ? 'true' : 'false'}
       className={`ff-stage-3d ${isEntering3D ? 'ff-entering' : ''} relative min-h-[100dvh] w-full overflow-hidden bg-[#F8F5EE] dark:bg-[#0B0E12] text-[var(--rv-ink)] flex flex-col justify-between`}
     >
-      {/* Top-Right Cape Sound Toggle + Language Switcher ([SA Flag] EN | ZA) & Help & Support */}
-      <TopRightLanguageSupport
-        variant="floating"
-        soundControl={{ enabled: soundEnabled, onToggle: toggleSound }}
-        onOpenTerms={() => setShowTermsModal(true)}
-      />
+      {/* Top-Right Language Switcher ([SA Flag] EN | ZA) & Help & Support — shown ONLY during Sign Up */}
+      {isWideCard && (
+        <TopRightLanguageSupport
+          variant="floating"
+          onOpenTerms={() => setShowTermsModal(true)}
+        />
+      )}
 
       {/* 2.5D Multi-Jointed Kinematic South African Hadeda Ibis Layer */}
       <LivingHadedaFlock />

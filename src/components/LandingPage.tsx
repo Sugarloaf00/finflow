@@ -30,7 +30,6 @@ import penguinProteaImg from '../assets/images/penguin_protea_vignette.png';
 import type { SouthAfricanBankCode } from '../types/finance';
 import { DEFAULT_SA_TAX_RULES } from '../config/saTaxRules';
 import { TermsAndConditionsModal } from './TermsAndConditionsModal';
-import { TopRightLanguageSupport } from './TopRightLanguageSupport';
 import { useI18n } from '../utils/i18n';
 
 const TFSA_ANNUAL_LABEL = `R ${DEFAULT_SA_TAX_RULES.tfsaAnnualLimit.toLocaleString('en-US')}`;
@@ -293,20 +292,6 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
           </div>
 
           <nav aria-label="Primary navigation" className="relative z-10 flex items-center gap-1.5 sm:gap-2.5">
-            <div className="hidden md:block">
-              <TopRightLanguageSupport
-                variant="inline"
-                showSupportLink
-                onOpenTerms={() => setShowTermsModal(true)}
-              />
-            </div>
-            <div className="md:hidden">
-              <TopRightLanguageSupport
-                variant="inline"
-                showSupportLink={false}
-                onOpenTerms={() => setShowTermsModal(true)}
-              />
-            </div>
             <a
               href="#how-it-works"
               className="hidden lg:inline-block px-2.5 py-2 text-xs sm:text-sm font-medium text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] transition-colors duration-300 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"

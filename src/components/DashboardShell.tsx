@@ -24,7 +24,6 @@ import {
   SidebarTabIllustration,
 } from './BotanicalIllustrations';
 import { ProfileAvatarBadge, type ProfileAvatarId } from './ProfileAvatarPicker';
-import { TopRightLanguageSupport } from './TopRightLanguageSupport';
 import { useI18n } from '../utils/i18n';
 
 export type DashboardTab = 'overview' | 'accounts' | 'transactions' | 'budgets' | 'security';
@@ -424,13 +423,6 @@ export function DashboardShell({
             </div>
 
             <div className="relative z-10 flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <div className="hidden lg:block mr-1">
-                <TopRightLanguageSupport variant="inline" showSupportLink />
-              </div>
-              <div className="lg:hidden">
-                <TopRightLanguageSupport variant="inline" showSupportLink={false} />
-              </div>
-
               <button
                 type="button"
                 data-testid="privacy-blur-toggle"

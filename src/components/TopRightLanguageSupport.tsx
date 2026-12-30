@@ -1,22 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Mail, MessageCircle, Phone, Volume2, VolumeX } from 'lucide-react';
+import { Check, Mail, MessageCircle, Phone } from 'lucide-react';
 import { LANGUAGE_OPTIONS, useI18n, type LanguageOption } from '../utils/i18n';
 
 interface TopRightLanguageSupportProps {
-  /** 'floating' sits in the top-right corner of full-bleed screens (Login/Sign Up); 'inline' sits inside top nav bars */
+  /** 'floating' sits in the top-right corner of full-bleed screens (Sign Up); 'inline' sits inside bars */
   variant?: 'floating' | 'inline';
-  /** Hide the text "Help & Support" label on narrow dashboard headers if space is tight */
+  /** Hide the text "Help & Support" label if space is tight */
   showSupportLink?: boolean;
-  /** Optional Cape morning Hadeda & Table Bay sound toggle on the Login screen */
-  soundControl?: {
-    enabled: boolean;
-    onToggle: () => void;
-  };
   onOpenTerms?: () => void;
 }
 
 /** Crisp vector flag icon so Windows/Linux browsers never render fallback two-letter country text */
-function RegionFlagIcon({ flag, className = 'w-4 h-3' }: { flag: LanguageOption['flag']; className?: string }) {
+export function RegionFlagIcon({ flag, className = 'w-4 h-3' }: { flag: LanguageOption['flag']; className?: string }) {
   if (flag === 'PT') {
     return (
       <svg viewBox="0 0 24 16" aria-hidden="true" className={`${className} rounded-[2px] shrink-0 shadow-[0_0_0_0.6px_rgba(35,33,29,0.22)]`}>
@@ -54,7 +49,6 @@ function RegionFlagIcon({ flag, className = 'w-4 h-3' }: { flag: LanguageOption[
 export function TopRightLanguageSupport({
   variant = 'floating',
   showSupportLink = true,
-  soundControl,
   onOpenTerms,
 }: TopRightLanguageSupportProps) {
   const { lang, option, t, setLanguage } = useI18n();
@@ -86,37 +80,6 @@ export function TopRightLanguageSupport({
 
   return (
     <div ref={rootRef} data-testid="top-right-lang-support" className={wrapperClass}>
-      {/* Optional Cape Morning Hadeda & Surf Sound Toggle */}
-      {soundControl && (
-        <button
-          type="button"
-          data-testid="hadeda-sound-toggle"
-          aria-pressed={soundControl.enabled}
-          aria-label={
-            soundControl.enabled
-              ? 'Mute Hadeda and Table Bay sound'
-              : 'Play Hadeda Ibis and Table Bay morning sound'
-          }
-          title={
-            soundControl.enabled
-              ? 'Mute Hadeda & Cape morning sound'
-              : 'Hear Hadeda Ibis & Table Bay sound'
-          }
-          onClick={soundControl.onToggle}
-          className={`inline-flex items-center justify-center w-7 h-7 rounded-full border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F] ${
-            soundControl.enabled
-              ? 'bg-[#1F513F] text-[#FFFDF8] border-[#C9AA72]'
-              : 'border-[var(--rv-border)]/80 bg-[var(--rv-surface)]/70 text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] hover:bg-[var(--rv-surface)]'
-          }`}
-        >
-          {soundControl.enabled ? (
-            <Volume2 className="w-3.5 h-3.5" />
-          ) : (
-            <VolumeX className="w-3.5 h-3.5" />
-          )}
-        </button>
-      )}
-
       {/* Language Switcher: [SA Flag] EN | ZA */}
       <div className="relative">
         <button

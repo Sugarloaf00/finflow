@@ -9,6 +9,9 @@ import {
   FileSpreadsheet,
   KeyRound,
   LogOut,
+  Mail,
+  MessageCircle,
+  Phone,
   RefreshCw,
   RotateCcw,
   Search,
@@ -28,6 +31,8 @@ import { NdebeleBeadStrip, ProteaCornerSprig } from './BotanicalIllustrations';
 import { AnimatedCheckmark } from './AnimatedCheckmark';
 import { ProfileAvatarPicker, type ProfileAvatarId } from './ProfileAvatarPicker';
 import { OtpCodeInput } from './OtpCodeInput';
+import { RegionFlagIcon } from './TopRightLanguageSupport';
+import { LANGUAGE_OPTIONS, useI18n } from '../utils/i18n';
 import {
   getCurrencyOption,
   WORLD_CURRENCIES,
@@ -106,6 +111,7 @@ export function SecurityVaultPanel({
   onCloudAuthAction,
   onOpenTerms,
 }: SecurityVaultPanelProps) {
+  const { lang, option: activeLangOption, t, setLanguage } = useI18n();
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [resetDone, setResetDone] = useState(false);
@@ -113,19 +119,33 @@ export function SecurityVaultPanel({
   const [currencySearch, setCurrencySearch] = useState('');
   const [currencyMenuOpen, setCurrencyMenuOpen] = useState(false);
   const currencyDropdownRef = useRef<HTMLDivElement>(null);
+  const [languageSearch, setLanguageSearch] = useState('');
+  const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
+  const languageDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!currencyMenuOpen) return;
+    if (!currencyMenuOpen && !languageMenuOpen) return;
     const onPointerDown = (e: MouseEvent) => {
       if (
+        currencyMenuOpen &&
         currencyDropdownRef.current &&
         !currencyDropdownRef.current.contains(e.target as Node)
       ) {
         setCurrencyMenuOpen(false);
       }
+      if (
+        languageMenuOpen &&
+        languageDropdownRef.current &&
+        !languageDropdownRef.current.contains(e.target as Node)
+      ) {
+        setLanguageMenuOpen(false);
+      }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCurrencyMenuOpen(false);
+      if (e.key === 'Escape') {
+        setCurrencyMenuOpen(false);
+        setLanguageMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', onPointerDown);
     window.addEventListener('keydown', onKeyDown);
@@ -133,7 +153,7 @@ export function SecurityVaultPanel({
       document.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [currencyMenuOpen]);
+  }, [currencyMenuOpen, languageMenuOpen]);
 
   // Two-Factor Auth management state
   const [tfaMode, setTfaMode] = useState<TwoFactorPanelMode>('idle');
@@ -934,6 +954,197 @@ export function SecurityVaultPanel({
             </div>
           );
         })()}
+      </div>
+
+      {/* Language & Help and Support Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {(() => {
+          const lq = languageSearch.trim().toLowerCase();
+          const filteredLanguages = lq
+            ? LANGUAGE_OPTIONS.filter(
+                (item) =>
+                  item.nativeName.toLowerCase().includes(lq) ||
+                  item.englishName.toLowerCase().includes(lq) ||
+                  item.codeLabel.toLowerCase().includes(lq) ||
+                  item.regionLabel.toLowerCase().includes(lq)
+              )
+            : LANGUAGE_OPTIONS;
+
+          return (
+            <div className="rv-bezel-shell" data-testid="settings-language-card">
+              <div className="rv-bezel-core p-5 space-y-3.5 h-full flex flex-col justify-between overflow-visible">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
+                      {t.languageMenuLabel} · {activeLangOption.codeLabel} | {activeLangOption.regionLabel}
+                    </h3>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--rv-surface)] border border-[var(--rv-border)] text-[10.5px] font-mono-num font-bold text-[var(--rv-ink)]">
+                      <RegionFlagIcon flag={activeLangOption.flag} className="w-3.5 h-2.5" />
+                      <span>{activeLangOption.codeLabel}</span>
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
+                    Language for navigation, buttons, and labels across FinFlow.
+                  </p>
+                </div>
+
+                <div ref={languageDropdownRef} className="relative">
+                  <button
+                    type="button"
+                    data-testid="settings-language-select"
+                    aria-haspopup="listbox"
+                    aria-expanded={languageMenuOpen}
+                    onClick={() => {
+                      setLanguageMenuOpen((prev) => !prev);
+                      setLanguageSearch('');
+                    }}
+                    className="w-full h-11 px-3.5 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] hover:border-[#1F513F] text-xs font-display font-bold text-[var(--rv-ink)] flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2.5 min-w-0">
+                      <RegionFlagIcon flag={activeLangOption.flag} className="w-[18px] h-[12px]" />
+                      <span className="truncate">
+                        <span className="font-mono-num text-[#1F513F] dark:text-[#6EE7B7]">
+                          {activeLangOption.codeLabel} | {activeLangOption.regionLabel}
+                        </span>{' '}
+                        — {activeLangOption.nativeName}
+                        {activeLangOption.nativeName !== activeLangOption.englishName
+                          ? ` (${activeLangOption.englishName})`
+                          : ''}
+                      </span>
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-[var(--rv-ink-muted)] shrink-0 transition-transform duration-200 ${
+                        languageMenuOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {languageMenuOpen && (
+                    <div
+                      role="listbox"
+                      aria-label={t.languageMenuLabel}
+                      className="absolute left-0 right-0 mt-1.5 z-40 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] shadow-xl overflow-hidden"
+                    >
+                      <div className="p-2 border-b border-[var(--rv-hairline)] bg-[var(--rv-surface)]">
+                        <div className="relative">
+                          <Search className="w-3.5 h-3.5 text-[var(--rv-ink-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            type="search"
+                            autoFocus
+                            aria-label="Search language"
+                            value={languageSearch}
+                            onChange={(e) => setLanguageSearch(e.target.value)}
+                            placeholder="Search language..."
+                            className="w-full h-8 pl-8 pr-2.5 rounded-lg border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs text-[var(--rv-ink)] focus:outline-none focus:border-[#1F513F]"
+                          />
+                        </div>
+                      </div>
+                      <div className="max-h-60 overflow-y-auto py-1">
+                        {filteredLanguages.length === 0 ? (
+                          <div className="px-3 py-4 text-center text-xs text-[var(--rv-ink-muted)]">
+                            No language found
+                          </div>
+                        ) : (
+                          filteredLanguages.map((item) => {
+                            const selected = item.code === lang;
+                            return (
+                              <button
+                                key={item.code}
+                                type="button"
+                                role="option"
+                                aria-selected={selected}
+                                data-testid={`settings-lang-option-${item.code}`}
+                                onClick={() => {
+                                  setLanguage(item.code);
+                                  setLanguageMenuOpen(false);
+                                  setLanguageSearch('');
+                                }}
+                                className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                  selected
+                                    ? 'bg-[#1F513F]/10 text-[#1F513F] dark:text-[#6EE7B7] font-bold'
+                                    : 'text-[var(--rv-ink)] hover:bg-[var(--rv-surface)]'
+                                }`}
+                              >
+                                <span className="inline-flex items-center gap-2.5 min-w-0">
+                                  <RegionFlagIcon flag={item.flag} className="w-4 h-[11px]" />
+                                  <span className="truncate">
+                                    <span className="font-mono-num font-bold">
+                                      {item.codeLabel} | {item.regionLabel}
+                                    </span>{' '}
+                                    — {item.nativeName}
+                                    {item.nativeName !== item.englishName
+                                      ? ` (${item.englishName})`
+                                      : ''}
+                                  </span>
+                                </span>
+                                {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        <div className="rv-bezel-shell" data-testid="settings-support-card">
+          <div className="rv-bezel-core p-5 space-y-3.5 h-full flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
+                  {t.helpAndSupport}
+                </h3>
+                {onOpenTerms && (
+                  <button
+                    type="button"
+                    onClick={onOpenTerms}
+                    className="text-[11px] font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline cursor-pointer whitespace-nowrap"
+                  >
+                    {t.termsAndConditions}
+                  </button>
+                )}
+              </div>
+              <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5 leading-relaxed">
+                {t.supportSubtitle}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href="https://wa.me/27815349663"
+                target="_blank"
+                rel="noreferrer"
+                data-testid="settings-support-whatsapp"
+                className="h-9 px-3.5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold inline-flex items-center gap-2 hover:bg-[#184132] transition-colors whitespace-nowrap"
+              >
+                <MessageCircle className="w-3.5 h-3.5 text-[#E4A93C] shrink-0" />
+                <span>{t.whatsappSupport}</span>
+              </a>
+
+              <a
+                href="tel:+27815349663"
+                data-testid="settings-support-call"
+                className="h-9 px-3.5 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] inline-flex items-center gap-2 hover:border-[#1F513F] transition-colors whitespace-nowrap"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7] shrink-0" />
+                <span>{t.callSupport}</span>
+              </a>
+
+              <a
+                href="mailto:Heinrichvandermerwe40@gmail.com?subject=FinFlow%20Support"
+                data-testid="settings-support-email"
+                className="h-9 px-3.5 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] inline-flex items-center gap-2 hover:border-[#1F513F] transition-colors whitespace-nowrap"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7] shrink-0" />
+                <span>Email support</span>
+              </a>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Quiet, reassuring privacy note with Ndebele beadwork accent */}
