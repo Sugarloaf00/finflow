@@ -335,11 +335,18 @@ export function SidebarBrandEmblem({ className = '' }: { className?: string }) {
   );
 }
 
-export function NdebeleDonutOrnament({ className = '' }: { className?: string }) {
+export function NdebeleDonutOrnament({
+  className = '',
+  eager = false,
+}: {
+  className?: string;
+  eager?: boolean;
+}) {
   return (
     <TransparentPngImg
       src={donutWreathPng}
       alt="Ndebele beadwork ring with peeking African Penguin and King Protea"
+      eager={eager}
       className={className}
       fallback={
         <div

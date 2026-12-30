@@ -69,9 +69,12 @@ export function LandingDashboardPreview({ onOpenAuth }: LandingDashboardPreviewP
     [summary.netWorth]
   );
 
+  const donutRadius = 56;
+  const donutCircumference = 2 * Math.PI * donutRadius;
+
   const donutSegments = useMemo(
-    () => buildCategoryDonutSegments(summary.categoryBreakdown, 56).segments,
-    [summary.categoryBreakdown]
+    () => buildCategoryDonutSegments(summary.categoryBreakdown, donutCircumference).segments,
+    [summary.categoryBreakdown, donutCircumference]
   );
 
   const maxBarValue = useMemo(
@@ -80,8 +83,6 @@ export function LandingDashboardPreview({ onOpenAuth }: LandingDashboardPreviewP
   );
 
   const focusedSegment = donutSegments[activeCategoryIdx] ?? donutSegments[0] ?? null;
-  const donutRadius = 56;
-  const donutCircumference = 2 * Math.PI * donutRadius;
 
   const navItems: {
     id: PreviewTab;
@@ -500,7 +501,7 @@ export function LandingDashboardPreview({ onOpenAuth }: LandingDashboardPreviewP
                           data-testid="where-money-goes-donut"
                           className="relative w-[176px] h-[176px] shrink-0 flex items-center justify-center"
                         >
-                          <NdebeleDonutOrnament className="absolute inset-0 w-full h-full z-0" />
+                          <NdebeleDonutOrnament eager className="absolute inset-0 w-full h-full z-0" />
                           <svg
                             viewBox="0 0 136 136"
                             role="img"
