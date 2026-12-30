@@ -259,11 +259,21 @@ function isLandingRoutePath(pathname: string): boolean {
   return clean === '/landing' || clean === '/promo' || clean === '/welcome';
 }
 
-export default function App() {
+export interface AppProps {
+  initialAuthMode?: 'login' | 'register' | null;
+  initialStartDemo?: boolean;
+}
+
+export default function App({
+  initialAuthMode = null,
+  initialStartDemo = false,
+}: AppProps = {}) {
   const [showLandingRoute, setShowLandingRoute] = useState<boolean>(() =>
     typeof window !== 'undefined' ? isLandingRoutePath(window.location.pathname) : false
   );
-  const [landingAuthMode, setLandingAuthMode] = useState<'login' | 'register' | null>(null);
+  const [landingAuthMode, setLandingAuthMode] = useState<'login' | 'register' | null>(
+    initialAuthMode
+  );
   const [theme, setTheme] = useState<'light' | 'dark'>(readInitialTheme);
   const currentMonthKey = useMemo(() => getCurrentMonthKey(), []);
   const [selectedMonthKey, setSelectedMonthKey] = useState<string>(() => getCurrentMonthKey());
@@ -585,9 +595,11 @@ export default function App() {
     }
   }, [theme]);
 
-  // Probe backend mode, preload all artwork into GPU cache, sync live SARS tax rules, and warm dashboard chunks
+  // Probe backend mode, preload app artwork when entering the vault/login app, sync live SARS tax rules, and warm dashboard chunks
   useEffect(() => {
-    preloadAllAppImages();
+    if (!showLandingRoute) {
+      preloadAllAppImages();
+    }
     void resolveBackendMode();
     void fetchLiveSaTaxRules().then((loaded) => {
       setSaTaxRules(loaded.rules);
@@ -604,15 +616,19 @@ export default function App() {
         setReturningProfile((prev) => prev ?? nextHint);
       }
     });
-    const warmTimer = window.setTimeout(() => {
-      void loadDashboardShell();
-      void loadOverviewView();
-    }, 180);
+    const warmTimer = showLandingRoute
+      ? undefined
+      : window.setTimeout(() => {
+          void loadDashboardShell();
+          void loadOverviewView();
+        }, 180);
     return () => {
       unsub();
-      window.clearTimeout(warmTimer);
+      if (warmTimer !== undefined) {
+        window.clearTimeout(warmTimer);
+      }
     };
-  }, []);
+  }, [showLandingRoute]);
 
   const flashBanner = useCallback((msg: string) => {
     setStatusBanner(msg);
@@ -2036,6 +2052,13 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const initialDemoStartedRef = useRef(false);
+  useEffect(() => {
+    if (initialStartDemo && !initialDemoStartedRef.current) {
+      initialDemoStartedRef.current = true;
+      void handleStartLiveDemo();
+    }
+  });
   // Keep /landing route in sync with browser Back/Forward buttons
   useEffect(() => {
     const onPopState = () => {

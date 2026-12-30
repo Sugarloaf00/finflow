@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { AlertTriangle, Check, ShieldCheck, X } from 'lucide-react';
 import { NdebeleBeadStrip } from './BotanicalIllustrations';
 import { DEFAULT_SA_TAX_RULES } from '../config/saTaxRules';
@@ -11,11 +12,25 @@ export function TermsAndConditionsModal({ onClose }: TermsAndConditionsModalProp
   const annualCap = `R ${DEFAULT_SA_TAX_RULES.tfsaAnnualLimit.toLocaleString('en-US')}`;
   const lifetimeCap = `R ${DEFAULT_SA_TAX_RULES.tfsaLifetimeLimit.toLocaleString('en-US')}`;
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="FinFlow Terms and Conditions and Accuracy Disclaimer"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
     >
       <div className="w-full max-w-2xl max-h-[90dvh] rv-bezel-shell flex flex-col">
@@ -39,7 +54,7 @@ export function TermsAndConditionsModal({ onClose }: TermsAndConditionsModalProp
                 type="button"
                 onClick={onClose}
                 aria-label="Close Terms and Conditions"
-                className="w-8 h-8 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] inline-flex items-center justify-center cursor-pointer shrink-0"
+                className="w-11 h-11 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] inline-flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -154,7 +169,7 @@ export function TermsAndConditionsModal({ onClose }: TermsAndConditionsModalProp
               <button
                 type="button"
                 onClick={onClose}
-                className="h-10 px-4 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] cursor-pointer"
+                className="h-11 px-5 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
               >
                 Close
               </button>
@@ -164,7 +179,7 @@ export function TermsAndConditionsModal({ onClose }: TermsAndConditionsModalProp
                   markTermsAgreed();
                   onClose();
                 }}
-                className="h-10 px-5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold inline-flex items-center gap-1.5 hover:bg-[#184132] cursor-pointer"
+                className="h-11 px-5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold inline-flex items-center gap-1.5 hover:bg-[#184132] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
               >
                 <Check className="w-3.5 h-3.5 text-[#E4A93C]" />
                 <span>I agree</span>

@@ -25,12 +25,16 @@ function TransparentPngImg({
   alt,
   className = '',
   eager = false,
+  width = 120,
+  height = 96,
   fallback,
 }: {
   src: string;
   alt: string;
   className?: string;
   eager?: boolean;
+  width?: number;
+  height?: number;
   fallback: ReactNode;
 }) {
   const [failed, setFailed] = useState(false);
@@ -43,8 +47,10 @@ function TransparentPngImg({
     <img
       src={src}
       alt={alt}
-      loading="eager"
-      decoding="sync"
+      width={width}
+      height={height}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding={eager ? 'sync' : 'async'}
       referrerPolicy="no-referrer"
       draggable={false}
       onError={() => setFailed(true)}
@@ -209,6 +215,8 @@ export function ProteaCornerSprig({
     <TransparentPngImg
       src={proteaSprigPng}
       alt=""
+      width={144}
+      height={112}
       className={`${orientationClass} ${className}`}
       fallback={
         <div
@@ -311,8 +319,10 @@ export function SidebarBrandEmblem({ className = '' }: { className?: string }) {
     <div className={`relative shrink-0 flex items-center justify-center ${className}`}>
       <TransparentPngImg
         src={finflowBrandLogoPng}
-        alt="FinFlow African Penguin and King Protea emblem"
+        alt="FinFlow sunbird and growth bars emblem"
         eager
+        width={56}
+        height={48}
         className="w-full h-full"
         fallback={
           <div

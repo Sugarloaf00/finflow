@@ -383,9 +383,11 @@ const BANK_LOGO_MAP: Record<SouthAfricanBankCode, { src: string; label: string }
 export function BankBadgeIcon({
   bank,
   className = 'w-9 h-9',
+  eager = false,
 }: {
   bank: SouthAfricanBankCode;
   className?: string;
+  eager?: boolean;
 }) {
   const info = BANK_LOGO_MAP[bank];
 
@@ -393,8 +395,11 @@ export function BankBadgeIcon({
     <img
       src={info.src}
       alt={info.label}
-      loading="lazy"
-      decoding="async"
+      title={info.label}
+      width={36}
+      height={36}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding={eager ? 'sync' : 'async'}
       draggable={false}
       className={`rounded-xl object-cover bg-white border border-[var(--rv-border)]/75 shadow-xs select-none shrink-0 ${className}`}
     />
