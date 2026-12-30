@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
   Download,
@@ -9,18 +9,12 @@ import {
   Plus,
   Wallet,
 } from 'lucide-react';
-import type { ExpenseCategory, LedgerFilterState } from '../types/finance';
 import { DEFAULT_SA_TAX_RULES } from '../config/saTaxRules';
-import {
-  calculateTfsaProgress,
-  computePortfolioSummary,
-  filterTransactions,
-} from '../utils/finance';
-import { computePaydayWindow, type PaydayCycleDay } from '../utils/paydayCycle';
+import { BANK_LABELS, calculateTfsaProgress, computePortfolioSummary, formatZAR } from '../utils/finance';
+import { buildCategoryDonutSegments, buildMonthlyCashflowSeries } from '../utils/charts';
 import { useI18n } from '../utils/i18n';
 import {
   LANDING_SHOWCASE_ACCOUNTS,
-  LANDING_SHOWCASE_BILLS,
   LANDING_SHOWCASE_BUDGETS,
   LANDING_SHOWCASE_GOALS,
   LANDING_SHOWCASE_MONTH_KEY,
@@ -30,75 +24,67 @@ import {
 import {
   HeaderBotanicalGarland,
   NdebeleBeadStrip,
+  NdebeleDonutOrnament,
   SidebarBotanicalWatermark,
   SidebarBrandEmblem,
   SidebarTabIllustration,
 } from './BotanicalIllustrations';
-import { DashboardOverviewView } from './DashboardOverviewView';
 import type { DashboardTab } from './DashboardShell';
 import { ProfileAvatarBadge } from './ProfileAvatarPicker';
-
-const AccountsAndFocusgroup = lazy(() =>
-  import('./AccountsAndFocusgroup').then((m) => ({ default: m.AccountsAndFocusgroup }))
-);
-const LedgerAndListbox = lazy(() =>
-  import('./LedgerAndListbox').then((m) => ({ default: m.LedgerAndListbox }))
-);
-const BudgetsAndTfsa = lazy(() =>
-  import('./BudgetsAndTfsa').then((m) => ({ default: m.BudgetsAndTfsa }))
-);
+import { BankBadgeIcon } from './SouthAfricanArt';
 
 interface LandingDashboardPreviewProps {
   onOpenAuth: (mode?: 'login' | 'register') => void;
 }
 
-const DEFAULT_PREVIEW_FILTERS: LedgerFilterState = {
-  search: '',
-  type: 'all',
-  accountIds: [],
-  categories: [],
-  period: 'all',
-  sortBy: 'date-desc',
-};
+type PreviewTab = Exclude<DashboardTab, 'security'>;
 
 export function LandingDashboardPreview({ onOpenAuth }: LandingDashboardPreviewProps) {
-  const { t, tx } = useI18n();
-  const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
-  const [selectedMonthKey, setSelectedMonthKey] = useState<string>(LANDING_SHOWCASE_MONTH_KEY);
-  const [paydayDay, setPaydayDay] = useState<PaydayCycleDay>(25);
+  const { t, tx, tCategory, tMonth } = useI18n();
+  const [activeTab, setActiveTab] = useState<PreviewTab>('overview');
   const [privacyBlur, setPrivacyBlur] = useState(false);
-  const [filters, setFilters] = useState<LedgerFilterState>(DEFAULT_PREVIEW_FILTERS);
-  const [budgets, setBudgets] = useState(LANDING_SHOWCASE_BUDGETS);
-  const [goals, setGoals] = useState(LANDING_SHOWCASE_GOALS);
-
-  const paydayWindow = useMemo(
-    () => computePaydayWindow(selectedMonthKey, paydayDay),
-    [selectedMonthKey, paydayDay]
-  );
+  const [activeCategoryIdx, setActiveCategoryIdx] = useState(0);
 
   const summary = useMemo(
     () =>
       computePortfolioSummary(
         LANDING_SHOWCASE_ACCOUNTS,
         LANDING_SHOWCASE_TRANSACTIONS,
-        budgets,
-        selectedMonthKey
+        LANDING_SHOWCASE_BUDGETS,
+        LANDING_SHOWCASE_MONTH_KEY
       ),
-    [budgets, selectedMonthKey]
-  );
-
-  const tfsa = useMemo(
-    () => calculateTfsaProgress(30000, 148600, DEFAULT_SA_TAX_RULES),
     []
   );
 
-  const filteredTransactions = useMemo(
-    () => filterTransactions(LANDING_SHOWCASE_TRANSACTIONS, filters),
-    [filters]
+  const tfsa = useMemo(() => calculateTfsaProgress(30000, 148600, DEFAULT_SA_TAX_RULES), []);
+
+  const cashflowSeries = useMemo(
+    () =>
+      buildMonthlyCashflowSeries(
+        LANDING_SHOWCASE_TRANSACTIONS,
+        summary.netWorth,
+        LANDING_SHOWCASE_MONTH_KEY,
+        6
+      ),
+    [summary.netWorth]
   );
 
+  const donutSegments = useMemo(
+    () => buildCategoryDonutSegments(summary.categoryBreakdown, 56).segments,
+    [summary.categoryBreakdown]
+  );
+
+  const maxBarValue = useMemo(
+    () => Math.max(1, ...cashflowSeries.flatMap((pt) => [pt.income, pt.expenses])),
+    [cashflowSeries]
+  );
+
+  const focusedSegment = donutSegments[activeCategoryIdx] ?? donutSegments[0] ?? null;
+  const donutRadius = 56;
+  const donutCircumference = 2 * Math.PI * donutRadius;
+
   const navItems: {
-    id: DashboardTab;
+    id: PreviewTab;
     label: string;
     shortLabel: string;
     subtitle: string;
@@ -146,52 +132,54 @@ export function LandingDashboardPreview({ onOpenAuth }: LandingDashboardPreviewP
 
   const activeNav = navItems.find((item) => item.id === activeTab) ?? navItems[0];
 
-  const handleFilterByCategory = (category: ExpenseCategory) => {
-    setFilters({
-      ...DEFAULT_PREVIEW_FILTERS,
-      categories: [category],
-    });
-    setActiveTab('transactions');
-  };
+  const kpis = [
+    {
+      testId: 'kpi-total-balance',
+      label: t.kpiTotalBalance,
+      value: formatZAR(summary.netWorth),
+      sub: t.kpiTotalBalanceDebtSub,
+      barColor: 'bg-[#1F513F]',
+    },
+    {
+      testId: 'kpi-money-in-month-',
+      label: t.kpiMoneyIn,
+      value: formatZAR(summary.monthlyIncome),
+      sub: t.kpiMoneyInSub,
+      barColor: 'bg-[#DDA234]',
+    },
+    {
+      testId: 'kpi-money-out-month-',
+      label: t.kpiMoneyOut,
+      value: formatZAR(summary.monthlyExpenses),
+      sub: `${t.kpiLeftOver}: ${formatZAR(summary.monthlyCashflow)}`,
+      barColor: 'bg-[#D65572]',
+    },
+    {
+      testId: 'kpi-tax-free-left',
+      label: t.kpiTaxFreeLeft,
+      value: formatZAR(tfsa.annualRemaining),
+      sub: `${tfsa.annualPercent}% / ${formatZAR(tfsa.annualLimit)}`,
+      barColor: 'bg-[#2B629E]',
+    },
+  ];
 
-  const handleToggleAccountFilter = (accountId: string) => {
-    setFilters((prev) => ({
-      ...prev,
-      accountIds: prev.accountIds.includes(accountId)
-        ? prev.accountIds.filter((id) => id !== accountId)
-        : [...prev.accountIds, accountId],
-    }));
-    setActiveTab('transactions');
-  };
-
-  const handleUpdateBudgetLimit = (budgetId: string, newLimit: number) => {
-    setBudgets((prev) =>
-      prev.map((b) => (b.id === budgetId ? { ...b, monthlyLimit: newLimit } : b))
-    );
-  };
-
-  const handleContributeToGoal = (goalId: string, amount: number) => {
-    setGoals((prev) =>
-      prev.map((g) => (g.id === goalId ? { ...g, currentAmount: g.currentAmount + amount } : g))
-    );
-  };
+  const recentRows = LANDING_SHOWCASE_TRANSACTIONS.slice(0, 5);
 
   return (
     <div
       data-testid="landing-dashboard-preview"
-      className="max-w-[960px] mx-auto rv-bezel-shell shadow-[0_20px_46px_-20px_rgba(31,81,63,0.28)]"
+      className="max-w-[960px] mx-auto rv-bezel-shell shadow-[0_22px_48px_-20px_rgba(31,81,63,0.28)]"
     >
-      <div className="rv-bezel-core overflow-hidden flex bg-[var(--rv-canvas)] text-[var(--rv-ink)] max-h-[470px] sm:max-h-[520px] lg:max-h-[540px]">
+      <div className="rv-bezel-core overflow-hidden flex bg-[var(--rv-canvas)] text-[var(--rv-ink)]">
         {/* Exact FinFlow Left Botanical Sidebar + Vertical Ndebele Beadwork Divider (lg+) */}
         <aside
-          aria-label="Dashboard preview navigation"
+          aria-label="Dashboard snapshot navigation"
           className="hidden lg:flex shrink-0 bg-[var(--rv-surface)]"
         >
-          <div className="relative w-[196px] flex flex-col justify-between px-3 py-3 gap-3 overflow-hidden">
+          <div className="relative w-[196px] flex flex-col justify-between px-3 py-3.5 gap-3 overflow-hidden">
             <SidebarBotanicalWatermark className="absolute inset-x-0 bottom-14 h-[260px] z-0" />
 
-            <div className="relative z-10 space-y-2.5">
-              {/* FinFlow Brand Header */}
+            <div className="relative z-10 space-y-3">
               <button
                 type="button"
                 onClick={() => setActiveTab('overview')}
@@ -202,7 +190,7 @@ export function LandingDashboardPreview({ onOpenAuth }: LandingDashboardPreviewP
                   <span className="block font-display text-[15px] font-extrabold tracking-tight leading-none text-[var(--rv-ink)]">
                     FinFlow
                   </span>
-                  <span className="block text-[10px] font-medium text-[var(--rv-ink-muted)] mt-0.5">
+                  <span className="block text-[11px] font-medium text-[var(--rv-ink-muted)] mt-0.5">
                     {tx('Simple Money')}
                   </span>
                 </div>
@@ -210,8 +198,7 @@ export function LandingDashboardPreview({ onOpenAuth }: LandingDashboardPreviewP
 
               <NdebeleBeadStrip orientation="horizontal" />
 
-              {/* Exact Botanical Sidebar Navigation Links */}
-              <nav aria-label="Dashboard views" className="space-y-1 pt-0.5">
+              <nav aria-label="Dashboard snapshot views" className="space-y-1">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const active = activeTab === item.id;
@@ -235,7 +222,7 @@ export function LandingDashboardPreview({ onOpenAuth }: LandingDashboardPreviewP
                           {item.label}
                         </div>
                         <div
-                          className={`text-[10px] truncate ${
+                          className={`text-[11px] truncate ${
                             active ? 'text-[#E7EFE9]/85' : 'text-[var(--rv-ink-muted)]'
                           }`}
                         >
@@ -248,7 +235,6 @@ export function LandingDashboardPreview({ onOpenAuth }: LandingDashboardPreviewP
               </nav>
             </div>
 
-            {/* Exact Signed-in User Card with Custom South African Profile Avatar */}
             <div className="relative z-10 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)]/95 p-2.5 space-y-2 shadow-[0_8px_18px_-14px_rgba(102,78,42,0.22)]">
               <div className="flex items-center gap-2">
                 <ProfileAvatarBadge
@@ -260,7 +246,7 @@ export function LandingDashboardPreview({ onOpenAuth }: LandingDashboardPreviewP
                   <div className="font-display text-[11px] font-extrabold tracking-[-0.01em] text-[var(--rv-ink)] truncate">
                     {LANDING_SHOWCASE_USER.name}
                   </div>
-                  <div className="font-mono-num text-[10px] text-[var(--rv-ink-muted)] truncate">
+                  <div className="font-mono-num text-[11px] text-[var(--rv-ink-muted)] truncate">
                     {LANDING_SHOWCASE_USER.email}
                   </div>
                 </div>
@@ -269,7 +255,7 @@ export function LandingDashboardPreview({ onOpenAuth }: LandingDashboardPreviewP
               <button
                 type="button"
                 onClick={() => onOpenAuth('register')}
-                className="w-full h-8 px-2.5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-[10.5px] font-display font-bold inline-flex items-center justify-center hover:bg-[#184132] transition-colors cursor-pointer whitespace-nowrap"
+                className="w-full h-8 px-2.5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-[11px] font-display font-bold inline-flex items-center justify-center hover:bg-[#184132] transition-colors cursor-pointer whitespace-nowrap"
               >
                 {t.startYourAccount}
               </button>
@@ -279,24 +265,24 @@ export function LandingDashboardPreview({ onOpenAuth }: LandingDashboardPreviewP
           <NdebeleBeadStrip orientation="vertical" className="h-full shrink-0" />
         </aside>
 
-        {/* Main FinFlow Dashboard Column */}
+        {/* Main Snapshot Column — Zero Scrollbars, Fits Cleanly in One View */}
         <div className="flex-1 min-w-0 flex flex-col bg-[var(--rv-canvas)] overflow-hidden">
-          {/* Exact Botanical Parchment Top Utility Bar with Centered Floral Garland */}
-          <div className="h-[54px] shrink-0 bg-[var(--rv-canvas)]/95 border-b border-[var(--rv-border)] px-3 sm:px-5 flex items-center justify-between gap-2 overflow-hidden">
+          {/* Exact FinFlow Botanical Top Header */}
+          <div className="h-[54px] shrink-0 bg-[var(--rv-canvas)]/95 border-b border-[var(--rv-border)] px-3.5 sm:px-5 flex items-center justify-between gap-2 overflow-hidden">
             <div className="relative z-10 flex items-center gap-2 min-w-0">
               <SidebarBrandEmblem className="w-8 h-7 lg:hidden" />
               <div className="min-w-0">
                 <div className="font-display text-[14px] sm:text-[15px] font-extrabold tracking-tight truncate leading-tight text-[var(--rv-ink)]">
                   {activeNav.pageTitle}
                 </div>
-                <div className="hidden sm:block text-[10.5px] text-[var(--rv-ink-muted)] truncate">
+                <div className="hidden sm:block text-[11px] text-[var(--rv-ink-muted)] truncate">
                   {activeNav.pageSubtitle}
                 </div>
               </div>
             </div>
 
-            <div className="hidden xl:flex items-center justify-center pointer-events-none select-none flex-1 max-w-[300px] h-full overflow-hidden">
-              <HeaderBotanicalGarland className="w-[290px] h-[92px] scale-[1.16] translate-y-1" />
+            <div className="hidden xl:flex items-center justify-center pointer-events-none select-none flex-1 max-w-[290px] h-full overflow-hidden">
+              <HeaderBotanicalGarland className="w-[280px] h-[90px] scale-[1.14] translate-y-1" />
             </div>
 
             <div className="relative z-10 flex items-center gap-1.5 shrink-0">
@@ -332,7 +318,7 @@ export function LandingDashboardPreview({ onOpenAuth }: LandingDashboardPreviewP
               <button
                 type="button"
                 onClick={() => onOpenAuth('register')}
-                className="group inline-flex items-center gap-1.5 pl-2.5 sm:pl-3 pr-1 h-8 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-[11px] font-display font-bold hover:bg-[#184132] transition-all shadow-[0_6px_14px_-8px_rgba(31,81,63,0.65)] cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 pl-2.5 sm:pl-3 pr-1 h-8 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-[11px] font-display font-bold hover:bg-[#184132] transition-all shadow-[0_6px_14px_-8px_rgba(31,81,63,0.65)] cursor-pointer whitespace-nowrap"
               >
                 <span className="sm:hidden">{t.addShort}</span>
                 <span className="hidden sm:inline">{t.addEntry}</span>
@@ -343,8 +329,8 @@ export function LandingDashboardPreview({ onOpenAuth }: LandingDashboardPreviewP
             </div>
           </div>
 
-          {/* Mobile & Tablet Tab Strip (< lg) */}
-          <div className="lg:hidden shrink-0 border-b border-[var(--rv-hairline)] bg-[var(--rv-surface)]/80 px-2.5 py-1.5 flex items-center gap-1.5 overflow-x-auto">
+          {/* Mobile/Tablet Compact Tab Pills (< lg) */}
+          <div className="lg:hidden border-b border-[var(--rv-hairline)] bg-[var(--rv-surface)]/80 px-3 py-1.5 flex flex-wrap items-center gap-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -354,7 +340,7 @@ export function LandingDashboardPreview({ onOpenAuth }: LandingDashboardPreviewP
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setActiveTab(item.id)}
-                  className={`inline-flex items-center gap-1 px-2.5 min-h-[34px] rounded-full text-[11px] font-display font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-2.5 h-8 rounded-full text-[11px] font-display font-bold whitespace-nowrap transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72]'
                       : 'bg-[var(--rv-surface-elevated)] text-[var(--rv-ink-muted)] border border-[var(--rv-border)]'
@@ -367,98 +353,417 @@ export function LandingDashboardPreview({ onOpenAuth }: LandingDashboardPreviewP
             })}
           </div>
 
-          {/* Genuine Coded Main Dashboard Canvas (Compact Scaled Scrollable Viewport) */}
-          <div
-            className={`flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 lg:p-5 ${privacyBlur ? 'ff-preview-blur' : ''}`}
-          >
-            <div className="sm:[zoom:0.84] lg:[zoom:0.78]">
+          {/* Snapshot Body — Clean, Complete, Zero Scrollbars */}
+          <div className={`p-3.5 sm:p-4 space-y-3.5 ${privacyBlur ? 'ff-preview-blur' : ''}`}>
             {activeTab === 'overview' && (
-              <DashboardOverviewView
-                userName={LANDING_SHOWCASE_USER.name}
-                accounts={LANDING_SHOWCASE_ACCOUNTS}
-                transactions={LANDING_SHOWCASE_TRANSACTIONS}
-                goals={goals}
-                summary={summary}
-                tfsa={tfsa}
-                selectedMonthKey={selectedMonthKey}
-                currentMonthKey={LANDING_SHOWCASE_MONTH_KEY}
-                paydayWindow={paydayWindow}
-                onChangeSelectedMonth={setSelectedMonthKey}
-                onNavigateTab={(tab) => {
-                  if (tab === 'security') {
-                    onOpenAuth('register');
-                  } else {
-                    setActiveTab(tab);
-                  }
-                }}
-                onFilterByCategory={handleFilterByCategory}
-                onOpenAddTx={() => onOpenAuth('register')}
-                onOpenAddAccount={() => onOpenAuth('register')}
-                onOpenAddGoal={() => onOpenAuth('register')}
-                onOpenTerms={() => {}}
-                hideTermsNotice
-              />
-            )}
-
-            {activeTab !== 'overview' && (
-              <Suspense
-                fallback={
-                  <div className="py-14 text-center text-xs font-display font-bold text-[var(--rv-ink-muted)]">
-                    FinFlow…
+              <>
+                {/* Snapshot Greeting & 4 Exact Colored-Bar KPI Bezel Cards */}
+                <div className="space-y-2.5">
+                  <div>
+                    <div className="text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+                      {t.greeting}, Lerato
+                    </div>
+                    <div className="font-display text-base font-extrabold tracking-tight text-[var(--rv-ink)]">
+                      {t.moneySnapshot}
+                    </div>
                   </div>
-                }
-              >
-                {activeTab === 'accounts' && (
-                  <AccountsAndFocusgroup
-                    accounts={LANDING_SHOWCASE_ACCOUNTS}
-                    summary={summary}
-                    tfsa={tfsa}
-                    filters={filters}
-                    onToggleAccountFilter={handleToggleAccountFilter}
-                    onDeleteAccount={() => onOpenAuth('register')}
-                    onOpenAddAccount={() => onOpenAuth('register')}
-                    onOpenAddTx={() => onOpenAuth('register')}
-                    onOpenExport={() => onOpenAuth('register')}
-                  />
-                )}
 
-                {activeTab === 'transactions' && (
-                  <LedgerAndListbox
-                    accounts={LANDING_SHOWCASE_ACCOUNTS}
-                    transactions={filteredTransactions}
-                    envelopes={[]}
-                    recurringBills={LANDING_SHOWCASE_BILLS}
-                    filters={filters}
-                    onUpdateFilters={(patch) => setFilters((prev) => ({ ...prev, ...patch }))}
-                    onResetFilters={() => setFilters(DEFAULT_PREVIEW_FILTERS)}
-                    onDeleteTransaction={() => onOpenAuth('register')}
-                    onOpenAddTx={() => onOpenAuth('register')}
-                    onOpenImportCsv={() => onOpenAuth('register')}
-                    onOpenAddRecurring={() => onOpenAuth('register')}
-                    onMarkBillPaid={() => onOpenAuth('register')}
-                  />
-                )}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {kpis.map((kpi) => (
+                      <div key={kpi.testId} className="rv-bezel-shell">
+                        <div className="rv-bezel-core overflow-hidden h-full flex flex-col">
+                          <div className={`h-1.5 w-full ${kpi.barColor}`} />
+                          <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-1">
+                            <div className="text-[11px] font-display font-bold text-[var(--rv-ink-muted)] leading-tight truncate">
+                              {kpi.label}
+                            </div>
+                            <div
+                              data-testid={kpi.testId}
+                              className="font-mono-num text-[14px] sm:text-[15px] font-extrabold tracking-tight text-[var(--rv-ink)] truncate"
+                            >
+                              {kpi.value}
+                            </div>
+                            <div className="text-[11px] text-[var(--rv-ink-muted)] leading-tight truncate">
+                              {kpi.sub}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
 
-                {activeTab === 'budgets' && (
-                  <BudgetsAndTfsa
-                    budgets={budgets}
-                    categoryBreakdown={summary.categoryBreakdown}
-                    tfsa={tfsa}
-                    goals={goals}
-                    saTaxRules={DEFAULT_SA_TAX_RULES}
-                    taxRulesSource="bundled"
-                    selectedMonthKey={selectedMonthKey}
-                    paydayDay={paydayDay}
-                    onChangePaydayDay={setPaydayDay}
-                    onOpenPaydayRoutine={() => onOpenAuth('register')}
-                    onUpdateBudgetLimit={handleUpdateBudgetLimit}
-                    onContributeToGoal={handleContributeToGoal}
-                    onOpenAddGoal={() => onOpenAuth('register')}
-                  />
-                )}
-              </Suspense>
+                {/* Complete Visual Snapshot Row: Exact Money In vs Out Chart + Ndebele Penguin Donut */}
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                  {/* Left: Money In vs Money Out Bezel Card */}
+                  <div className="md:col-span-7 rv-bezel-shell">
+                    <div className="rv-bezel-core p-3.5 sm:p-4 h-full flex flex-col justify-between gap-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="font-display text-sm font-extrabold text-[var(--rv-ink)]">
+                            {tx('Money in vs money out')}
+                          </div>
+                          <div className="text-[11px] font-mono-num text-[var(--rv-ink-muted)]">
+                            {tMonth(cashflowSeries[0]?.monthKey ?? '2026-07', false)} –{' '}
+                            {tMonth(LANDING_SHOWCASE_MONTH_KEY, true)}
+                          </div>
+                        </div>
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#1F513F]/10 text-[#1F513F] dark:text-[#6EE7B7] font-mono-num text-[11px] font-bold">
+                          {tx('Saved {pct}% ({amount} kept)', {
+                            pct: summary.savingsRatePercent,
+                            amount: formatZAR(summary.monthlyCashflow, { compact: true }),
+                          })}
+                        </span>
+                      </div>
+
+                      {/* Exact Rounded Emerald & Rose Pill Bars */}
+                      <div className="relative h-[132px] flex items-end justify-between gap-2 pt-3 px-1 border-b border-[var(--rv-hairline)]">
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 bottom-[52%] border-t border-dashed border-[#C88A22]/70"
+                        />
+                        {cashflowSeries.map((pt) => {
+                          const inH = Math.max(12, Math.round((pt.income / maxBarValue) * 100));
+                          const outH = Math.max(10, Math.round((pt.expenses / maxBarValue) * 100));
+                          const isCurrent = pt.monthKey === LANDING_SHOWCASE_MONTH_KEY;
+                          return (
+                            <div
+                              key={pt.monthKey}
+                              className="flex-1 flex flex-col items-center justify-end h-full"
+                            >
+                              <div className="w-full h-full flex items-end justify-center gap-1">
+                                <span
+                                  style={{ height: `${inH}%` }}
+                                  className="w-2.5 sm:w-3.5 rounded-t-md bg-[#2C6E54]"
+                                />
+                                <span
+                                  style={{ height: `${outH}%` }}
+                                  className={`w-2.5 sm:w-3.5 rounded-t-md ${
+                                    isCurrent ? 'bg-[#DDA234]' : 'bg-[#D65572]'
+                                  }`}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex items-center justify-between px-1 text-[11px] font-mono-num text-[var(--rv-ink-muted)]">
+                        {cashflowSeries.map((pt) => (
+                          <span
+                            key={pt.monthKey}
+                            className={`flex-1 text-center ${
+                              pt.monthKey === LANDING_SHOWCASE_MONTH_KEY
+                                ? 'font-bold text-[#1F513F] dark:text-[#6EE7B7]'
+                                : ''
+                            }`}
+                          >
+                            {tMonth(pt.monthKey, false)}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="pt-2 border-t border-[var(--rv-hairline)] flex items-center justify-between gap-2 text-[11px]">
+                        <div className="flex items-center gap-3">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--rv-ink)]">
+                            <span className="w-2.5 h-2.5 rounded-[3px] bg-[#2C6E54]" />
+                            {tx('Money in')}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--rv-ink)]">
+                            <span className="w-2.5 h-2.5 rounded-[3px] bg-[#D65572]" />
+                            {tx('Money out')}
+                          </span>
+                        </div>
+                        <span className="font-mono-num text-[var(--rv-ink-muted)]">
+                          {tx('Showing {month}', {
+                            month: tMonth(LANDING_SHOWCASE_MONTH_KEY, true),
+                          })}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right: Exact Ndebele-Framed Penguin Donut Card */}
+                  <div className="md:col-span-5 rv-ndebele-frame">
+                    <div className="bg-[var(--rv-surface-elevated)] rounded-[calc(1.25rem-5.5px)] p-3.5 h-full flex flex-col justify-between gap-2.5">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <div className="font-display text-sm font-extrabold text-[var(--rv-ink)]">
+                          {tx('Where your money goes')}
+                        </div>
+                        <span className="font-mono-num text-[11px] font-bold text-[var(--rv-ink)]">
+                          {formatZAR(summary.monthlyExpenses)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-center my-auto">
+                        <div
+                          data-testid="where-money-goes-donut"
+                          className="relative w-[176px] h-[176px] shrink-0 flex items-center justify-center"
+                        >
+                          <NdebeleDonutOrnament className="absolute inset-0 w-full h-full z-0" />
+                          <svg
+                            viewBox="0 0 136 136"
+                            role="img"
+                            aria-label="Category spend distribution ring chart"
+                            className="relative z-10 w-[108px] h-[108px] -rotate-90"
+                          >
+                            <circle
+                              cx="68"
+                              cy="68"
+                              r={donutRadius}
+                              fill="var(--rv-surface-elevated)"
+                              stroke="var(--rv-hairline)"
+                              strokeWidth="8.5"
+                            />
+                            {donutSegments.map((seg, idx) => (
+                              <circle
+                                key={seg.category}
+                                cx="68"
+                                cy="68"
+                                r={donutRadius}
+                                fill="none"
+                                stroke={seg.color}
+                                strokeWidth={idx === activeCategoryIdx ? 10 : 8}
+                                strokeDasharray={`${Math.max(0, seg.dashLength - 2)} ${donutCircumference}`}
+                                strokeDashoffset={seg.dashOffset}
+                                onMouseEnter={() => setActiveCategoryIdx(idx)}
+                                onClick={() => setActiveCategoryIdx(idx)}
+                                className="cursor-pointer transition-all duration-150"
+                              />
+                            ))}
+                            <circle
+                              cx="68"
+                              cy="68"
+                              r={donutRadius - 6.5}
+                              fill="var(--rv-surface-elevated)"
+                              pointerEvents="none"
+                            />
+                          </svg>
+
+                          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center text-center pointer-events-none px-8">
+                            <span className="text-[10px] font-display font-bold leading-tight text-[var(--rv-ink-muted)] line-clamp-1">
+                              {focusedSegment ? tCategory(focusedSegment.category) : ''}
+                            </span>
+                            <span className="font-mono-num text-[13px] font-extrabold text-[var(--rv-ink)] leading-tight mt-0.5">
+                              {focusedSegment
+                                ? formatZAR(focusedSegment.spent, { compact: true })
+                                : formatZAR(0)}
+                            </span>
+                            {focusedSegment && (
+                              <span className="font-mono-num text-[10px] font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+                                {focusedSegment.sharePercent}%
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        {donutSegments.slice(0, 3).map((seg, idx) => (
+                          <button
+                            key={seg.category}
+                            type="button"
+                            onMouseEnter={() => setActiveCategoryIdx(idx)}
+                            onClick={() => setActiveCategoryIdx(idx)}
+                            className={`w-full flex items-center justify-between gap-2 px-2 py-1 rounded-lg text-[11px] transition-colors cursor-pointer ${
+                              idx === activeCategoryIdx
+                                ? 'bg-[var(--rv-surface)] font-bold'
+                                : 'hover:bg-[var(--rv-surface)]/60'
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-1.5 min-w-0">
+                              <span
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ backgroundColor: seg.color }}
+                              />
+                              <span className="truncate text-[var(--rv-ink)]">
+                                {tCategory(seg.category)}
+                              </span>
+                            </span>
+                            <span className="font-mono-num text-[var(--rv-ink-muted)] shrink-0">
+                              {seg.sharePercent}%
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </>
             )}
-            </div>
+
+            {activeTab === 'accounts' && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="font-display text-base font-extrabold text-[var(--rv-ink)]">
+                    {tx('My Banks & Cards')}
+                  </div>
+                  <span className="font-mono-num text-xs font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+                    {t.kpiTotalBalance}: {formatZAR(summary.netWorth)}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {LANDING_SHOWCASE_ACCOUNTS.map((acc) => {
+                    const bar =
+                      acc.accentColor === 'gold'
+                        ? 'bg-[#DDA234]'
+                        : acc.accentColor === 'blue'
+                          ? 'bg-[#2B629E]'
+                          : acc.accentColor === 'red'
+                            ? 'bg-[#D65572]'
+                            : 'bg-[#1F513F]';
+                    return (
+                      <div key={acc.id} className="rv-bezel-shell">
+                        <div className="rv-bezel-core overflow-hidden">
+                          <div className={`h-1.5 w-full ${bar}`} />
+                          <div className="p-3 space-y-2">
+                            <div className="flex items-center gap-2.5">
+                              <BankBadgeIcon bank={acc.bank} className="w-8 h-8 shrink-0" />
+                              <div className="min-w-0">
+                                <div className="font-display text-xs font-extrabold text-[var(--rv-ink)] truncate">
+                                  {acc.name}
+                                </div>
+                                <div className="text-[11px] text-[var(--rv-ink-muted)] truncate">
+                                  {BANK_LABELS[acc.bank]} · •••• {acc.last4}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="pt-1.5 border-t border-[var(--rv-hairline)] flex items-baseline justify-between">
+                              <span className="text-[11px] text-[var(--rv-ink-muted)]">
+                                {acc.balance < 0 ? tx('Amount Owed') : tx('Current Balance')}
+                              </span>
+                              <span
+                                className={`font-mono-num text-sm font-extrabold ${
+                                  acc.balance < 0 ? 'text-[#C94A4A]' : 'text-[var(--rv-ink)]'
+                                }`}
+                              >
+                                {formatZAR(acc.balance)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'transactions' && (
+              <div className="rv-bezel-shell">
+                <div className="rv-bezel-core p-3.5 sm:p-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="font-display text-sm font-extrabold text-[var(--rv-ink)]">
+                      {t.recentActivity}
+                    </div>
+                    <span className="text-[11px] font-mono-num text-[var(--rv-ink-muted)]">
+                      {tMonth(LANDING_SHOWCASE_MONTH_KEY, true)}
+                    </span>
+                  </div>
+                  <div className="divide-y divide-[var(--rv-hairline)]">
+                    {recentRows.map((row) => {
+                      const acc = LANDING_SHOWCASE_ACCOUNTS.find((a) => a.id === row.accountId);
+                      return (
+                        <div
+                          key={row.id}
+                          className="py-2.5 flex items-center justify-between gap-3 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-display font-bold text-[var(--rv-ink)] truncate">
+                              {row.merchant}
+                            </div>
+                            <div className="text-[11px] text-[var(--rv-ink-muted)] truncate">
+                              {tCategory(row.category)} · {acc ? BANK_LABELS[acc.bank] : 'ZAR'}
+                            </div>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <div
+                              className={`font-mono-num font-bold ${
+                                row.type === 'income'
+                                  ? 'text-[#1F513F] dark:text-[#6EE7B7]'
+                                  : 'text-[var(--rv-ink)]'
+                              }`}
+                            >
+                              {row.type === 'income' ? '+' : '−'}
+                              {formatZAR(row.amount)}
+                            </div>
+                            <div className="font-mono-num text-[11px] text-[var(--rv-ink-muted)]">
+                              {row.date}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'budgets' && (
+              <div className="space-y-3">
+                <div className="rv-bezel-shell">
+                  <div className="rv-bezel-core p-4 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-display text-sm font-extrabold text-[var(--rv-ink)]">
+                        {tx('Your Tax-Free Savings Limit')}
+                      </div>
+                      <span className="font-mono-num text-xs font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+                        {tx('Annual Used ({pct}%)', { pct: tfsa.annualPercent })}
+                      </span>
+                    </div>
+                    <div className="h-3.5 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] overflow-hidden p-0.5">
+                      <div
+                        style={{ width: `${tfsa.annualPercent}%` }}
+                        className="h-full rounded-full bg-gradient-to-r from-[#D65572] to-[#DDA234]"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] font-mono-num text-[var(--rv-ink-muted)]">
+                      <span>
+                        {formatZAR(tfsa.annualContributed)} / {formatZAR(tfsa.annualLimit)}
+                      </span>
+                      <span>
+                        {tx('Lifetime Cap ({pct}%)', { pct: tfsa.lifetimePercent })}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {LANDING_SHOWCASE_GOALS.map((goal) => {
+                    const pct = Math.min(
+                      100,
+                      Math.round((goal.currentAmount / Math.max(1, goal.targetAmount)) * 100)
+                    );
+                    return (
+                      <div key={goal.id} className="rv-bezel-shell">
+                        <div className="rv-bezel-core p-3 space-y-2">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-display font-bold text-[var(--rv-ink)] truncate">
+                              {goal.title}
+                            </span>
+                            <span className="font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7] shrink-0">
+                              {pct}%
+                            </span>
+                          </div>
+                          <div className="h-2 rounded-full bg-[var(--rv-surface)] border border-[var(--rv-hairline)] overflow-hidden">
+                            <div
+                              style={{ width: `${pct}%` }}
+                              className="h-full rounded-full bg-[#1F513F] dark:bg-[#DDA234]"
+                            />
+                          </div>
+                          <div className="font-mono-num text-[11px] text-[var(--rv-ink-muted)]">
+                            {tx('{current} of {target}', {
+                              current: formatZAR(goal.currentAmount, { compact: true }),
+                              target: formatZAR(goal.targetAmount, { compact: true }),
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
