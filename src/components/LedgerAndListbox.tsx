@@ -10,6 +10,7 @@ import type {
   TransactionType,
 } from '../types/finance';
 import { ALL_EXPENSE_CATEGORIES, BANK_LABELS, formatZAR } from '../utils/finance';
+import { useI18n } from '../utils/i18n';
 import {
   AfricanPenguinProteaScene,
   NdebeleCornerBracket,
@@ -48,6 +49,7 @@ export function LedgerAndListbox({
   onDeleteBill,
   onMarkBillPaid,
 }: LedgerAndListboxProps) {
+  const { t, tx, tCategory } = useI18n();
   const accountMap = new Map(accounts.map((a) => [a.id, a]));
   const [visibleLimit, setVisibleLimit] = useState<number>(100);
 
@@ -138,7 +140,7 @@ export function LedgerAndListbox({
         <div className="flex items-end gap-2">
           <div>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F513F] dark:text-[var(--rv-ink)]">
-              Money In &amp; Out
+              {t.titleSpending}
             </h2>
           </div>
           <ProteaCornerSprig
@@ -154,7 +156,7 @@ export function LedgerAndListbox({
               className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:bg-[var(--rv-surface)] cursor-pointer whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Clear Filters</span>
+              <span>{tx('Clear Filters')}</span>
             </button>
           )}
           <ProteaCornerSprig
@@ -169,7 +171,7 @@ export function LedgerAndListbox({
               className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:bg-[var(--rv-surface)] cursor-pointer whitespace-nowrap"
             >
               <Upload className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7]" />
-              <span>Import Bank CSV</span>
+              <span>{tx('Import Bank CSV')}</span>
             </button>
           )}
           <button
@@ -178,7 +180,7 @@ export function LedgerAndListbox({
             className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5 text-[#E4A93C]" strokeWidth={2.5} />
-            <span>Add Entry</span>
+            <span>{t.addEntry}</span>
           </button>
         </div>
       </div>
@@ -190,7 +192,7 @@ export function LedgerAndListbox({
             htmlFor="rv-bank-listbox"
             className="block font-display text-xs font-bold text-[var(--rv-ink)]"
           >
-            Bank account
+            {tx('Bank account')}
           </label>
           <select
             id="rv-bank-listbox"
@@ -198,7 +200,7 @@ export function LedgerAndListbox({
             onChange={handleSingleBankListbox}
             className="w-full h-11 px-3.5 rounded-2xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-sm font-medium text-[var(--rv-ink)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1F513F]/30"
           >
-            <option value="__all__">All accounts ({accounts.length})</option>
+            <option value="__all__">{tx('All accounts ({count})', { count: accounts.length })}</option>
             {accounts.map((acc) => (
               <option key={acc.id} value={acc.id}>
                 {acc.name} ({formatZAR(acc.balance, { compact: true })})
@@ -212,7 +214,7 @@ export function LedgerAndListbox({
             htmlFor="rv-type-listbox"
             className="block font-display text-xs font-bold text-[var(--rv-ink)]"
           >
-            Movement type
+            {tx('Movement type')}
           </label>
           <select
             id="rv-type-listbox"
@@ -220,10 +222,10 @@ export function LedgerAndListbox({
             onChange={handleTypeChange}
             className="w-full h-11 px-3.5 rounded-2xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-sm font-medium text-[var(--rv-ink)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1F513F]/30"
           >
-            <option value="all">All movements</option>
-            <option value="income">Money in (Income)</option>
-            <option value="expense">Money out (Expenses)</option>
-            <option value="transfer">Transfers</option>
+            <option value="all">{tx('All movements')}</option>
+            <option value="income">{tx('Money in (Income)')}</option>
+            <option value="expense">{tx('Money out (Expenses)')}</option>
+            <option value="transfer">{tx('Transfers')}</option>
           </select>
         </div>
 
@@ -232,7 +234,7 @@ export function LedgerAndListbox({
             htmlFor="rv-category-listbox"
             className="block font-display text-xs font-bold text-[var(--rv-ink)]"
           >
-            Category
+            {tx('Category')}
           </label>
           <select
             id="rv-category-listbox"
@@ -240,10 +242,10 @@ export function LedgerAndListbox({
             onChange={handleCategoryChange}
             className="w-full h-11 px-3.5 rounded-2xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-sm font-medium text-[var(--rv-ink)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1F513F]/30"
           >
-            <option value="__all__">All categories</option>
+            <option value="__all__">{tx('All categories')}</option>
             {ALL_EXPENSE_CATEGORIES.map((cat) => (
               <option key={cat} value={cat}>
-                {cat}
+                {tCategory(cat)}
               </option>
             ))}
           </select>
@@ -267,7 +269,7 @@ export function LedgerAndListbox({
                 type="search"
                 value={filters.search}
                 onChange={(e) => onUpdateFilters({ search: e.target.value })}
-                placeholder="Search Woolworths, Eskom, Checkers, reference..."
+                placeholder={tx('Search Woolworths, Eskom, Checkers, reference...')}
                 className="w-full h-10 pl-10 pr-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm text-[var(--rv-ink)] placeholder:text-[var(--rv-ink-muted)] focus:outline-none focus:ring-2 focus:ring-[#1F513F]/30"
               />
             </div>
@@ -300,10 +302,10 @@ export function LedgerAndListbox({
                 }
                 className="h-10 px-3.5 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] cursor-pointer"
               >
-                <option value="date-desc">Newest first</option>
-                <option value="date-asc">Oldest first</option>
-                <option value="amount-desc">Highest amount</option>
-                <option value="amount-asc">Lowest amount</option>
+                <option value="date-desc">{tx('Newest first')}</option>
+                <option value="date-asc">{tx('Oldest first')}</option>
+                <option value="amount-desc">{tx('Highest amount')}</option>
+                <option value="amount-asc">{tx('Lowest amount')}</option>
               </select>
             </div>
           </div>
@@ -338,13 +340,13 @@ export function LedgerAndListbox({
               <div className="relative z-10 space-y-2.5 max-w-md">
                 <p className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
                   {hasActiveFilters
-                    ? 'No entries match your filter'
-                    : 'No spending or income recorded yet'}
+                    ? tx('No entries match your filter')
+                    : tx('No spending or income recorded yet')}
                 </p>
                 <p className="text-sm text-[var(--rv-ink-muted)] leading-relaxed">
                   {hasActiveFilters
-                    ? 'Clear your filters to see everything, or add a new entry.'
-                    : 'Start by recording a salary, grocery shop, or bill to see where your money goes.'}
+                    ? tx('Clear your filters to see everything, or add a new entry.')
+                    : tx('Start by recording a salary, grocery shop, or bill to see where your money goes.')}
                 </p>
                 <div className="flex items-center justify-center gap-3 pt-2">
                   {hasActiveFilters && (
@@ -353,7 +355,7 @@ export function LedgerAndListbox({
                       onClick={onResetFilters}
                       className="px-5 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold hover:bg-[var(--rv-surface)] cursor-pointer"
                     >
-                      Clear Filters
+                      {tx('Clear Filters')}
                     </button>
                   )}
                   <button
@@ -362,7 +364,7 @@ export function LedgerAndListbox({
                     className="inline-flex items-center gap-1.5 px-6 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5 text-[#E4A93C]" strokeWidth={2.5} />
-                    <span>Add First Entry</span>
+                    <span>{t.addFirstEntry}</span>
                   </button>
                 </div>
               </div>
@@ -390,7 +392,7 @@ export function LedgerAndListbox({
                           {tx.merchant}
                         </div>
                         <div className="text-xs font-semibold text-[var(--rv-ink-muted)] truncate">
-                          {tx.category} · {acc ? BANK_LABELS[acc.bank] : 'Cash / General'}
+                          {tCategory(tx.category)} · {acc ? BANK_LABELS[acc.bank] : 'Cash'}
                         </div>
                         {tx.note && (
                           <div className="text-xs text-[var(--rv-ink-muted)] line-clamp-1">
@@ -433,11 +435,11 @@ export function LedgerAndListbox({
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-[var(--rv-hairline)] bg-[var(--rv-surface)] text-[11px] font-display font-bold uppercase tracking-wider text-[var(--rv-ink-muted)]">
-                      <th className="py-3 px-4">Date</th>
-                      <th className="py-3 px-4">Where / Note</th>
-                      <th className="py-3 px-4">Category / Account</th>
-                      <th className="py-3 px-4 text-right">Amount</th>
-                      <th className="py-3 px-4 text-right">Actions</th>
+                      <th className="py-3 px-4">{tx('Date')}</th>
+                      <th className="py-3 px-4">{tx('Where / Note')}</th>
+                      <th className="py-3 px-4">{tx('Category / Account')}</th>
+                      <th className="py-3 px-4 text-right">{tx('Amount')}</th>
+                      <th className="py-3 px-4 text-right">{tx('Actions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--rv-hairline)] text-sm">
@@ -470,7 +472,7 @@ export function LedgerAndListbox({
                           </td>
                           <td className="py-3.5 px-4 whitespace-nowrap">
                             <div className="text-xs font-semibold text-[var(--rv-ink)]">
-                              {tx.category}
+                              {tCategory(tx.category)}
                             </div>
                             <div className="text-xs text-[var(--rv-ink-muted)]">
                               {acc ? `${BANK_LABELS[acc.bank]} · ${acc.name}` : 'Cash / General'}
@@ -525,10 +527,12 @@ export function LedgerAndListbox({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
-              Auto-Recurring Bills &amp; Debit Orders
+              {tx('Auto-Recurring Bills & Debit Orders')}
             </h3>
             <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
-              Automate monthly debit orders (rent, fibre, insurance) or salary so they post on time every month.
+              {tx(
+                'Automate monthly debit orders (rent, fibre, insurance) or salary so they post on time every month.'
+              )}
             </p>
           </div>
           <div className="flex items-center gap-2.5">
@@ -545,7 +549,7 @@ export function LedgerAndListbox({
                 className="inline-flex items-center gap-1.5 px-4 h-9 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5 text-[#E4A93C]" strokeWidth={2.5} />
-                <span>Add Auto-Recurring</span>
+                <span>{tx('Add Auto-Recurring')}</span>
               </button>
             )}
           </div>
@@ -554,7 +558,9 @@ export function LedgerAndListbox({
         {recurringBills.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[var(--rv-border)] bg-[var(--rv-surface)]/50 p-5 text-center space-y-2">
             <p className="text-xs text-[var(--rv-ink-muted)]">
-              No recurring debit orders or salaries set up yet. Add one to automate your monthly tracking.
+              {tx(
+                'No recurring debit orders or salaries set up yet. Add one to automate your monthly tracking.'
+              )}
             </p>
           </div>
         ) : (
@@ -642,7 +648,7 @@ export function LedgerAndListbox({
                     {bill.paidForCurrentMonth ? (
                       <span className="inline-flex items-center gap-1.5 text-[#1F513F] dark:text-[#6EE7B7] font-bold">
                         <CheckCircle2 className="w-4 h-4" />
-                        Recorded
+                        {tx('Recorded')}
                       </span>
                     ) : (
                       <button
@@ -650,7 +656,7 @@ export function LedgerAndListbox({
                         onClick={() => onMarkBillPaid(bill)}
                         className="px-4 py-1.5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] font-display font-bold text-xs hover:bg-[#184132] cursor-pointer"
                       >
-                        {bill.type === 'income' ? 'Post Income Now' : 'Mark as Paid'}
+                        {bill.type === 'income' ? tx('Post Income Now') : tx('Mark as Paid')}
                       </button>
                     )}
                   </div>

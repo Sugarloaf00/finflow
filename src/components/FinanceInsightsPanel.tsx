@@ -29,7 +29,7 @@ export function FinanceInsightsPanel({
   onOpenTerms,
 }: FinanceInsightsPanelProps) {
   const { agreed, agree } = useTermsAgreement();
-  const { t } = useI18n();
+  const { t, tx, tCategory, tMonth } = useI18n();
 
   const insights = useMemo(
     () =>
@@ -85,13 +85,18 @@ export function FinanceInsightsPanel({
 
           <div className="relative z-10 flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[var(--rv-hairline)]">
             <h3 className="font-display text-sm sm:text-[15px] font-bold text-[var(--rv-ink)]">
-              {t.atAGlance} · {insights.monthLabel}
+              {t.atAGlance} · {tMonth(selectedMonthKey, true)}
             </h3>
             {summary.monthlyIncome > 0 && (
               <span className="text-[11px] font-mono-num text-[var(--rv-ink-muted)]">
                 {summary.monthlyCashflow >= 0
-                  ? `Saved ${summary.savingsRatePercent}% (${formatZAR(summary.monthlyCashflow)} kept)`
-                  : `Spent ${formatZAR(Math.abs(summary.monthlyCashflow))} more than income`}
+                  ? tx('Saved {pct}% ({amount} kept)', {
+                      pct: summary.savingsRatePercent,
+                      amount: formatZAR(summary.monthlyCashflow),
+                    })
+                  : tx('Spent {amount} more than income', {
+                      amount: formatZAR(Math.abs(summary.monthlyCashflow)),
+                    })}
               </span>
             )}
           </div>
@@ -105,7 +110,7 @@ export function FinanceInsightsPanel({
               </div>
               <div className="font-mono-num text-base sm:text-lg font-bold text-[var(--rv-ink)]">
                 {formatZAR(insights.dailyAverageSpend)}
-                <span className="text-xs font-normal text-[var(--rv-ink-muted)]"> / day</span>
+                <span className="text-xs font-normal text-[var(--rv-ink-muted)]"> {tx('/ day')}</span>
               </div>
               <div className="h-1.5 w-full rounded-full bg-[var(--rv-surface)] overflow-hidden">
                 <div
@@ -129,14 +134,15 @@ export function FinanceInsightsPanel({
                       <strong className="font-mono-num text-[var(--rv-ink)]">
                         {Math.abs(insights.expenseDeltaPercent)}%
                       </strong>{' '}
-                      {insights.expenseDelta <= 0 ? 'less' : 'more'} than {insights.prevMonthLabel}{' '}
-                      ({formatZAR(Math.abs(insights.expenseDelta))})
+                      {insights.expenseDelta <= 0 ? tx('less') : tx('more')} {tx('than')}{' '}
+                      {insights.prevMonthLabel} ({formatZAR(Math.abs(insights.expenseDelta))})
                     </span>
                   </span>
                 ) : (
                   <span>
-                    Across {insights.activeDaysCount}{' '}
-                    {insights.isPartialCurrentMonth ? 'days so far' : 'days'}
+                    {insights.isPartialCurrentMonth
+                      ? tx('Across {count} days so far', { count: insights.activeDaysCount })
+                      : tx('Across {count} days', { count: insights.activeDaysCount })}
                   </span>
                 )}
               </p>
@@ -154,14 +160,14 @@ export function FinanceInsightsPanel({
                     onClick={() => onFilterByCategory(insights.topCategory!.category)}
                     className="font-display font-semibold text-[#1F513F] dark:text-[#6EE7B7] hover:underline cursor-pointer"
                   >
-                    See {insights.topCategory.txCount}
+                    {tx('See {count}', { count: insights.topCategory.txCount })}
                   </button>
                 )}
               </div>
               {insights.topCategory ? (
                 <>
                   <div className="font-display text-sm sm:text-base font-bold text-[var(--rv-ink)] truncate">
-                    {insights.topCategory.category}
+                    {tCategory(insights.topCategory.category)}
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-[var(--rv-surface)] overflow-hidden">
                     <div
@@ -180,10 +186,10 @@ export function FinanceInsightsPanel({
               ) : (
                 <>
                   <div className="font-display text-sm font-bold text-[var(--rv-ink)]">
-                    No expenses yet
+                    {tx('No expenses yet')}
                   </div>
                   <p className="text-[11px] text-[var(--rv-ink-muted)] leading-snug">
-                    Add an entry or switch months to compare categories.
+                    {tx('Add an entry or switch months to compare categories.')}
                   </p>
                 </>
               )}
@@ -206,10 +212,12 @@ export function FinanceInsightsPanel({
                 />
               </div>
               <p className="text-[11px] text-[var(--rv-ink-muted)] leading-snug">
-                {insights.subscriptionsCount}{' '}
-                {insights.subscriptionsCount === 1 ? 'sub' : 'subs'} (
-                {formatZAR(insights.subscriptionsSpent)}) · {insights.bankFeeCount}{' '}
-                {insights.bankFeeCount === 1 ? 'fee' : 'fees'} ({formatZAR(insights.netBankFees)})
+                {tx('{subsCount} subs ({subsAmount}) · {feeCount} fees ({feeAmount})', {
+                  subsCount: insights.subscriptionsCount,
+                  subsAmount: formatZAR(insights.subscriptionsSpent),
+                  feeCount: insights.bankFeeCount,
+                  feeAmount: formatZAR(insights.netBankFees),
+                })}
               </p>
             </div>
 
@@ -217,9 +225,9 @@ export function FinanceInsightsPanel({
             <div className="sm:pl-5 pt-3 sm:pt-0 border-t sm:border-t-0 border-[var(--rv-hairline)] xl:pt-0 space-y-1.5">
               <div className="text-[11px] font-display font-semibold text-[var(--rv-ink-muted)]">
                 {insights.tfsaPenaltyWarning > 0
-                  ? 'SARS cap exceeded'
+                  ? tx('SARS cap exceeded')
                   : insights.overBudgetCategories.length > 0
-                    ? 'Over budget'
+                    ? tx('Over budget')
                     : t.safetyBuffer}
               </div>
 
@@ -238,22 +246,24 @@ export function FinanceInsightsPanel({
               ) : insights.overBudgetCategories.length > 0 ? (
                 <>
                   <div className="font-display text-sm sm:text-base font-bold text-[#C94A4A] truncate">
-                    {insights.overBudgetCategories[0].category}
+                    {tCategory(insights.overBudgetCategories[0].category)}
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-[var(--rv-surface)] overflow-hidden">
                     <div className="h-full w-full rounded-full bg-[#C94A4A]" />
                   </div>
                   <p className="text-[11px] text-[var(--rv-ink-muted)] leading-snug">
-                    {formatZAR(insights.overBudgetCategories[0].spent)} spent of{' '}
-                    {formatZAR(insights.overBudgetCategories[0].limit)} limit
+                    {tx('{spent} spent of {limit} limit', {
+                      spent: formatZAR(insights.overBudgetCategories[0].spent),
+                      limit: formatZAR(insights.overBudgetCategories[0].limit),
+                    })}
                   </p>
                 </>
               ) : insights.cashBufferMonths !== null && insights.cashBufferDays !== null ? (
                 <>
                   <div className="font-mono-num text-base sm:text-lg font-bold text-[var(--rv-ink)]">
                     {insights.cashBufferMonths >= 1
-                      ? `${insights.cashBufferMonths.toFixed(1)} months`
-                      : `~${insights.cashBufferDays} ${insights.cashBufferDays === 1 ? 'day' : 'days'}`}
+                      ? tx('{count} months', { count: insights.cashBufferMonths.toFixed(1) })
+                      : tx('~{count} days', { count: insights.cashBufferDays })}
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-[var(--rv-surface)] overflow-hidden">
                     <div
@@ -262,9 +272,10 @@ export function FinanceInsightsPanel({
                     />
                   </div>
                   <p className="text-[11px] text-[var(--rv-ink-muted)] leading-snug">
-                    {formatZAR(summary.totalAssets, { compact: true })} balance at{' '}
-                    {formatZAR(insights.trailingAvgMonthlyExpenses, { compact: true })}/mo usual
-                    spend
+                    {tx('{balance} balance at {spend}/mo usual spend', {
+                      balance: formatZAR(summary.totalAssets, { compact: true }),
+                      spend: formatZAR(insights.trailingAvgMonthlyExpenses, { compact: true }),
+                    })}
                   </p>
                 </>
               ) : (
@@ -279,7 +290,7 @@ export function FinanceInsightsPanel({
                     />
                   </div>
                   <p className="text-[11px] text-[var(--rv-ink-muted)] leading-snug">
-                    Tax-free contribution room left this year
+                    {tx('Tax-free contribution room left this year')}
                   </p>
                 </>
               )}
@@ -295,14 +306,15 @@ export function FinanceInsightsPanel({
           className="px-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--rv-ink-muted)]"
         >
           <span>
-            Summaries and statement categories can contain errors, so double-check figures against
-            your bank and SARS. Not financial advice.{' '}
+            {tx(
+              'Summaries and statement categories can contain errors, so double-check figures against your bank and SARS. Not financial advice.'
+            )}{' '}
             <button
               type="button"
               onClick={onOpenTerms}
               className="font-semibold text-[var(--rv-ink)] underline underline-offset-2 hover:text-[#1F513F] dark:hover:text-[#6EE7B7] cursor-pointer"
             >
-              Terms &amp; conditions
+              {t.termsAndConditions}
             </button>
           </span>
           <button
@@ -312,7 +324,7 @@ export function FinanceInsightsPanel({
             className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-[10.5px] font-display font-semibold text-[#1F513F] dark:text-[#6EE7B7] hover:bg-[#1F513F] hover:text-[#FFFDF8] transition-colors cursor-pointer shrink-0"
           >
             <Check className="w-3 h-3" />
-            <span>I agree</span>
+            <span>{tx('I agree')}</span>
           </button>
         </div>
       )}

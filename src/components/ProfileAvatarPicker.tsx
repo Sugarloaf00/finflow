@@ -10,6 +10,7 @@ import ziggyZebra from '../assets/images/avatars/ziggy_zebra.png';
 import timonMeerkat from '../assets/images/avatars/timon_meerkat.png';
 import simbaLeopard from '../assets/images/avatars/simba_leopard.png';
 import { UserSaShieldAvatar } from './BotanicalIllustrations';
+import { useI18n } from '../utils/i18n';
 
 export type ProfileAvatarId =
   | 'pebbles'
@@ -110,6 +111,7 @@ export function ProfileAvatarPicker({
   onSelect: (id: ProfileAvatarId) => void;
   variant?: 'signup' | 'settings';
 }) {
+  const { tx } = useI18n();
   const selected = getProfileAvatar(selectedId);
 
   if (variant === 'signup') {
@@ -151,7 +153,7 @@ export function ProfileAvatarPicker({
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-display font-bold text-[var(--rv-ink-muted)]">
-            Profile picture
+            {tx('Profile picture')}
           </span>
           <span
             data-testid="signup-avatar-selected-name"
@@ -260,7 +262,7 @@ export function ProfileAvatarPicker({
         </div>
         <div>
           <p className="text-[11px] font-mono-num font-bold uppercase tracking-[0.12em] text-[#1F513F]">
-            Profile Picture
+            {tx('Profile picture')}
           </p>
           <h3
             data-testid="settings-avatar-selected-name"
@@ -269,7 +271,7 @@ export function ProfileAvatarPicker({
             {selected.name}
           </h3>
           <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
-            Tap any character to switch your avatar.
+            {tx('Tap any character to switch your avatar.')}
           </p>
         </div>
       </div>

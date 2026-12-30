@@ -18,6 +18,7 @@ import type {
   TransactionType,
 } from '../types/finance';
 import { ALL_EXPENSE_CATEGORIES, BANK_LABELS, formatZAR } from '../utils/finance';
+import { useI18n } from '../utils/i18n';
 import {
   aiCategorizeBankRows,
   loadCustomCategoryRules,
@@ -76,6 +77,7 @@ export function BankStatementImportModal({
   onImportRows,
   onClose,
 }: BankStatementImportModalProps) {
+  const { tx, tCategory } = useI18n();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const parseRunIdRef = useRef(0);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -503,7 +505,7 @@ export function BankStatementImportModal({
                 onClick={onClose}
                 className="mt-1 h-10 px-6 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold cursor-pointer hover:bg-[#184132] transition-colors"
               >
-                Done
+                {tx('Done')}
               </button>
             </motion.div>
           ) : (
@@ -511,11 +513,12 @@ export function BankStatementImportModal({
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
-                Import bank statement
+                {tx('Import bank statement')}
               </h2>
               <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
-                Supports FNB, Capitec, Standard Bank, Absa, Nedbank, TymeBank, Discovery,
-                EasyEquities, and international CSV exports. Duplicate entries are skipped.
+                {tx(
+                  'Supports FNB, Capitec, Standard Bank, Absa, Nedbank, TymeBank, Discovery, EasyEquities, and international CSV exports. Duplicate entries are skipped.'
+                )}
               </p>
             </div>
             <button
@@ -532,7 +535,7 @@ export function BankStatementImportModal({
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div className="sm:col-span-5 space-y-1">
               <label className="block text-xs font-display font-bold text-[var(--rv-ink)]">
-                1. Choose bank account
+                {tx('1. Choose bank account')}
               </label>
               <select
                 value={selectedAccountId}
@@ -553,7 +556,7 @@ export function BankStatementImportModal({
 
             <div className="sm:col-span-7 space-y-1">
               <label className="block text-xs font-display font-bold text-[var(--rv-ink)]">
-                2. Drop or select your CSV statement
+                {tx('2. Drop or select your CSV statement')}
               </label>
               <input
                 ref={fileInputRef}
@@ -593,8 +596,8 @@ export function BankStatementImportModal({
                   {isDragging
                     ? 'Drop CSV statement here…'
                     : fileName
-                      ? `Loaded: ${fileName} (click to replace)`
-                      : 'Drag & drop CSV here, or click to browse'}
+                      ? `${fileName}`
+                      : tx('Drag & drop CSV here, or click to browse')}
                 </span>
               </div>
             </div>
@@ -604,7 +607,7 @@ export function BankStatementImportModal({
           <div className="rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)]/70 p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-display font-bold text-[var(--rv-ink)]">
-                Category rule (optional)
+                {tx('Category rule (optional)')}
               </div>
               {savedNotice && (
                 <span className="text-[11px] font-bold text-[#1F513F] dark:text-[#6EE7B7]">
@@ -627,7 +630,7 @@ export function BankStatementImportModal({
               >
                 {ALL_EXPENSE_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
-                    {cat}
+                    {tCategory(cat)}
                   </option>
                 ))}
               </select>
@@ -637,7 +640,7 @@ export function BankStatementImportModal({
                 className="h-9 px-3 rounded-lg bg-[#1F513F] text-[#FFFDF8] text-xs font-display font-bold inline-flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Save Rule</span>
+                <span>{tx('Save Rule')}</span>
               </button>
             </div>
           </div>
@@ -836,7 +839,7 @@ export function BankStatementImportModal({
                       key={cat}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-[11px] font-semibold text-[var(--rv-ink)]"
                     >
-                      <span>{cat}</span>
+                      <span>{tCategory(cat)}</span>
                       <span className="font-mono-num text-[var(--rv-ink-muted)]">
                         ({info.count}) · {formatZAR(info.total)}
                       </span>
@@ -953,7 +956,7 @@ export function BankStatementImportModal({
                           >
                             {ALL_EXPENSE_CATEGORIES.map((cat) => (
                               <option key={cat} value={cat}>
-                                {cat}
+                                {tCategory(cat)}
                               </option>
                             ))}
                           </select>
@@ -996,7 +999,7 @@ export function BankStatementImportModal({
               onClick={onClose}
               className="h-10 px-4 rounded-full border border-[var(--rv-border)] text-xs font-display font-bold cursor-pointer"
             >
-              Cancel
+              {tx('Cancel')}
             </button>
             <button
               type="button"

@@ -16,6 +16,7 @@ import {
 } from '../utils/finance';
 import { DEFAULT_SA_TAX_RULES, type SaTaxRulesConfig } from '../config/saTaxRules';
 import type { TaxRulesSource } from '../lib/saTaxConfigService';
+import { useI18n } from '../utils/i18n';
 import {
   CategorySugarbirdBasketScene,
   PerchedSunbirdIllustration,
@@ -54,6 +55,7 @@ export function BudgetsAndTfsa({
   onContributeToGoal,
   onOpenAddGoal,
 }: BudgetsAndTfsaProps) {
+  const { t, tx, tCategory } = useI18n();
   const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
   const [activeInfoCategory, setActiveInfoCategory] = useState<string | null>(null);
@@ -118,7 +120,7 @@ export function BudgetsAndTfsa({
           />
           <div>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--rv-ink)]">
-              Budgets &amp; Savings Goals
+              {t.titleBudgets}
             </h2>
           </div>
           <PerchedSunbirdIllustration
@@ -134,7 +136,7 @@ export function BudgetsAndTfsa({
               onClick={onOpenPaydayRoutine}
               className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:bg-[var(--rv-surface)] cursor-pointer whitespace-nowrap"
             >
-              <span>Payday checklist</span>
+              <span>{tx('Payday checklist')}</span>
             </button>
           )}
           <button
@@ -143,7 +145,7 @@ export function BudgetsAndTfsa({
             className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5 text-[#E4A93C]" strokeWidth={2.5} />
-            <span>New Savings Goal</span>
+            <span>{tx('New Savings Goal')}</span>
           </button>
         </div>
       </div>
@@ -155,7 +157,7 @@ export function BudgetsAndTfsa({
             <div className="flex items-center gap-2.5 text-xs">
               <Calendar className="w-4 h-4 text-[#1F513F] dark:text-[#6EE7B7] shrink-0" />
               <div>
-                <span className="font-display font-bold text-[var(--rv-ink)]">Your Payday Cycle: </span>
+                <span className="font-display font-bold text-[var(--rv-ink)]">{tx('Your Payday Cycle: ')}</span>
                 <span className="font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
                   {paydayWindow.label}
                 </span>
@@ -168,7 +170,7 @@ export function BudgetsAndTfsa({
                   { day: 15, label: '15th' },
                   { day: 20, label: '20th' },
                   { day: 25, label: '25th' },
-                  { day: 31, label: 'Last day' },
+                  { day: 31, label: tx('Last day') },
                 ] as const
               ).map((opt) => (
                 <button
@@ -203,7 +205,7 @@ export function BudgetsAndTfsa({
           <div className="relative z-10 lg:col-span-7 space-y-3">
               <div className="flex flex-wrap items-center gap-2 text-xs font-mono-num text-[var(--rv-ink-muted)]">
                 <span className="font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-                  SA Tax Year {taxYear.label}
+                  {tx('SA Tax Year {year}', { year: taxYear.label })}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
@@ -216,22 +218,26 @@ export function BudgetsAndTfsa({
                 </span>
               </div>
               <h3 className="font-display text-2xl font-extrabold tracking-tight text-[var(--rv-ink)]">
-                Your Tax-Free Savings Limit
+                {tx('Your Tax-Free Savings Limit')}
               </h3>
               <p className="text-sm text-[var(--rv-ink-muted)] leading-relaxed">
-                South African residents can contribute up to{' '}
-                <strong>{formatZAR(saTaxRules.tfsaAnnualLimit)} per tax year</strong> and{' '}
-                <strong>{formatZAR(saTaxRules.tfsaLifetimeLimit)} over a lifetime</strong> into
-                Tax-Free Savings Accounts. Stay within{' '}
-                {formatZAR(saTaxRules.tfsaAnnualLimit)} per year to avoid SARS&apos;s{' '}
-                {Math.round(saTaxRules.tfsaPenaltyRate * 100)}% excess contribution tax.
+                {tx(
+                  "South African residents can contribute up to {annual} per tax year and {lifetime} over a lifetime into Tax-Free Savings Accounts. Stay within {annual} per year to avoid SARS's {penalty}% excess contribution tax.",
+                  {
+                    annual: formatZAR(saTaxRules.tfsaAnnualLimit),
+                    lifetime: formatZAR(saTaxRules.tfsaLifetimeLimit),
+                    penalty: Math.round(saTaxRules.tfsaPenaltyRate * 100),
+                  }
+                )}
               </p>
             </div>
 
             <div className="relative z-10 lg:col-span-5 space-y-4">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-mono-num">
-                  <span className="font-bold text-[var(--rv-ink)]">Annual Used ({tfsa.annualPercent}%)</span>
+                  <span className="font-bold text-[var(--rv-ink)]">
+                    {tx('Annual Used ({pct}%)', { pct: tfsa.annualPercent })}
+                  </span>
                   <span className="text-[var(--rv-ink-muted)]">
                     {formatZAR(tfsa.annualContributed)} / {formatZAR(tfsa.annualLimit)}
                   </span>
@@ -252,7 +258,7 @@ export function BudgetsAndTfsa({
                     </span>
                   ) : (
                     <span>
-                      Remaining tax-free room before {taxYear.endIso}:{' '}
+                      {tx('Remaining tax-free room before {date}:', { date: taxYear.endIso })}{' '}
                       <strong className="text-[var(--rv-ink)]">{formatZAR(tfsa.annualRemaining)}</strong>
                     </span>
                   )}
@@ -262,7 +268,7 @@ export function BudgetsAndTfsa({
               <div className="space-y-1.5 pt-2 border-t border-[var(--rv-hairline)]">
                 <div className="flex items-center justify-between text-xs font-mono-num">
                   <span className="font-semibold text-[var(--rv-ink)]">
-                    Lifetime Cap ({tfsa.lifetimePercent}%)
+                    {tx('Lifetime Cap ({pct}%)', { pct: tfsa.lifetimePercent })}
                   </span>
                   <span className="text-[var(--rv-ink-muted)]">
                     {formatZAR(tfsa.lifetimeContributed)} / {formatZAR(tfsa.lifetimeLimit)}
@@ -283,11 +289,11 @@ export function BudgetsAndTfsa({
       <div className="space-y-4">
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
-            Monthly Category Spending
+            {tx('Monthly Category Spending')}
           </h3>
           {categoryBreakdown.length > 0 && (
             <span className="text-xs text-[var(--rv-ink-muted)]">
-              Monthly spending against each limit
+              {tx('Monthly spending against each limit')}
             </span>
           )}
         </div>
@@ -314,7 +320,7 @@ export function BudgetsAndTfsa({
 
               <div className="relative z-10 flex-1 px-6 py-5 sm:py-6 sm:pr-16 lg:pr-28 text-center space-y-1.5">
                 <p className="font-display text-base sm:text-[17px] font-extrabold text-[var(--rv-ink)]">
-                  No category spending yet
+                  {tx('No category spending yet')}
                 </p>
                 <p className="text-xs sm:text-[13.5px] text-[var(--rv-ink-muted)] leading-relaxed max-w-md mx-auto">
                   As soon as you add an expense (like groceries, petrol, or electricity),
@@ -331,10 +337,10 @@ export function BudgetsAndTfsa({
             const isInfoOpen = activeInfoCategory === item.category;
             const statusText =
               item.status === 'over'
-                ? 'Over Budget'
+                ? tx('Over Budget')
                 : item.status === 'warning'
-                  ? 'Near Limit'
-                  : 'On Track';
+                  ? tx('Near Limit')
+                  : tx('On Track');
             const statusColor =
               item.status === 'over'
                 ? 'text-[#C94A4A]'
@@ -352,7 +358,7 @@ export function BudgetsAndTfsa({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-display font-bold text-sm text-[var(--rv-ink)]">
-                          {item.category}
+                          {tCategory(item.category)}
                         </span>
                         <button
                           type="button"
@@ -368,14 +374,17 @@ export function BudgetsAndTfsa({
                       </div>
                       <div className="text-xs font-mono-num text-[var(--rv-ink-muted)] mt-0.5">
                         {item.limit > 0
-                          ? `${formatZAR(item.spent)} spent of ${formatZAR(item.limit)}`
-                          : `${formatZAR(item.spent)} spent · No cap set`}
+                          ? tx('{spent} spent of {limit}', {
+                              spent: formatZAR(item.spent),
+                              limit: formatZAR(item.limit),
+                            })
+                          : tx('{spent} spent · No cap set', { spent: formatZAR(item.spent) })}
                       </div>
                     </div>
 
                     <div className="text-right">
                       <div className={`text-xs font-bold ${item.limit > 0 ? statusColor : 'text-[var(--rv-ink-muted)]'}`}>
-                        {item.limit > 0 ? `${statusText} · ${item.utilizationPercent}%` : 'Uncapped'}
+                        {item.limit > 0 ? `${statusText} · ${item.utilizationPercent}%` : tx('Uncapped')}
                       </div>
                       {isEditing ? (
                         <form
@@ -401,7 +410,7 @@ export function BudgetsAndTfsa({
                             type="submit"
                             className="px-2.5 h-7 rounded-lg bg-[#1F513F] text-[#FFFDF8] text-xs font-bold cursor-pointer"
                           >
-                            Save
+                            {tx('Save')}
                           </button>
                         </form>
                       ) : (
@@ -410,7 +419,7 @@ export function BudgetsAndTfsa({
                           onClick={() => startEdit(item)}
                           className="text-xs text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] underline mt-0.5 cursor-pointer"
                         >
-                          Edit cap
+                          {tx('Edit cap')}
                         </button>
                       )}
                     </div>
@@ -442,7 +451,7 @@ export function BudgetsAndTfsa({
       <div className="space-y-4 pb-2">
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
-            My Savings Goals
+            {tx('My Savings Goals')}
           </h3>
           <span className="text-xs font-mono-num text-[var(--rv-ink-muted)]">
             {goals.length} {goals.length === 1 ? 'goal' : 'goals'}
@@ -468,7 +477,7 @@ export function BudgetsAndTfsa({
 
                 <div className="relative z-10 flex-1 px-6 py-6 md:py-7 md:pr-16 lg:pr-28 text-center space-y-2.5">
                   <p className="font-display text-base sm:text-[17.5px] font-extrabold text-[var(--rv-ink)]">
-                    No savings goals yet
+                    {tx('No savings goals yet')}
                   </p>
                   <p className="text-xs sm:text-[13.5px] text-[var(--rv-ink-muted)] leading-relaxed max-w-lg mx-auto">
                     Create a goal for your emergency fund, tax-free savings, stokvel, or
@@ -481,7 +490,7 @@ export function BudgetsAndTfsa({
                       className="inline-flex items-center justify-center gap-1.5 px-6 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] text-xs font-display font-bold hover:bg-[#184132] active:scale-[0.98] transition-all shadow-sm cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" strokeWidth={2.4} />
-                      <span>Create Savings Goal</span>
+                      <span>{tx('Create Savings Goal')}</span>
                     </button>
                   </div>
                 </div>
@@ -556,10 +565,10 @@ export function BudgetsAndTfsa({
               <Users className="w-5 h-5 text-[#1F513F] dark:text-[#6EE7B7]" />
               <div>
                 <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
-                  Household / Partner Shared Budget
+                  {tx('Household / Partner Shared Budget')}
                 </h3>
                 <p className="text-xs text-[var(--rv-ink-muted)]">
-                  Split shared home costs cleanly while keeping personal accounts private.
+                  {tx('Split shared home costs cleanly while keeping personal accounts private.')}
                 </p>
               </div>
             </div>
@@ -575,7 +584,7 @@ export function BudgetsAndTfsa({
               className="h-9 px-4 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold inline-flex items-center gap-1.5 hover:bg-[#1F513F] hover:text-[#FFFDF8] transition-colors cursor-pointer"
             >
               {copiedPartner ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedPartner ? 'Copied' : 'Copy summary'}</span>
+              <span>{copiedPartner ? tx('Copied') : tx('Copy summary')}</span>
             </button>
           </div>
 
@@ -620,16 +629,18 @@ export function BudgetsAndTfsa({
 
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-bold text-[var(--rv-ink-muted)] mr-1">
-              Shared categories:
+              {tx('Shared categories:')}
             </span>
-            {[
-              'Groceries',
-              'Housing & Levies',
-              'Utilities & Eskom',
-              'Connectivity',
-              'Dining & Braai',
-              'Medical Aid',
-            ].map((cat) => {
+            {(
+              [
+                'Groceries',
+                'Housing & Levies',
+                'Utilities & Eskom',
+                'Connectivity',
+                'Dining & Braai',
+                'Medical Aid',
+              ] as const
+            ).map((cat) => {
               const isShared = partner.sharedCategories.includes(cat);
               return (
                 <button
@@ -643,7 +654,7 @@ export function BudgetsAndTfsa({
                   }`}
                 >
                   {isShared ? '✓ ' : '+ '}
-                  {cat}
+                  {tCategory(cat)}
                 </button>
               );
             })}

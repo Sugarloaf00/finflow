@@ -7,6 +7,7 @@ import {
   type SubscriptionRecord,
 } from '../config/subscriptionPlans';
 import { NdebeleBeadStrip } from './BotanicalIllustrations';
+import { useI18n } from '../utils/i18n';
 
 interface ProUpgradeModalProps {
   subscription: SubscriptionRecord;
@@ -25,6 +26,7 @@ export function ProUpgradeModal({
   onStartPaystackCheckout,
   onClose,
 }: ProUpgradeModalProps) {
+  const { tx } = useI18n();
   const [interval, setInterval] = useState<BillingInterval>('annual');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -75,7 +77,7 @@ export function ProUpgradeModal({
                   </p>
                 ) : (
                   <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
-                    Unlimited accounts, bank statement CSV imports, and recurring bills.
+                    {tx('Unlimited accounts, bank statement CSV imports, and recurring bills.')}
                   </p>
                 )}
               </div>
@@ -100,7 +102,7 @@ export function ProUpgradeModal({
                     : 'text-[var(--rv-ink)] hover:bg-[var(--rv-surface-elevated)]'
                 }`}
               >
-                <div className="text-xs font-display font-extrabold">Monthly</div>
+                <div className="text-xs font-display font-extrabold">{tx('Monthly')}</div>
                 <div className="text-sm font-mono-num font-extrabold mt-0.5">R 49 / mo</div>
               </button>
               <button
@@ -113,9 +115,9 @@ export function ProUpgradeModal({
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-display font-extrabold">Annual</span>
+                  <span className="text-xs font-display font-extrabold">{tx('Annual')}</span>
                   <span className="px-1.5 py-0.5 rounded-full bg-[#E4A93C] text-[#1D2B22] text-[9.5px] font-display font-extrabold">
-                    2 Months Free
+                    {tx('2 Months Free')}
                   </span>
                 </div>
                 <div className="text-sm font-mono-num font-extrabold mt-0.5">R 490 / yr</div>
@@ -125,8 +127,8 @@ export function ProUpgradeModal({
             {/* Free vs Pro Comparison Table */}
             <div className="rounded-2xl border border-[var(--rv-border)] overflow-hidden bg-[var(--rv-surface)]/50">
               <div className="grid grid-cols-[1.4fr_0.8fr_1fr] gap-2 px-3.5 py-2 border-b border-[var(--rv-border)] bg-[var(--rv-surface)] text-[10.5px] font-display font-extrabold uppercase tracking-wider text-[var(--rv-ink-muted)]">
-                <span>Feature</span>
-                <span>Free (R 0)</span>
+                <span>{tx('Feature')}</span>
+                <span>{tx('Free (R 0)')}</span>
                 <span className="text-[#1F513F] dark:text-[#6EE7B7]">Pro ({selectedPlan.priceLabel})</span>
               </div>
               <div className="divide-y divide-[var(--rv-hairline)]">
@@ -135,11 +137,11 @@ export function ProUpgradeModal({
                     key={row.label}
                     className="grid grid-cols-[1.4fr_0.8fr_1fr] gap-2 px-3.5 py-2 text-[11.5px] items-center"
                   >
-                    <span className="font-semibold text-[var(--rv-ink)]">{row.label}</span>
-                    <span className="text-[var(--rv-ink-muted)]">{row.free}</span>
+                    <span className="font-semibold text-[var(--rv-ink)]">{tx(row.label)}</span>
+                    <span className="text-[var(--rv-ink-muted)]">{tx(row.free)}</span>
                     <span className="font-bold text-[#1F513F] dark:text-[#6EE7B7] inline-flex items-center gap-1">
                       <Check className="w-3.5 h-3.5 shrink-0" />
-                      <span>{row.pro}</span>
+                      <span>{tx(row.pro)}</span>
                     </span>
                   </div>
                 ))}
@@ -161,7 +163,7 @@ export function ProUpgradeModal({
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1">
               <div className="inline-flex items-center gap-1.5 text-[11px] text-[var(--rv-ink-muted)]">
                 <ShieldCheck className="w-4 h-4 text-[#1F513F] dark:text-[#6EE7B7] shrink-0" />
-                <span>Secured by Paystack SA · Card &amp; Instant EFT · Cancel anytime</span>
+                <span>{tx('Secured by Paystack SA · Card & Instant EFT · Cancel anytime')}</span>
               </div>
               <button
                 type="button"
@@ -171,10 +173,10 @@ export function ProUpgradeModal({
                 className="h-10 px-5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-extrabold hover:bg-[#184132] disabled:opacity-50 cursor-pointer whitespace-nowrap shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)]"
               >
                 {busy
-                  ? 'Connecting Paystack…'
+                  ? tx('Connecting Paystack…')
                   : subscription.tier === 'pro'
-                    ? 'Switch plan via Paystack'
-                    : `Start Pro · ${selectedPlan.priceLabel}`}
+                    ? tx('Switch plan via Paystack')
+                    : tx('Start Pro · {price}', { price: selectedPlan.priceLabel })}
               </button>
             </div>
           </div>

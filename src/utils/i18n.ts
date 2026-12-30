@@ -1,4 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { AccountKind, ExpenseCategory } from '../types/finance';
+import {
+  ACCOUNT_KIND_TRANSLATIONS,
+  CATEGORY_TRANSLATIONS,
+  LOCALE_TAG_BY_LANG,
+  MONTH_SHORT_BY_LANG,
+  PHRASE_CATALOG,
+} from './i18nPhrases';
 
 export type AppLanguageCode = 'en' | 'af' | 'zu' | 'xh' | 'st' | 'tn' | 'pt' | 'fr';
 
@@ -482,7 +490,7 @@ export const TRANSLATIONS: Record<AppLanguageCode, UiTranslations> = {
     fullName: 'Lebitso kaofela',
     emailAddress: 'Aterese ya imeile',
     password: 'Phasewete',
-    passwordRuleHint: ' bonyane ditlhaku tse 10, tlhaku e kgolo e 1 le nomoro e 1.',
+    passwordRuleHint: 'Bonyane ditlhaku tse 10, tlhaku e kgolo e 1 le nomoro e 1.',
     setup2faNow: 'Seta tshireletso ya 2FA hona jwale',
     setup2faDesc: 'Sekena khoutu ya QR ka Google Authenticator kapa Authy.',
     createAccount: 'Bula Akhaonto',
@@ -813,17 +821,81 @@ export function getLanguageOption(code: AppLanguageCode): LanguageOption {
   return LANGUAGE_OPTIONS.find((opt) => opt.code === code) ?? LANGUAGE_OPTIONS[0];
 }
 
+function interpolateVars(template: string, vars?: Record<string, string | number>): string {
+  if (!vars) return template;
+  return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (full, key: string) =>
+    Object.prototype.hasOwnProperty.call(vars, key) ? String(vars[key]) : full
+  );
+}
+
+export function translatePhrase(
+  lang: AppLanguageCode,
+  enPhrase: string,
+  vars?: Record<string, string | number>
+): string {
+  if (lang === 'en') {
+    return interpolateVars(enPhrase, vars);
+  }
+  const entry = PHRASE_CATALOG[enPhrase];
+  const raw = entry?.[lang] ?? enPhrase;
+  return interpolateVars(raw, vars);
+}
+
+export function translateCategory(lang: AppLanguageCode, category: ExpenseCategory | string): string {
+  const row = (CATEGORY_TRANSLATIONS as Record<string, Record<AppLanguageCode, string> | undefined>)[
+    category
+  ];
+  return row?.[lang] ?? category;
+}
+
+export function translateAccountKind(
+  lang: AppLanguageCode,
+  kind: AccountKind | 'emergency' | 'travel' | string
+): string {
+  const normalized = kind.trim().toLowerCase();
+  const mapKey =
+    normalized === 'credit card'
+      ? 'credit'
+      : normalized === 'sars tfsa'
+        ? 'tfsa'
+        : normalized === 'daily spending' || normalized === 'cheque & daily'
+          ? 'cheque'
+          : normalized;
+  const row = (
+    ACCOUNT_KIND_TRANSLATIONS as Record<string, Record<AppLanguageCode, string> | undefined>
+  )[mapKey];
+  return row?.[lang] ?? kind;
+}
+
+export function formatLocalizedMonth(
+  lang: AppLanguageCode,
+  monthKey: string,
+  includeYear = true
+): string {
+  const match = /^(\d{4})-(\d{2})/.exec(monthKey.trim());
+  if (!match) return monthKey;
+  const year = match[1];
+  const monthIdx = Math.max(0, Math.min(11, Number.parseInt(match[2], 10) - 1));
+  const label = MONTH_SHORT_BY_LANG[lang]?.[monthIdx] ?? MONTH_SHORT_BY_LANG.en[monthIdx];
+  return includeYear ? `${label} ${year}` : label;
+}
+
 export function useI18n(): {
   lang: AppLanguageCode;
+  locale: string;
   option: LanguageOption;
   t: UiTranslations;
+  tx: (enPhrase: string, vars?: Record<string, string | number>) => string;
+  tCategory: (category: ExpenseCategory | string) => string;
+  tAccountKind: (kind: AccountKind | 'emergency' | 'travel' | string) => string;
+  tMonth: (monthKey: string, includeYear?: boolean) => string;
   setLanguage: (code: AppLanguageCode) => void;
 } {
   const [lang, setLang] = useState<AppLanguageCode>(() => getActiveLanguageCode());
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
-      document.documentElement.lang = lang;
+      document.documentElement.lang = LOCALE_TAG_BY_LANG[lang] ?? lang;
     }
     const sync = () => setLang(getActiveLanguageCode());
     window.addEventListener(LANG_CHANGE_EVENT, sync);
@@ -839,10 +911,36 @@ export function useI18n(): {
     setLang(code);
   }, []);
 
+  const tx = useCallback(
+    (enPhrase: string, vars?: Record<string, string | number>) =>
+      translatePhrase(lang, enPhrase, vars),
+    [lang]
+  );
+
+  const tCategory = useCallback(
+    (category: ExpenseCategory | string) => translateCategory(lang, category),
+    [lang]
+  );
+
+  const tAccountKind = useCallback(
+    (kind: AccountKind | 'emergency' | 'travel' | string) => translateAccountKind(lang, kind),
+    [lang]
+  );
+
+  const tMonth = useCallback(
+    (monthKey: string, includeYear = true) => formatLocalizedMonth(lang, monthKey, includeYear),
+    [lang]
+  );
+
   return {
     lang,
+    locale: LOCALE_TAG_BY_LANG[lang] ?? 'en-ZA',
     option: getLanguageOption(lang),
     t: TRANSLATIONS[lang] ?? TRANSLATIONS.en,
+    tx,
+    tCategory,
+    tAccountKind,
+    tMonth,
     setLanguage,
   };
 }

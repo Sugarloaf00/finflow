@@ -9,6 +9,7 @@ import {
   ProteaCornerSprig,
 } from './BotanicalIllustrations';
 import { BankBadgeIcon } from './SouthAfricanArt';
+import { useI18n } from '../utils/i18n';
 
 interface AccountsAndFocusgroupProps {
   accounts: BankAccount[];
@@ -35,6 +36,7 @@ export function AccountsAndFocusgroup({
   onOpenAddTx,
   onOpenExport,
 }: AccountsAndFocusgroupProps) {
+  const { t, tx } = useI18n();
   const carouselRef = useRef<HTMLDivElement>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [editingBalanceId, setEditingBalanceId] = useState<string | null>(null);
@@ -58,7 +60,7 @@ export function AccountsAndFocusgroup({
         <div className="flex items-end gap-2.5">
           <div>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--rv-ink)]">
-              My Banks &amp; Cards
+              {tx('My Banks & Cards')}
             </h2>
           </div>
           <div className="hidden sm:flex items-end -mb-2 -ml-1 pointer-events-none select-none">
@@ -73,7 +75,7 @@ export function AccountsAndFocusgroup({
             className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:bg-[var(--rv-surface)] cursor-pointer whitespace-nowrap shadow-[0_4px_12px_-6px_rgba(102,78,42,0.18)]"
           >
             <Download className="w-3.5 h-3.5 text-[var(--rv-ink-muted)]" strokeWidth={2.1} />
-            <span>Export Data</span>
+            <span>{t.exportData}</span>
           </button>
           <button
             type="button"
@@ -81,7 +83,7 @@ export function AccountsAndFocusgroup({
             className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full border-[1.5px] border-[#C9AA72] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:bg-[var(--rv-gold-soft)] transition-colors cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7]" strokeWidth={2.3} />
-            <span>Add Bank Account</span>
+            <span>{tx('Add Bank Account')}</span>
           </button>
           <button
             type="button"
@@ -89,7 +91,7 @@ export function AccountsAndFocusgroup({
             className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5 text-[#E4A93C]" strokeWidth={2.5} />
-            <span>Add Entry</span>
+            <span>{t.addEntry}</span>
           </button>
         </div>
       </div>
@@ -106,7 +108,7 @@ export function AccountsAndFocusgroup({
             className="hidden sm:block absolute -bottom-4 -right-5 w-24 h-20 opacity-40 dark:opacity-25 z-0"
           />
             <div className="space-y-1">
-              <div className="text-xs font-display font-bold text-[var(--rv-ink-muted)]">Total Balance</div>
+              <div className="text-xs font-display font-bold text-[var(--rv-ink-muted)]">{t.kpiTotalBalance}</div>
               <div
                 data-testid="kpi-net-worth"
                 className="font-mono-num text-2xl sm:text-[1.65rem] font-extrabold tracking-tight text-[var(--rv-ink)]"
@@ -114,14 +116,16 @@ export function AccountsAndFocusgroup({
                 {formatZAR(summary.netWorth)}
               </div>
               <div className="text-xs text-[var(--rv-ink-muted)] font-mono-num">
-                You have {formatZAR(summary.totalAssets, { compact: true })} · You owe{' '}
-                {formatZAR(summary.totalLiabilities, { compact: true })}
+                {tx('You have {assets} · You owe {debt}', {
+                  assets: formatZAR(summary.totalAssets, { compact: true }),
+                  debt: formatZAR(summary.totalLiabilities, { compact: true }),
+                })}
               </div>
             </div>
 
             <div className="space-y-1">
               <div className="text-xs font-display font-bold text-[var(--rv-ink-muted)]">
-                Left Over This Month
+                {tx('Left Over This Month')}
               </div>
               <div
                 data-testid="kpi-cashflow"
@@ -134,33 +138,39 @@ export function AccountsAndFocusgroup({
                 {formatZAR(summary.monthlyCashflow, { signed: summary.monthlyCashflow !== 0 })}
               </div>
               <div className="text-xs text-[var(--rv-ink-muted)] font-mono-num">
-                Saved {summary.savingsRatePercent}% · Money in {formatZAR(summary.monthlyIncome, { compact: true })}
+                {tx('Saved {pct}% · Money in {income}', {
+                  pct: summary.savingsRatePercent,
+                  income: formatZAR(summary.monthlyIncome, { compact: true }),
+                })}
               </div>
             </div>
 
             <div className="space-y-1">
               <div className="text-xs font-display font-bold text-[var(--rv-ink-muted)]">
-                Spent This Month
+                {tx('Spent This Month')}
               </div>
               <div className="font-mono-num text-2xl sm:text-[1.65rem] font-extrabold tracking-tight text-[#D65572]">
                 {formatZAR(summary.monthlyExpenses)}
               </div>
               <div className="text-xs text-[var(--rv-ink-muted)] font-mono-num">
                 {summary.totalMonthlyBudget > 0
-                  ? `${summary.budgetUtilizationPercent}% of ${formatZAR(summary.totalMonthlyBudget)} budget`
-                  : 'No monthly budget limit set yet'}
+                  ? `${summary.budgetUtilizationPercent}% / ${formatZAR(summary.totalMonthlyBudget)}`
+                  : tx('No monthly budget limit set yet')}
               </div>
             </div>
 
             <div className="relative z-10 space-y-1">
               <div className="text-xs font-display font-bold text-[var(--rv-ink-muted)]">
-                Tax-Free Room Left
+                {tx('Tax-Free Room Left')}
               </div>
               <div className="font-mono-num text-2xl sm:text-[1.65rem] font-extrabold tracking-tight text-[#A5741A] dark:text-[#DDA234]">
                 {formatZAR(tfsa.annualRemaining)}
               </div>
               <div className="text-xs text-[var(--rv-ink-muted)] font-mono-num">
-                {tfsa.annualPercent}% used of {formatZAR(tfsa.annualLimit)} yearly limit
+                {tx('{pct}% used of {limit} yearly limit', {
+                  pct: tfsa.annualPercent,
+                  limit: formatZAR(tfsa.annualLimit),
+                })}
               </div>
             </div>
           </div>
@@ -170,10 +180,10 @@ export function AccountsAndFocusgroup({
       <div className="space-y-3 rv-accounts-deck-scope">
         <div className="flex items-center justify-between gap-4">
           <div className="text-sm font-display font-extrabold text-[var(--rv-ink)]">
-            Your Accounts{' '}
+            {tx('Your Accounts')}{' '}
             {accounts.length > 0 && (
               <span className="font-normal text-[var(--rv-ink-muted)]">
-                (click a card to filter spending)
+                {tx('(click a card to filter spending)')}
               </span>
             )}
           </div>
@@ -235,11 +245,12 @@ export function AccountsAndFocusgroup({
             {/* Center: Clear empty state copy & primary button */}
             <div className="relative z-10 text-center space-y-2.5 max-w-md mx-auto">
               <p className="font-display text-lg sm:text-xl font-extrabold text-[var(--rv-ink)]">
-                No bank accounts added yet
+                {tx('No bank accounts added yet')}
               </p>
               <p className="text-sm text-[var(--rv-ink-muted)] leading-relaxed">
-                Add your FNB, Capitec, Standard Bank, Absa, Nedbank, TymeBank, Discovery, or
-                EasyEquities account to track your total balance automatically.
+                {tx(
+                  'Add your FNB, Capitec, Standard Bank, Absa, Nedbank, TymeBank, Discovery, or EasyEquities account to track your total balance automatically.'
+                )}
               </p>
               <div className="pt-2">
                 <button
@@ -248,7 +259,7 @@ export function AccountsAndFocusgroup({
                   className="inline-flex items-center gap-1.5 px-6 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer"
                 >
                   <Plus className="w-4 h-4 text-[#E4A93C]" strokeWidth={2.5} />
-                  <span>Add Your First Bank</span>
+                  <span>{tx('Add Your First Bank')}</span>
                 </button>
               </div>
             </div>
@@ -344,7 +355,7 @@ export function AccountsAndFocusgroup({
                         className="rounded-xl border border-[#C9AA72] bg-[var(--rv-surface)] p-2.5 space-y-2"
                       >
                         <label className="block text-[11px] font-display font-bold text-[var(--rv-ink-muted)]">
-                          Current balance
+                          {tx('Current balance')}
                         </label>
                         <input
                           type="number"
@@ -360,21 +371,21 @@ export function AccountsAndFocusgroup({
                             type="submit"
                             className="flex-1 h-8 rounded-full bg-[#1F513F] text-[#FFFDF8] text-xs font-bold hover:bg-[#184132] cursor-pointer"
                           >
-                            Save
+                            {tx('Save')}
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingBalanceId(null)}
                             className="px-3 h-8 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-bold cursor-pointer"
                           >
-                            Cancel
+                            {tx('Cancel')}
                           </button>
                         </div>
                       </form>
                     ) : isConfirmingRemove ? (
                       <div className="rounded-xl border border-[#C94A4A]/40 bg-[#C94A4A]/10 p-2.5 space-y-2">
                         <p className="text-xs font-bold text-[#C94A4A]">
-                          Remove &ldquo;{acc.name}&rdquo;?
+                          &ldquo;{acc.name}&rdquo;?
                         </p>
                         <div className="flex items-center gap-2">
                           <button
@@ -385,14 +396,14 @@ export function AccountsAndFocusgroup({
                             }}
                             className="flex-1 h-8 rounded-full bg-[#C94A4A] text-white text-xs font-bold hover:opacity-95 cursor-pointer"
                           >
-                            Yes, Remove
+                            {tx('Yes, Remove')}
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmRemoveId(null)}
                             className="px-3 h-8 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-bold cursor-pointer"
                           >
-                            Cancel
+                            {tx('Cancel')}
                           </button>
                         </div>
                       </div>
@@ -405,7 +416,7 @@ export function AccountsAndFocusgroup({
                       >
                         <div>
                           <div className="text-[11px] text-[var(--rv-ink-muted)] uppercase tracking-wider font-semibold">
-                            {acc.kind === 'credit' ? 'Amount Owed' : 'Current Balance'}
+                            {acc.kind === 'credit' ? tx('Amount Owed') : tx('Current Balance')}
                           </div>
                           <div
                             className={`font-mono-num text-lg font-extrabold ${

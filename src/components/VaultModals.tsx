@@ -21,6 +21,7 @@ import { getCurrencyOption, WORLD_CURRENCIES } from '../config/countryThemes';
 import { DEMO_VAULT_PASSPHRASE } from '../utils/crypto';
 import { NdebeleBeadStrip } from './BotanicalIllustrations';
 import { RandiMascot } from './SouthAfricanArt';
+import { useI18n } from '../utils/i18n';
 
 interface AddTransactionModalProps {
   accounts: BankAccount[];
@@ -35,6 +36,7 @@ export function AddTransactionModal({
   onOpenAddAccount,
   onSubmit,
 }: AddTransactionModalProps) {
+  const { tx, tCategory } = useI18n();
   const [merchant, setMerchant] = useState('');
   const [amount, setAmount] = useState('');
   const [type, setType] = useState<TransactionType>('expense');
@@ -84,10 +86,10 @@ export function AddTransactionModal({
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 id="add-tx-title" className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
-                Add entry
+                {tx('Add entry')}
               </h2>
               <p className="text-xs text-[var(--rv-ink-muted)]">
-                Record a payment out, money in, or transfer between accounts.
+                {tx('Record a payment out, money in, or transfer between accounts.')}
               </p>
             </div>
             <button
@@ -107,7 +109,7 @@ export function AddTransactionModal({
             >
               <div className="space-y-1.5">
                 <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
-                  First, add a bank account
+                  {tx('First, add a bank account')}
                 </h3>
                 <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed max-w-sm mx-auto">
                   Every entry updates an account balance so your totals stay accurate.
@@ -139,9 +141,9 @@ export function AddTransactionModal({
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
-                  { id: 'expense', label: '− Money Out', activeCls: 'border-[#C94A4A] bg-[#C94A4A] text-white' },
-                  { id: 'income', label: '+ Money In', activeCls: 'border-[#C9AA72] bg-[#1F513F] text-[#FFFDF8]' },
-                  { id: 'transfer', label: '⇄ Move Money', activeCls: 'border-[#2B629E] bg-[#2B629E] text-white' },
+                  { id: 'expense', label: tx('− Money Out'), activeCls: 'border-[#C94A4A] bg-[#C94A4A] text-white' },
+                  { id: 'income', label: tx('+ Money In'), activeCls: 'border-[#C9AA72] bg-[#1F513F] text-[#FFFDF8]' },
+                  { id: 'transfer', label: tx('⇄ Move Money'), activeCls: 'border-[#2B629E] bg-[#2B629E] text-white' },
                 ] as const
               ).map((item) => (
                 <button
@@ -176,10 +178,10 @@ export function AddTransactionModal({
             <div>
               <label htmlFor="tx-merchant" className="block text-xs font-bold mb-1">
                 {type === 'income'
-                  ? 'Where did this money come from?'
+                  ? tx('Where did this money come from?')
                   : type === 'transfer'
-                    ? 'Transfer Description'
-                    : 'Where did you spend?'}
+                    ? tx('Transfer Description')
+                    : tx('Where did you spend?')}
               </label>
               <input
                 id="tx-merchant"
@@ -226,7 +228,7 @@ export function AddTransactionModal({
 
               <div>
                 <label htmlFor="tx-date" className="block text-xs font-bold mb-1">
-                  Date
+                  {tx('Date')}
                 </label>
                 <input
                   id="tx-date"
@@ -246,7 +248,7 @@ export function AddTransactionModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label htmlFor="tx-category" className="block text-xs font-bold mb-1">
-                  Category
+                  {tx('Category')}
                 </label>
                 <select
                   id="tx-category"
@@ -256,7 +258,7 @@ export function AddTransactionModal({
                 >
                   {ALL_EXPENSE_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
-                      {cat}
+                      {tCategory(cat)}
                     </option>
                   ))}
                 </select>
@@ -362,7 +364,7 @@ export function AddTransactionModal({
 
             <div>
               <label htmlFor="tx-note" className="block text-xs font-bold mb-1">
-                Note (Optional)
+                {tx('Note (Optional)')}
               </label>
               <input
                 id="tx-note"
@@ -380,7 +382,7 @@ export function AddTransactionModal({
                 onClick={onClose}
                 className="px-5 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] text-xs font-display font-bold hover:bg-[var(--rv-surface)] cursor-pointer"
               >
-                Cancel
+                {tx('Cancel')}
               </button>
               <button
                 type="submit"
@@ -393,10 +395,10 @@ export function AddTransactionModal({
                 }`}
               >
                 {type === 'income'
-                  ? 'Save Money In (+)'
+                  ? tx('Save Money In (+)')
                   : type === 'transfer'
-                    ? 'Save Transfer'
-                    : 'Save Money Out (−)'}
+                    ? tx('Save Transfer')
+                    : tx('Save Money Out (−)')}
               </button>
             </div>
           </form>
@@ -414,6 +416,7 @@ interface AddAccountModalProps {
 }
 
 export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
+  const { tx, tAccountKind } = useI18n();
   const [name, setName] = useState('');
   const [bank, setBank] = useState<SouthAfricanBankCode>('fnb');
   const [kind, setKind] = useState<AccountKind>('savings');
@@ -473,7 +476,7 @@ export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
           <div className="p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 id="add-acc-title" className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
-              Add bank account
+              {tx('Add bank account')}
             </h2>
             <button
               type="button"
@@ -487,7 +490,7 @@ export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div>
               <label htmlFor="acc-name" className="block text-xs font-bold mb-1">
-                Account Label
+                {tx('Account Label')}
               </label>
               <input
                 id="acc-name"
@@ -502,7 +505,7 @@ export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="acc-bank" className="block text-xs font-bold mb-1">
-                  Institution
+                  {tx('Institution')}
                 </label>
                 <select
                   id="acc-bank"
@@ -519,7 +522,7 @@ export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
               </div>
               <div>
                 <label htmlFor="acc-kind" className="block text-xs font-bold mb-1">
-                  Account Type
+                  {tx('Account Type')}
                 </label>
                 <select
                   id="acc-kind"
@@ -527,11 +530,11 @@ export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
                   onChange={(e) => setKind(e.target.value as AccountKind)}
                   className="w-full h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
                 >
-                  <option value="cheque">Cheque</option>
-                  <option value="savings">Savings</option>
-                  <option value="tfsa">SARS TFSA</option>
-                  <option value="stokvel">Stokvel</option>
-                  <option value="credit">Credit Card</option>
+                  <option value="cheque">{tAccountKind('cheque')}</option>
+                  <option value="savings">{tAccountKind('savings')}</option>
+                  <option value="tfsa">{tAccountKind('tfsa')}</option>
+                  <option value="stokvel">{tAccountKind('stokvel')}</option>
+                  <option value="credit">{tAccountKind('credit')}</option>
                 </select>
               </div>
             </div>
@@ -539,7 +542,7 @@ export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label htmlFor="acc-currency" className="block text-xs font-bold mb-1">
-                  Currency
+                  {tx('Currency')}
                 </label>
                 <select
                   id="acc-currency"
@@ -602,13 +605,13 @@ export function AddAccountModal({ onClose, onSubmit }: AddAccountModalProps) {
                 onClick={onClose}
                 className="px-4 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] text-xs font-display font-bold hover:bg-[var(--rv-surface)] cursor-pointer"
               >
-                Cancel
+                {tx('Cancel')}
               </button>
               <button
                 type="submit"
                 className="px-5 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer"
               >
-                Save Account
+                {tx('Save Account')}
               </button>
             </div>
           </form>
@@ -625,6 +628,7 @@ interface AddGoalModalProps {
 }
 
 export function AddGoalModal({ onClose, onSubmit }: AddGoalModalProps) {
+  const { tx, tAccountKind } = useI18n();
   const [title, setTitle] = useState('');
   const [institution, setInstitution] = useState('TymeBank GoalSave');
   const [targetAmount, setTargetAmount] = useState('');
@@ -671,7 +675,7 @@ export function AddGoalModal({ onClose, onSubmit }: AddGoalModalProps) {
           <div className="p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 id="add-goal-title" className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
-              Create savings goal
+              {tx('Create savings goal')}
             </h2>
             <button
               type="button"
@@ -685,7 +689,7 @@ export function AddGoalModal({ onClose, onSubmit }: AddGoalModalProps) {
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div>
               <label htmlFor="goal-title" className="block text-xs font-bold mb-1">
-                Goal Name
+                {tx('Goal Name')}
               </label>
               <input
                 id="goal-title"
@@ -700,7 +704,7 @@ export function AddGoalModal({ onClose, onSubmit }: AddGoalModalProps) {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="goal-kind" className="block text-xs font-bold mb-1">
-                  Category
+                  {tx('Category')}
                 </label>
                 <select
                   id="goal-kind"
@@ -708,10 +712,10 @@ export function AddGoalModal({ onClose, onSubmit }: AddGoalModalProps) {
                   onChange={(e) => setKind(e.target.value as SavingsGoal['kind'])}
                   className="w-full h-10 px-3 rounded-xl border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm"
                 >
-                  <option value="stokvel">Stokvel</option>
-                  <option value="tfsa">SARS TFSA</option>
-                  <option value="emergency">Emergency / Solar</option>
-                  <option value="travel">Holiday / Travel</option>
+                  <option value="stokvel">{tAccountKind('stokvel')}</option>
+                  <option value="tfsa">{tAccountKind('tfsa')}</option>
+                  <option value="emergency">{tAccountKind('emergency')}</option>
+                  <option value="travel">{tAccountKind('travel')}</option>
                 </select>
               </div>
               <div>
@@ -787,7 +791,7 @@ export function AddGoalModal({ onClose, onSubmit }: AddGoalModalProps) {
                 type="submit"
                 className="px-5 h-10 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer"
               >
-                Save Goal
+                {tx('Save Goal')}
               </button>
             </div>
           </form>
@@ -901,6 +905,7 @@ export function ExportDataModal({
   onExportCsv,
   onExportJson,
 }: ExportDataModalProps) {
+  const { tx } = useI18n();
   return (
     <div
       role="dialog"
@@ -915,7 +920,7 @@ export function ExportDataModal({
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 id="export-data-title" className="font-display text-xl font-extrabold text-[var(--rv-ink)]">
-                Export All My Data
+                {tx('Export All My Data')}
               </h2>
               <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
                 Download a full copy of your accounts, spending, budgets, and goals anytime.

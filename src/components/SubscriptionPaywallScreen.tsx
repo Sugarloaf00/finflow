@@ -9,6 +9,7 @@ import {
   ProteaCornerSprig,
   SidebarBrandEmblem,
 } from './BotanicalIllustrations';
+import { useI18n } from '../utils/i18n';
 
 interface SubscriptionPaywallScreenProps {
   userName: string;
@@ -38,6 +39,7 @@ export function SubscriptionPaywallScreen({
   onRefreshStatus,
   onSignOut,
 }: SubscriptionPaywallScreenProps) {
+  const { t, tx } = useI18n();
   const [interval, setInterval] = useState<BillingInterval>('annual');
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -96,7 +98,7 @@ export function SubscriptionPaywallScreen({
               FinFlow
             </span>
             <span className="text-[11px] font-medium text-[var(--rv-ink-muted)]">
-              Simple Money
+              {tx('Simple Money')}
             </span>
           </div>
         </div>
@@ -112,7 +114,7 @@ export function SubscriptionPaywallScreen({
             className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:border-[#C94A4A] hover:text-[#C94A4A] transition-colors cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
+            <span>{t.signOut}</span>
           </button>
         </div>
       </header>
@@ -139,11 +141,12 @@ export function SubscriptionPaywallScreen({
               <div className="p-6 sm:p-7 space-y-5">
                 <div className="space-y-1">
                   <h1 className="font-display text-2xl font-extrabold tracking-tight text-[var(--rv-ink)]">
-                    Welcome, {firstName}
+                    {tx('Welcome, {name}', { name: firstName })}
                   </h1>
                   <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed">
-                    Choose a billing plan to activate your FinFlow dashboard. Cancel anytime from
-                    Settings.
+                    {tx(
+                      'Choose a billing plan to activate your FinFlow dashboard. Cancel anytime from Settings.'
+                    )}
                   </p>
                 </div>
 
@@ -159,9 +162,9 @@ export function SubscriptionPaywallScreen({
                         : 'bg-[var(--rv-surface)] text-[var(--rv-ink)] border-[var(--rv-border)] hover:border-[#1F513F]'
                     }`}
                   >
-                    <div className="text-xs font-display font-bold opacity-90">Monthly</div>
+                    <div className="text-xs font-display font-bold opacity-90">{tx('Monthly')}</div>
                     <div className="font-mono-num text-xl font-extrabold mt-1">R 49</div>
-                    <div className="text-[11px] opacity-80 mt-0.5">per month</div>
+                    <div className="text-[11px] opacity-80 mt-0.5">{tx('per month')}</div>
                   </button>
 
                   <button
@@ -175,13 +178,13 @@ export function SubscriptionPaywallScreen({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-display font-bold opacity-90">Annual</span>
+                      <span className="text-xs font-display font-bold opacity-90">{tx('Annual')}</span>
                       <span className="px-2 py-0.5 rounded-full bg-[#E4A93C] text-[#1D2B22] text-[9.5px] font-display font-extrabold">
-                        Save 2 Months
+                        {tx('Save 2 Months')}
                       </span>
                     </div>
                     <div className="font-mono-num text-xl font-extrabold mt-1">R 490</div>
-                    <div className="text-[11px] opacity-80 mt-0.5">per year (~R 41/mo)</div>
+                    <div className="text-[11px] opacity-80 mt-0.5">{tx('per year (~R 41/mo)')}</div>
                   </button>
                 </div>
 
@@ -190,7 +193,7 @@ export function SubscriptionPaywallScreen({
                   {INCLUDED_FEATURES.map((item) => (
                     <div key={item} className="flex items-start gap-2 text-xs text-[var(--rv-ink)]">
                       <Check className="w-4 h-4 text-[#1F513F] dark:text-[#6EE7B7] shrink-0 mt-0.5" />
-                      <span>{item}</span>
+                      <span>{tx(item)}</span>
                     </div>
                   ))}
                 </div>
@@ -218,8 +221,8 @@ export function SubscriptionPaywallScreen({
                   >
                     <span>
                       {busy
-                        ? 'Opening Paystack checkout…'
-                        : `Continue to payment · ${selectedPlan.priceLabel}`}
+                        ? tx('Opening Paystack checkout…')
+                        : tx('Continue to payment · {price}', { price: selectedPlan.priceLabel })}
                     </span>
                     <span className="w-8 h-8 rounded-full bg-[#E4A93C] text-[#1D2B22] flex items-center justify-center transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                       <ArrowUpRight className="w-4 h-4" strokeWidth={2.4} />
@@ -229,7 +232,7 @@ export function SubscriptionPaywallScreen({
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                     <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--rv-ink-muted)]">
                       <ShieldCheck className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7]" />
-                      <span>Secured by Paystack · Card &amp; Instant EFT</span>
+                      <span>{tx('Secured by Paystack · Card & Instant EFT')}</span>
                     </span>
                     <button
                       type="button"
@@ -238,7 +241,7 @@ export function SubscriptionPaywallScreen({
                       className="inline-flex items-center gap-1 text-[11px] font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline disabled:opacity-50 cursor-pointer"
                     >
                       <RefreshCw className={`w-3 h-3 ${checking ? 'animate-spin' : ''}`} />
-                      <span>Already paid? Refresh</span>
+                      <span>{tx('Already paid? Refresh')}</span>
                     </button>
                   </div>
                 </div>

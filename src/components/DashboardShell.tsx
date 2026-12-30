@@ -88,7 +88,7 @@ export function DashboardShell({
   onLockAndSignOut,
   children,
 }: DashboardShellProps) {
-  const { t } = useI18n();
+  const { t, tx } = useI18n();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarHidden, setSidebarHidden] = useState<boolean>(() => {
     try {
@@ -248,7 +248,7 @@ export function DashboardShell({
                 FinFlow
               </span>
               <div className="text-[11px] font-medium text-[var(--rv-ink-muted)] mt-1">
-                Simple Money
+                {tx('Simple Money')}
               </div>
             </div>
           </button>
@@ -391,9 +391,9 @@ export function DashboardShell({
               <button
                 type="button"
                 data-testid="toggle-sidebar-btn"
-                aria-label={sidebarHidden ? 'Show side panel' : 'Hide side panel'}
+                aria-label={sidebarHidden ? tx('Show side panel') : tx('Hide side panel')}
                 aria-expanded={!sidebarHidden}
-                title={sidebarHidden ? 'Show side panel' : 'Hide side panel'}
+                title={sidebarHidden ? tx('Show side panel') : tx('Hide side panel')}
                 onClick={toggleSidebar}
                 className="hidden md:inline-flex items-center justify-center w-9 h-9 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] hover:bg-[var(--rv-surface)] active:scale-[0.96] transition-all shrink-0 cursor-pointer"
               >
@@ -427,8 +427,8 @@ export function DashboardShell({
                 type="button"
                 data-testid="privacy-blur-toggle"
                 onClick={onTogglePrivacyBlur}
-                aria-label={privacyBlur ? 'Show balances' : 'Hide balances'}
-                title={privacyBlur ? 'Show balances' : 'Hide balances for screenshots'}
+                aria-label={privacyBlur ? tx('Show balances') : tx('Hide balances')}
+                title={privacyBlur ? tx('Show balances') : tx('Hide balances')}
                 className={`inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border-[1.5px] transition-all cursor-pointer shrink-0 ${
                   privacyBlur
                     ? 'bg-[#1F513F] text-[#FFFDF8] border-[#C9AA72]'
@@ -502,7 +502,7 @@ export function DashboardShell({
                     onClick={() => void handleInstallPwa()}
                     className="px-3 h-7 rounded-full bg-[#1F513F] text-[#FFFDF8] font-display font-bold text-[11px] cursor-pointer"
                   >
-                    Install
+                    {tx('Install')}
                   </button>
                 )}
                 <button
@@ -562,7 +562,17 @@ export function DashboardShell({
                 >
                   <Icon className="w-4 h-4" strokeWidth={active ? 2.2 : 1.8} />
                 </span>
-                <span className="truncate">{item.shortLabel}</span>
+                <span className="truncate">
+                  {item.id === 'overview'
+                    ? t.navHome
+                    : item.id === 'accounts'
+                      ? tx('Banks')
+                      : item.id === 'transactions'
+                        ? tx('Spend')
+                        : item.id === 'budgets'
+                          ? tx('Goals')
+                          : t.navSettings}
+                </span>
               </button>
             );
           })}

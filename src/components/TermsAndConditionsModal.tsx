@@ -3,12 +3,14 @@ import { AlertTriangle, Check, ShieldCheck, X } from 'lucide-react';
 import { NdebeleBeadStrip } from './BotanicalIllustrations';
 import { DEFAULT_SA_TAX_RULES } from '../config/saTaxRules';
 import { markTermsAgreed } from '../utils/termsAgreement';
+import { useI18n } from '../utils/i18n';
 
 interface TermsAndConditionsModalProps {
   onClose: () => void;
 }
 
 export function TermsAndConditionsModal({ onClose }: TermsAndConditionsModalProps) {
+  const { tx } = useI18n();
   const annualCap = `R ${DEFAULT_SA_TAX_RULES.tfsaAnnualLimit.toLocaleString('en-US')}`;
   const lifetimeCap = `R ${DEFAULT_SA_TAX_RULES.tfsaLifetimeLimit.toLocaleString('en-US')}`;
 
@@ -44,7 +46,7 @@ export function TermsAndConditionsModal({ onClose }: TermsAndConditionsModalProp
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-0.5">
                 <h2 className="font-display text-lg sm:text-xl font-extrabold text-[var(--rv-ink)]">
-                  Terms of use and accuracy notice
+                  {tx('Terms of use and accuracy notice')}
                 </h2>
                 <p className="text-[11px] text-[var(--rv-ink-muted)]">
                   Effective 1 March 2026 · Operated by Heinrich van der Merwe (South Africa)
@@ -65,7 +67,7 @@ export function TermsAndConditionsModal({ onClose }: TermsAndConditionsModalProp
               <AlertTriangle className="w-4 h-4 text-[#8A5D12] dark:text-[#F4C76E] shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <div className="font-display font-bold text-[var(--rv-ink)]">
-                  Figures and insights can contain inaccuracies. Always double-check.
+                  {tx('Figures and insights can contain inaccuracies. Always double-check.')}
                 </div>
                 <p className="text-[var(--rv-ink-muted)]">
                   FinFlow calculates balances, category totals, and insights from the CSV files and
@@ -171,7 +173,7 @@ export function TermsAndConditionsModal({ onClose }: TermsAndConditionsModalProp
                 onClick={onClose}
                 className="h-11 px-5 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
               >
-                Close
+                {tx('Close')}
               </button>
               <button
                 type="button"
@@ -182,7 +184,7 @@ export function TermsAndConditionsModal({ onClose }: TermsAndConditionsModalProp
                 className="h-11 px-5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold inline-flex items-center gap-1.5 hover:bg-[#184132] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
               >
                 <Check className="w-3.5 h-3.5 text-[#E4A93C]" />
-                <span>I agree</span>
+                <span>{tx('I agree')}</span>
               </button>
             </div>
           </div>

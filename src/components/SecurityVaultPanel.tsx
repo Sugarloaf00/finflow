@@ -111,7 +111,7 @@ export function SecurityVaultPanel({
   onCloudAuthAction,
   onOpenTerms,
 }: SecurityVaultPanelProps) {
-  const { lang, option: activeLangOption, t, setLanguage } = useI18n();
+  const { lang, locale, option: activeLangOption, t, tx, setLanguage } = useI18n();
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [resetDone, setResetDone] = useState(false);
@@ -304,7 +304,7 @@ export function SecurityVaultPanel({
   };
 
   const formattedEnabledDate = twoFactorStatus.enabledAtIso
-    ? new Date(twoFactorStatus.enabledAtIso).toLocaleDateString('en-ZA', {
+    ? new Date(twoFactorStatus.enabledAtIso).toLocaleDateString(locale, {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
@@ -316,7 +316,7 @@ export function SecurityVaultPanel({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--rv-border)] pb-4">
         <div>
           <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--rv-ink)]">
-            Settings &amp; Backup
+            {t.titleSettings}
           </h2>
         </div>
 
@@ -326,7 +326,7 @@ export function SecurityVaultPanel({
           className="inline-flex items-center gap-1.5 px-5 h-10 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:border-[#C94A4A] hover:text-[#C94A4A] transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto"
         >
           <LogOut className="w-3.5 h-3.5" />
-          <span>Sign Out</span>
+          <span>{t.signOut}</span>
         </button>
       </div>
 
@@ -348,12 +348,14 @@ export function SecurityVaultPanel({
             <div className="space-y-1">
               <div className="flex items-center gap-2 font-display font-extrabold text-base text-[var(--rv-ink)]">
                 <ShieldCheck className="w-4.5 h-4.5 text-[#1F513F] dark:text-[#6EE7B7] shrink-0" />
-                <span>Two-Factor Authentication (2FA)</span>
+                <span>{tx('Two-Factor Authentication (2FA)')}</span>
               </div>
               <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed max-w-2xl">
                 {twoFactorStatus.enabled
-                  ? `Active${formattedEnabledDate ? ` since ${formattedEnabledDate}` : ''}. Sign-in requires a 6-digit authenticator code (${twoFactorStatus.recoveryCodesRemaining} of 8 recovery codes left).`
-                  : 'Require a 6-digit code from Google Authenticator, Authy, 1Password, or Apple Passwords whenever you sign in.'}
+                  ? `2FA · ${twoFactorStatus.recoveryCodesRemaining}/8${formattedEnabledDate ? ` (${formattedEnabledDate})` : ''}`
+                  : tx(
+                      'Require a 6-digit code from Google Authenticator, Authy, 1Password, or Apple Passwords whenever you sign in.'
+                    )}
               </p>
             </div>
 
@@ -371,7 +373,7 @@ export function SecurityVaultPanel({
                       className="h-9 px-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] inline-flex items-center gap-1.5 hover:border-[#1F513F] transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
-                      <span>New Recovery Codes</span>
+                      <span>{tx('New Recovery Codes')}</span>
                     </button>
                     <button
                       type="button"
@@ -383,7 +385,7 @@ export function SecurityVaultPanel({
                       className="h-9 px-4 rounded-full border-[1.5px] border-[#C94A4A] bg-[var(--rv-surface)] text-xs font-display font-bold text-[#C94A4A] inline-flex items-center gap-1.5 hover:bg-[#C94A4A] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <ShieldOff className="w-3.5 h-3.5" />
-                      <span>Turn Off 2FA</span>
+                      <span>{tx('Turn Off 2FA')}</span>
                     </button>
                   </>
                 ) : (
@@ -394,7 +396,7 @@ export function SecurityVaultPanel({
                     className="h-10 px-5 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold inline-flex items-center gap-2 hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] disabled:opacity-50 cursor-pointer whitespace-nowrap"
                   >
                     <KeyRound className="w-3.5 h-3.5 text-[#E4A93C]" />
-                    <span>{tfaBusy ? 'Generating QR…' : 'Set Up 2FA'}</span>
+                    <span>{tfaBusy ? tx('Verifying…') : tx('Set Up 2FA')}</span>
                   </button>
                 )}
               </div>
@@ -403,7 +405,9 @@ export function SecurityVaultPanel({
 
           {!jwtSession && (
             <p className="text-xs text-[var(--rv-ink-muted)] bg-[var(--rv-surface)] border border-[var(--rv-border)] rounded-xl px-3.5 py-2.5">
-              Sign in with your email and password to configure Authenticator App 2FA for your FinFlow account.
+              {tx(
+                'Sign in with your email and password to configure Authenticator App 2FA for your FinFlow account.'
+              )}
             </p>
           )}
 
@@ -676,11 +680,12 @@ export function SecurityVaultPanel({
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 font-display font-extrabold text-base text-[var(--rv-ink)]">
                 <Download className="w-4 h-4 text-[#1F513F] dark:text-[#6EE7B7] shrink-0" />
-                <span>Export All My Data</span>
+                <span>{tx('Export All My Data')}</span>
               </div>
               <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed">
-                Download a complete copy of all your accounts, spending, budgets, and savings goals
-                anytime.
+                {tx(
+                  'Your money history belongs to you. Download an Excel spreadsheet or full backup anytime.'
+                )}
               </p>
             </div>
 
@@ -691,7 +696,7 @@ export function SecurityVaultPanel({
                 className="w-full h-10 px-4 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold inline-flex items-center justify-center gap-2 hover:bg-[#184132] active:scale-[0.98] transition-all shadow-[0_8px_18px_-8px_rgba(31,81,63,0.55)] cursor-pointer whitespace-nowrap"
               >
                 <FileSpreadsheet className="w-4 h-4 text-[#E4A93C] shrink-0" />
-                <span>Download Excel / CSV</span>
+                <span>{tx('Download Excel CSV')}</span>
               </button>
               <button
                 type="button"
@@ -699,7 +704,7 @@ export function SecurityVaultPanel({
                 className="w-full h-10 px-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] inline-flex items-center justify-center gap-2 hover:bg-[var(--rv-surface-elevated)] cursor-pointer whitespace-nowrap"
               >
                 <FileJson className="w-4 h-4 text-[#2B629E] dark:text-[#7DD3FC] shrink-0" />
-                <span>Download Full JSON</span>
+                <span>{tx('Download Full JSON')}</span>
               </button>
             </div>
           </div>
@@ -711,12 +716,14 @@ export function SecurityVaultPanel({
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 font-display font-extrabold text-base text-[var(--rv-ink)]">
                 <Cloud className="w-4 h-4 text-[#2B629E] dark:text-[#7DD3FC] shrink-0" />
-                <span>Google Cloud Sync</span>
+                <span>{tx('Google Cloud Sync')}</span>
               </div>
               <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed">
                 {isSignedIn
-                  ? `Connected to ${userEmail}. Your accounts and entries stay backed up automatically.`
-                  : 'Right now your data is saved on this device. Connect Google if you want it synced across devices.'}
+                  ? `${userEmail}`
+                  : tx(
+                      'Right now your data is saved on this device. Connect Google if you want it synced across devices.'
+                    )}
               </p>
             </div>
 
@@ -725,21 +732,21 @@ export function SecurityVaultPanel({
               onClick={onCloudAuthAction}
               className="w-full h-10 px-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] hover:bg-[#2B629E] hover:text-white hover:border-[#2B629E] transition-colors cursor-pointer whitespace-nowrap"
             >
-              {isSignedIn ? 'Disconnect Google' : 'Connect Google Account'}
+              {isSignedIn ? tx('Disconnect Google') : tx('Connect Google Account')}
             </button>
           </div>
         </div>
 
-        {/* Card 3: Start Fresh / Reset to R 0 */}
+        {/* Card 3: Start Fresh / Reset */}
         <div className="rv-bezel-shell sm:col-span-2 md:col-span-1">
           <div className="rv-bezel-core p-5 h-full flex flex-col justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 font-display font-extrabold text-base text-[#C94A4A]">
                 <RotateCcw className="w-4 h-4 shrink-0" />
-                <span>Start Fresh</span>
+                <span>{tx('Start Fresh')}</span>
               </div>
               <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed">
-                Clear all bank accounts, entries, budgets, and savings goals back to 0.00.
+                {tx('Clear all bank accounts, entries, budgets, and savings goals back to 0.00.')}
               </p>
             </div>
 
@@ -747,7 +754,7 @@ export function SecurityVaultPanel({
               <div className="bg-[#E2EFE7] dark:bg-[#1F513F]/30 border border-[#1F513F]/40 rounded-full h-10 px-4 flex items-center justify-center gap-2">
                 <AnimatedCheckmark size="sm" />
                 <span className="text-xs font-display font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-                  Reset complete
+                  {tx('Reset complete')}
                 </span>
               </div>
             ) : confirmingReset ? (
@@ -758,7 +765,7 @@ export function SecurityVaultPanel({
                   onClick={() => void handleConfirmReset()}
                   className="flex-1 h-10 px-3 rounded-full bg-[#C94A4A] text-white border border-[#9E3333] text-xs font-display font-bold hover:opacity-95 disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 >
-                  {resetting ? 'Resetting…' : 'Confirm Reset'}
+                  {resetting ? '…' : tx('Confirm Reset')}
                 </button>
                 <button
                   type="button"
@@ -766,7 +773,7 @@ export function SecurityVaultPanel({
                   onClick={() => setConfirmingReset(false)}
                   className="h-10 px-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-bold cursor-pointer whitespace-nowrap"
                 >
-                  Cancel
+                  {tx('Cancel')}
                 </button>
               </div>
             ) : (
@@ -775,7 +782,7 @@ export function SecurityVaultPanel({
                 onClick={() => setConfirmingReset(true)}
                 className="w-full h-10 px-4 rounded-full border-[1.5px] border-[#C94A4A] text-[#C94A4A] bg-[var(--rv-surface)] text-xs font-display font-bold hover:bg-[#C94A4A] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
               >
-                Reset Everything
+                {tx('Reset Everything')}
               </button>
             )}
           </div>
@@ -801,10 +808,10 @@ export function SecurityVaultPanel({
               <div className="rv-bezel-core p-5 space-y-3.5 h-full flex flex-col justify-between overflow-visible">
                 <div>
                   <h3 className="font-display text-lg font-extrabold text-[var(--rv-ink)]">
-                    Display currency · {activeCurrency.code}
+                    {tx('Display currency')} · {activeCurrency.code}
                   </h3>
                   <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
-                    Default currency for balances and totals.
+                    {tx('Default currency for balances and totals.')}
                   </p>
                 </div>
 
@@ -848,7 +855,7 @@ export function SecurityVaultPanel({
                             aria-label="Search currency"
                             value={currencySearch}
                             onChange={(e) => setCurrencySearch(e.target.value)}
-                            placeholder="Search currency..."
+                            placeholder={tx('Search currency...')}
                             className="w-full h-8 pl-8 pr-2.5 rounded-lg border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs text-[var(--rv-ink)] focus:outline-none focus:border-[#1F513F]"
                           />
                         </div>
@@ -904,7 +911,7 @@ export function SecurityVaultPanel({
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-                      Subscription
+                      {tx('Subscription')}
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full bg-[#1F513F]/12 text-[#1F513F] dark:text-[#6EE7B7] text-[10.5px] font-bold">
                       {isDev
@@ -925,8 +932,10 @@ export function SecurityVaultPanel({
                     {isDev
                       ? 'Complimentary Pro access for the FinFlow developer account. Standard billing is R 49/mo or R 490/yr via Paystack.'
                       : hasProAccess(subscription)
-                        ? 'Includes unlimited accounts, recurring debit orders, bank CSV import, and SARS calculators. Billed via Paystack.'
-                        : 'Subscribe via Paystack (R 49/mo or R 490/yr) for full dashboard access.'}
+                        ? tx(
+                            'Includes unlimited accounts, recurring debit orders, bank CSV import, and SARS calculators. Billed via Paystack.'
+                          )
+                        : tx('Subscribe via Paystack (R 49/mo or R 490/yr) for full dashboard access.')}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -937,7 +946,7 @@ export function SecurityVaultPanel({
                       onClick={onOpenUpgradeModal}
                       className="h-9 px-4 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold hover:bg-[#184132] cursor-pointer whitespace-nowrap"
                     >
-                      {isDev || subscription?.tier === 'pro' ? 'View Plans' : 'Subscribe Now'}
+                      {isDev || subscription?.tier === 'pro' ? tx('View Plans') : tx('Subscribe Now')}
                     </button>
                   )}
                   {subscription?.paystackSubscriptionCode && onOpenManageBilling && (
@@ -984,7 +993,7 @@ export function SecurityVaultPanel({
                     </span>
                   </div>
                   <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
-                    Language for navigation, buttons, and labels across FinFlow.
+                    {tx('Language for navigation, buttons, and labels across FinFlow.')}
                   </p>
                 </div>
 
@@ -1034,7 +1043,7 @@ export function SecurityVaultPanel({
                             aria-label="Search language"
                             value={languageSearch}
                             onChange={(e) => setLanguageSearch(e.target.value)}
-                            placeholder="Search language..."
+                            placeholder={tx('Search language...')}
                             className="w-full h-8 pl-8 pr-2.5 rounded-lg border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs text-[var(--rv-ink)] focus:outline-none focus:border-[#1F513F]"
                           />
                         </div>
@@ -1140,7 +1149,7 @@ export function SecurityVaultPanel({
                 className="h-9 px-3.5 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] inline-flex items-center gap-2 hover:border-[#1F513F] transition-colors whitespace-nowrap"
               >
                 <Mail className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7] shrink-0" />
-                <span>Email support</span>
+                <span>{t.emailSupport}</span>
               </a>
             </div>
           </div>
@@ -1160,8 +1169,9 @@ export function SecurityVaultPanel({
               <div className="flex items-start sm:items-center gap-3">
                 <ShieldCheck className="w-4 h-4 text-[#1F513F] dark:text-[#6EE7B7] shrink-0 mt-0.5 sm:mt-0" />
                 <span>
-                  Encrypted locally on this device (AES-256-GCM). Imported statements and summaries
-                  can contain errors, so double-check figures against your bank statements and SARS.
+                  {tx(
+                    'Encrypted locally on this device (AES-256-GCM). Imported statements and summaries can contain errors, so double-check figures against your bank statements and SARS.'
+                  )}
                 </span>
               </div>
               {onOpenTerms && (
@@ -1170,7 +1180,7 @@ export function SecurityVaultPanel({
                   onClick={onOpenTerms}
                   className="font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline cursor-pointer whitespace-nowrap"
                 >
-                  Terms and conditions
+                  {t.termsAndConditions}
                 </button>
               )}
             </div>

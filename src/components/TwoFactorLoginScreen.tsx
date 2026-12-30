@@ -132,7 +132,7 @@ export function TwoFactorLoginScreen({
   onCompleteRegistrationEntry,
   onCancelPendingRegistration,
 }: TwoFactorLoginScreenProps) {
-  const { t } = useI18n();
+  const { t, tx } = useI18n();
   const [view, setView] = useState<AuthView>(() => {
     if (initialMode) return initialMode;
     return returningProfile ? 'welcome-back' : 'login';
@@ -718,7 +718,7 @@ export function TwoFactorLoginScreen({
                         className="mt-0.5 accent-[#007749] w-4 h-4 shrink-0 cursor-pointer"
                       />
                       <span className="text-[11px] leading-snug text-[var(--rv-ink-muted)]">
-                        I agree to the{' '}
+                        {tx('I agree to the')}{' '}
                         <button
                           type="button"
                           onClick={(e) => {
@@ -727,10 +727,11 @@ export function TwoFactorLoginScreen({
                           }}
                           className="font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] underline cursor-pointer"
                         >
-                          Terms and conditions
+                          {t.termsAndConditions}
                         </button>{' '}
-                        and understand statement imports and summaries can contain errors, so I will
-                        double-check figures against my bank and SARS.
+                        {tx(
+                          'and understand statement imports and summaries can contain errors, so I will double-check figures against my bank and SARS.'
+                        )}
                       </span>
                     </label>
                   </>
@@ -819,7 +820,7 @@ export function TwoFactorLoginScreen({
 
                 <div className="space-y-1">
                   <h2 className="font-display text-base font-extrabold text-[var(--rv-ink)]">
-                    Two-Factor Verification
+                    {tx('Two-Factor Verification')}
                   </h2>
                   <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed">
                     {useRecoveryMode
@@ -865,7 +866,7 @@ export function TwoFactorLoginScreen({
                   disabled={submitting}
                   className="group w-full h-11 pl-5 pr-1.5 rounded-full bg-[#007749] text-white border-2 border-[#030507] font-display font-bold text-xs flex items-center justify-between hover:opacity-95 active:scale-[0.98] transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] disabled:opacity-50 cursor-pointer"
                 >
-                  <span>{submitting ? 'Verifying…' : 'Verify & Unlock'}</span>
+                  <span>{submitting ? tx('Verifying…') : tx('Verify & Unlock')}</span>
                   <span className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
@@ -882,7 +883,7 @@ export function TwoFactorLoginScreen({
                     className="inline-flex items-center gap-1 font-semibold text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Back</span>
+                    <span>{tx('Back')}</span>
                   </button>
                   <button
                     type="button"
@@ -892,7 +893,7 @@ export function TwoFactorLoginScreen({
                     }}
                     className="font-semibold text-[#007749] dark:text-[#4ADE80] hover:underline cursor-pointer"
                   >
-                    {useRecoveryMode ? 'Use 6-digit app code' : 'Use recovery code'}
+                    {useRecoveryMode ? tx('Use 6-digit app code') : tx('Use recovery code')}
                   </button>
                 </div>
               </form>
@@ -908,7 +909,7 @@ export function TwoFactorLoginScreen({
               >
                 <div className="text-center space-y-0.5">
                   <h2 className="font-display text-base font-extrabold text-[var(--rv-ink)]">
-                    Set Up Two-Factor Auth
+                    {tx('Set Up Two-Factor Auth')}
                   </h2>
                   <p className="text-xs text-[var(--rv-ink-muted)]">
                     Scan with Google Authenticator, Authy, or Apple Passwords, then enter the 6-digit code.
@@ -984,7 +985,7 @@ export function TwoFactorLoginScreen({
                   disabled={submitting}
                   className="group w-full h-11 pl-5 pr-1.5 rounded-full bg-[#007749] text-white border-2 border-[#030507] font-display font-bold text-xs flex items-center justify-between hover:opacity-95 active:scale-[0.98] transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] disabled:opacity-50 cursor-pointer"
                 >
-                  <span>{submitting ? 'Activating 2FA…' : 'Activate 2FA'}</span>
+                  <span>{submitting ? tx('Verifying…') : tx('Activate 2FA')}</span>
                   <span className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
@@ -1002,7 +1003,7 @@ export function TwoFactorLoginScreen({
                     }}
                     className="text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] font-semibold cursor-pointer"
                   >
-                    ← Back
+                    ← {tx('Back')}
                   </button>
                   <button
                     type="button"
@@ -1010,7 +1011,7 @@ export function TwoFactorLoginScreen({
                     onClick={() => void handleEnterAfterEnroll()}
                     className="text-[#007749] dark:text-[#4ADE80] font-semibold hover:underline cursor-pointer"
                   >
-                    Skip for now
+                    {tx('Skip for now')}
                   </button>
                 </div>
               </form>
@@ -1079,7 +1080,7 @@ export function TwoFactorLoginScreen({
                   onClick={() => void handleEnterAfterEnroll()}
                   className="group w-full h-11 pl-5 pr-1.5 rounded-full bg-[#007749] text-white border-2 border-[#030507] font-display font-bold text-xs flex items-center justify-between hover:opacity-95 active:scale-[0.98] transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] disabled:opacity-50 cursor-pointer"
                 >
-                  <span>{submitting ? 'Opening FinFlow…' : 'Continue to FinFlow'}</span>
+                  <span>{submitting ? t.signingIn : tx('Continue to FinFlow')}</span>
                   <span className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>

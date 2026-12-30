@@ -58,7 +58,7 @@ export function DashboardOverviewView({
   const firstName = userName.trim().split(' ')[0] || 'Friend';
   const recentTx = transactions.slice(0, 5);
   const { agreed: termsAgreed, agree: agreeToTerms } = useTermsAgreement();
-  const { t } = useI18n();
+  const { t, tx, tCategory } = useI18n();
 
   return (
     <div className="space-y-5">
@@ -228,7 +228,7 @@ export function DashboardOverviewView({
                           {tx.merchant}
                         </div>
                         <div className="text-xs text-[var(--rv-ink-muted)] flex items-center gap-2">
-                          <span>{tx.category}</span>
+                          <span>{tCategory(tx.category)}</span>
                           <span>·</span>
                           <span className="truncate">
                             {account ? BANK_LABELS[account.bank] : 'Cash / General'}
@@ -274,14 +274,14 @@ export function DashboardOverviewView({
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-display text-base font-extrabold text-[var(--rv-ink)]">
-                    My Banks
+                    {t.navBanks}
                   </h3>
                   <button
                     type="button"
                     onClick={() => onNavigateTab('accounts')}
                     className="inline-flex items-center gap-1 text-xs font-display font-bold text-[#2B629E] dark:text-[#7DD3FC] hover:underline cursor-pointer whitespace-nowrap"
                   >
-                    <span>Manage</span>
+                    <span>{tx('Manage')}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -290,14 +290,14 @@ export function DashboardOverviewView({
                   <div className="rv-dashed-parchment px-3.5 py-3 flex items-center justify-between gap-2 overflow-hidden">
                     <BouldersBeachPenguinsScene className="w-36 h-26 sm:w-40 sm:h-28 shrink-0 -ml-3 -mb-3 -mt-1" />
                     <div className="flex-1 text-center space-y-2 pr-1">
-                      <p className="text-xs font-bold text-[var(--rv-ink)]">No banks added yet</p>
+                      <p className="text-xs font-bold text-[var(--rv-ink)]">{tx('No banks added yet')}</p>
                       <button
                         type="button"
                         onClick={onOpenAddAccount}
                         className="inline-flex items-center gap-1.5 px-4 h-9 rounded-full border-[1.5px] border-[#DDA234] bg-[var(--rv-surface-elevated)] text-xs font-bold text-[var(--rv-ink)] hover:bg-[var(--rv-gold-soft)] transition-colors cursor-pointer whitespace-nowrap"
                       >
                         <Plus className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7]" />
-                        <span>Add Bank</span>
+                        <span>{tx('Add Bank')}</span>
                       </button>
                     </div>
                   </div>
@@ -333,14 +333,14 @@ export function DashboardOverviewView({
               <div className="pt-3 border-t border-[var(--rv-hairline)] space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-display font-extrabold text-[var(--rv-ink)]">
-                    Main Savings Goal
+                    {tx('Main Savings Goal')}
                   </span>
                   <button
                     type="button"
                     onClick={() => onNavigateTab('budgets')}
                     className="inline-flex items-center gap-1 font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline cursor-pointer whitespace-nowrap"
                   >
-                    <span>All Goals</span>
+                    <span>{tx('All Goals')}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -351,7 +351,7 @@ export function DashboardOverviewView({
                     onClick={onOpenAddGoal}
                     className="w-full py-3.5 px-3 rounded-xl border-[1.5px] border-dashed border-[#D6BA8A] bg-[var(--rv-surface)]/45 text-xs font-bold text-[var(--rv-ink-muted)] hover:border-[#1F513F] hover:text-[var(--rv-ink)] transition-colors cursor-pointer"
                   >
-                    + Set your first savings goal
+                    {tx('+ Set your first savings goal')}
                   </button>
                 ) : (
                   (() => {
@@ -377,7 +377,10 @@ export function DashboardOverviewView({
                           />
                         </div>
                         <div className="font-mono-num text-[11px] text-[var(--rv-ink-muted)]">
-                          {formatZAR(topGoal.currentAmount)} of {formatZAR(topGoal.targetAmount)}
+                          {tx('{current} of {target}', {
+                            current: formatZAR(topGoal.currentAmount),
+                            target: formatZAR(topGoal.targetAmount),
+                          })}
                         </div>
                       </div>
                     );
@@ -392,14 +395,15 @@ export function DashboardOverviewView({
       {transactions.length === 0 && onOpenTerms && !termsAgreed && (
         <div className="px-1.5 flex flex-wrap items-center justify-center gap-2 text-[11px] text-[var(--rv-ink-muted)] pb-1">
           <span>
-            Statement imports and summaries can contain errors, so double-check figures against
-            your bank and SARS.{' '}
+            {tx(
+              'Summaries and statement categories can contain errors, so double-check figures against your bank and SARS. Not financial advice.'
+            )}{' '}
             <button
               type="button"
               onClick={onOpenTerms}
               className="font-semibold text-[var(--rv-ink)] underline underline-offset-2 hover:text-[#1F513F] dark:hover:text-[#6EE7B7] cursor-pointer"
             >
-              Terms &amp; conditions
+              {t.termsAndConditions}
             </button>
           </span>
           <button
@@ -407,7 +411,7 @@ export function DashboardOverviewView({
             onClick={agreeToTerms}
             className="px-2.5 py-0.5 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-[10.5px] font-display font-semibold text-[#1F513F] dark:text-[#6EE7B7] hover:bg-[#1F513F] hover:text-[#FFFDF8] transition-colors cursor-pointer"
           >
-            I agree
+            {tx('I agree')}
           </button>
         </div>
       )}

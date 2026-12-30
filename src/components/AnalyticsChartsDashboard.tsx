@@ -18,6 +18,7 @@ import {
   shiftMonthKey,
 } from '../utils/charts';
 import { NdebeleDonutOrnament, ProteaCornerSprig } from './BotanicalIllustrations';
+import { useI18n } from '../utils/i18n';
 
 interface AnalyticsChartsDashboardProps {
   accounts: BankAccount[];
@@ -58,6 +59,7 @@ export function AnalyticsChartsDashboard({
   onChangeSelectedMonth,
   onFilterByCategory,
 }: AnalyticsChartsDashboardProps) {
+  const { tx, tCategory, tAccountKind, tMonth } = useI18n();
   const [chartMode, setChartMode] = useState<CashflowChartMode>('bars');
   const [windowMonths, setWindowMonths] = useState<WindowSpanMonths>(6);
   const [activeMonthIdx, setActiveMonthIdx] = useState<number>(5);
@@ -215,10 +217,10 @@ export function AnalyticsChartsDashboard({
                 <div className="min-w-0">
                   <h2 className="font-display text-sm sm:text-base font-bold text-[var(--rv-ink)]">
                     {chartMode === 'bars'
-                      ? 'Money in vs money out'
+                      ? tx('Money in vs money out')
                       : chartMode === 'networth'
-                        ? 'Balance over time'
-                        : 'Monthly savings rate'}
+                        ? tx('Balance over time')
+                        : tx('Monthly savings rate')}
                   </h2>
                 </div>
 
@@ -258,9 +260,9 @@ export function AnalyticsChartsDashboard({
                   >
                     {(
                       [
-                        { id: 'bars', label: 'In vs Out' },
-                        { id: 'networth', label: 'Balance' },
-                        { id: 'savings', label: 'Saved %' },
+                        { id: 'bars', label: tx('In vs Out') },
+                        { id: 'networth', label: tx('Balance') },
+                        { id: 'savings', label: tx('Saved %') },
                       ] as const
                     ).map((mode) => {
                       const active = chartMode === mode.id;
@@ -330,7 +332,7 @@ export function AnalyticsChartsDashboard({
                       onClick={() => onChangeSelectedMonth(currentMonthKey)}
                       className="h-7 px-2.5 rounded-full border border-[#C9AA72] bg-[#1F513F]/10 text-[#1F513F] dark:text-[#6EE7B7] text-[11px] font-display font-bold hover:bg-[#1F513F] hover:text-[#FFFDF8] transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      Current month
+                      {tx('Current month')}
                     </button>
                   )}
                 </div>
@@ -385,7 +387,7 @@ export function AnalyticsChartsDashboard({
 
                     <div className="pl-2.5 sm:pl-4 min-w-0">
                       <div className="text-[10.5px] font-display font-semibold text-[var(--rv-ink-muted)] truncate">
-                        {activePoint.netCashflow >= 0 ? 'Kept' : 'Overspent'}
+                        {activePoint.netCashflow >= 0 ? tx('Kept') : tx('Overspent')}
                       </div>
                       <div
                         className={`font-mono-num text-xs sm:text-sm font-bold mt-0.5 truncate ${
@@ -906,7 +908,7 @@ export function AnalyticsChartsDashboard({
                             fontSize={windowMonths === 12 ? '10.5' : '12'}
                             fontFamily="Plus Jakarta Sans, sans-serif"
                           >
-                            {pt.label}
+                            {tMonth(pt.monthKey, false)}
                           </text>
                           {hasMonthData && (
                             <circle
@@ -1057,7 +1059,7 @@ export function AnalyticsChartsDashboard({
                             fontSize={windowMonths === 12 ? '10.5' : '11.5'}
                             fontFamily="Plus Jakarta Sans, sans-serif"
                           >
-                            {pt.label}
+                            {tMonth(pt.monthKey, false)}
                           </text>
                         </g>
                       );
@@ -1192,7 +1194,7 @@ export function AnalyticsChartsDashboard({
                             fontSize={windowMonths === 12 ? '10.5' : '11.5'}
                             fontFamily="Plus Jakarta Sans, sans-serif"
                           >
-                            {pt.label}
+                            {tMonth(pt.monthKey, false)}
                           </text>
                         </g>
                       );
@@ -1209,11 +1211,11 @@ export function AnalyticsChartsDashboard({
                   <>
                     <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--rv-ink)]">
                       <span className="w-2.5 h-2.5 rounded-[3px] bg-[#2C6E54]" />
-                      Money in
+                      {tx('Money in')}
                     </span>
                     <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--rv-ink)]">
                       <span className="w-2.5 h-2.5 rounded-[3px] bg-[#D65572]" />
-                      Money out
+                      {tx('Money out')}
                     </span>
                     {windowStats.activeMonthsCount > 1 && (
                       <span className="inline-flex items-center gap-1.5 text-[11px] font-mono-num text-[var(--rv-ink-muted)]">
@@ -1245,7 +1247,7 @@ export function AnalyticsChartsDashboard({
 
               <div className="inline-flex items-center gap-2">
                 <span className="font-mono-num text-[11px] text-[var(--rv-ink-muted)]">
-                  Showing {formatMonthDisplay(activePoint.monthKey)}
+                  {tx('Showing {month}', { month: tMonth(activePoint.monthKey, true) })}
                 </span>
                 {activePoint.monthKey !== selectedMonthKey && (
                   <button
@@ -1267,11 +1269,10 @@ export function AnalyticsChartsDashboard({
             <div className="flex items-baseline justify-between gap-2">
               <div>
                 <h3 className="font-display text-base font-bold text-[var(--rv-ink)]">
-                  Where your money goes
+                  {tx('Where your money goes')}
                 </h3>
                 <p className="text-xs text-[var(--rv-ink-muted)] mt-0.5">
-                  {formatMonthDisplay(selectedMonthKey)} · {segments.length}{' '}
-                  {segments.length === 1 ? 'category' : 'categories'}
+                  {tMonth(selectedMonthKey, true)} · {segments.length}
                 </p>
               </div>
               {totalSpent > 0 && (
@@ -1297,7 +1298,7 @@ export function AnalyticsChartsDashboard({
                         className="w-2.5 h-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: hoveredSegment.color }}
                       />
-                      <span>{hoveredSegment.category}</span>
+                      <span>{tCategory(hoveredSegment.category)}</span>
                     </span>
                     <span className="font-mono-num text-[11px] font-bold text-[#1F513F] dark:text-[#6EE7B7] shrink-0">
                       {hoveredSegment.sharePercent}%
@@ -1410,7 +1411,7 @@ export function AnalyticsChartsDashboard({
                 <div className="absolute inset-0 z-20 flex flex-col items-center justify-center text-center pointer-events-none">
                   <div className="w-[102px] flex flex-col items-center justify-center gap-0.5">
                     <span className="text-[9.5px] font-display font-semibold leading-[1.2] text-[var(--rv-ink-muted)] line-clamp-2">
-                      {activeSegment ? activeSegment.category : 'No spend yet'}
+                      {activeSegment ? tCategory(activeSegment.category) : tx('No spend yet')}
                     </span>
                     <span className="font-mono-num text-[15px] font-bold leading-tight text-[var(--rv-ink)] mt-0.5">
                       {activeSegment
@@ -1419,7 +1420,7 @@ export function AnalyticsChartsDashboard({
                     </span>
                     {activeSegment && (
                       <span className="font-mono-num text-[10px] font-bold text-[#1F513F] dark:text-[#6EE7B7] leading-tight">
-                        {activeSegment.sharePercent}% of spend
+                        {tx('{pct}% of spend', { pct: activeSegment.sharePercent })}
                       </span>
                     )}
                   </div>
@@ -1461,7 +1462,7 @@ export function AnalyticsChartsDashboard({
                                   : 'font-medium text-[var(--rv-ink)]'
                               }`}
                             >
-                              {seg.category}
+                              {tCategory(seg.category)}
                             </span>
                             {overLimit && (
                               <span className="px-1.5 py-0.2 rounded-full bg-[#F8E5E6] text-[#C94A4A] text-[9.5px] font-bold shrink-0">
@@ -1499,12 +1500,12 @@ export function AnalyticsChartsDashboard({
                     >
                       {showAllCategories ? (
                         <>
-                          <span>Show top 5</span>
+                          <span>{tx('Show top 5')}</span>
                           <ChevronUp className="w-3.5 h-3.5" />
                         </>
                       ) : (
                         <>
-                          <span>Show all {segments.length} categories</span>
+                          <span>{tx('Show all {count} categories', { count: segments.length })}</span>
                           <ChevronDown className="w-3.5 h-3.5" />
                         </>
                       )}
@@ -1518,15 +1519,18 @@ export function AnalyticsChartsDashboard({
               <div className="pt-2.5 border-t border-[var(--rv-hairline)] flex items-center justify-between gap-3">
                 <div className="text-xs font-mono-num text-[var(--rv-ink-muted)] truncate">
                   {activeSegment.limit > 0
-                    ? `${formatZAR(activeSegment.spent)} of ${formatZAR(activeSegment.limit)} limit`
-                    : `${formatZAR(activeSegment.spent)} · no limit set`}
+                    ? tx('{spent} of {limit} limit', {
+                        spent: formatZAR(activeSegment.spent),
+                        limit: formatZAR(activeSegment.limit),
+                      })
+                    : tx('{spent} · no limit set', { spent: formatZAR(activeSegment.spent) })}
                 </div>
                 <button
                   type="button"
                   onClick={() => onFilterByCategory(activeSegment.category)}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-bold hover:bg-[#1F513F] hover:text-white hover:border-[#1F513F] transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <span>See entries</span>
+                  <span>{tx('See entries')}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -1554,10 +1558,12 @@ export function AnalyticsChartsDashboard({
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="font-display text-base font-bold text-[var(--rv-ink)]">
-                  Where your money sits
+                  {tx('Where your money sits')}
                 </h3>
                 <span className="font-mono-num text-xs font-bold text-[var(--rv-ink-muted)]">
-                  Positive balances: {formatZAR(bankAllocation.totalPositiveAssets)}
+                  {tx('Positive balances: {amount}', {
+                    amount: formatZAR(bankAllocation.totalPositiveAssets),
+                  })}
                 </span>
               </div>
 
@@ -1573,7 +1579,7 @@ export function AnalyticsChartsDashboard({
                       style={{ backgroundColor: hoveredSlice.color }}
                     />
                     <span className="font-display font-bold text-[var(--rv-ink)]">
-                      {hoveredSlice.label}
+                      {tAccountKind(hoveredSlice.kind)}
                     </span>
                     <span className="font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
                       {formatZAR(hoveredSlice.amount)} ({hoveredSlice.sharePercent}%)
@@ -1609,7 +1615,7 @@ export function AnalyticsChartsDashboard({
 
               {bankAllocation.slices.length === 0 ? (
                 <p className="text-xs text-[var(--rv-ink-muted)]">
-                  Add a bank or savings account to see how your positive balances are split.
+                  {tx('Add a bank or savings account to see how your positive balances are split.')}
                 </p>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
@@ -1630,7 +1636,7 @@ export function AnalyticsChartsDashboard({
                             className="w-2.5 h-2.5 rounded-full shrink-0"
                             style={{ backgroundColor: slice.color }}
                           />
-                          <span className="truncate">{slice.label}</span>
+                          <span className="truncate">{tAccountKind(slice.kind)}</span>
                         </span>
                         <span className="font-mono-num text-[10.5px] text-[var(--rv-ink-muted)] shrink-0">
                           {slice.sharePercent}%
@@ -1670,7 +1676,7 @@ export function AnalyticsChartsDashboard({
 
               <div className="flex items-center justify-between text-xs">
                 <span className="font-display font-bold text-[var(--rv-ink)]">
-                  Credit card used
+                  {tx('Credit card used')}
                 </span>
                 <span
                   className={`font-mono-num font-bold ${
@@ -1680,7 +1686,7 @@ export function AnalyticsChartsDashboard({
                   }`}
                 >
                   {bankAllocation.credit.utilizationPercent}% ·{' '}
-                  {bankAllocation.credit.utilizationPercent <= 30 ? 'Healthy' : 'High'}
+                  {bankAllocation.credit.utilizationPercent <= 30 ? tx('Healthy') : tx('High')}
                 </span>
               </div>
 
@@ -1712,8 +1718,8 @@ export function AnalyticsChartsDashboard({
 
               <div className="font-mono-num text-xs text-[var(--rv-ink-muted)] leading-relaxed sm:pr-8">
                 {bankAllocation.credit.limit > 0
-                  ? `${formatZAR(bankAllocation.credit.used)} used of ${formatZAR(bankAllocation.credit.limit)} limit (30% mark shown).`
-                  : 'No credit card accounts linked.'}
+                  ? `${formatZAR(bankAllocation.credit.used)} / ${formatZAR(bankAllocation.credit.limit)}`
+                  : tx('No credit card accounts linked.')}
               </div>
             </div>
           </div>
