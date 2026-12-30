@@ -478,15 +478,15 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
               </div>
             </div>
 
-            {/* THE FIRST BOX: Exact Coded Main FinFlow Dashboard (Interactive Live Preview) */}
-            <div className="relative">
+            {/* THE FIRST BOX: Exact Coded Main FinFlow Dashboard (Compact Interactive Live Preview) */}
+            <div className="relative max-w-[960px] mx-auto">
               <ProteaCornerSprig
                 variant="top-right"
-                className="hidden sm:block absolute -top-9 -right-5 w-28 h-22 z-20"
+                className="hidden sm:block absolute -top-7 -right-4 w-24 h-18 z-20"
               />
               <ProteaCornerSprig
                 variant="bottom-left"
-                className="hidden sm:block absolute -bottom-8 -left-5 w-28 h-22 z-20"
+                className="hidden sm:block absolute -bottom-7 -left-4 w-24 h-18 z-20"
               />
               <LandingDashboardPreview onOpenAuth={onOpenAuth} />
             </div>
