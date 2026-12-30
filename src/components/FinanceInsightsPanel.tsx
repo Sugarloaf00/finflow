@@ -16,6 +16,7 @@ interface FinanceInsightsPanelProps {
   paydayWindow?: { startIso: string; endIso: string; label?: string };
   onFilterByCategory: (category: ExpenseCategory) => void;
   onOpenTerms: () => void;
+  hideTermsNotice?: boolean;
 }
 
 export function FinanceInsightsPanel({
@@ -27,6 +28,7 @@ export function FinanceInsightsPanel({
   paydayWindow,
   onFilterByCategory,
   onOpenTerms,
+  hideTermsNotice = false,
 }: FinanceInsightsPanelProps) {
   const { agreed, agree } = useTermsAgreement();
   const { t, tx, tCategory, tMonth } = useI18n();
@@ -300,7 +302,7 @@ export function FinanceInsightsPanel({
       </div>
 
       {/* Small-text Terms & Accuracy Line — disappears once the user agrees */}
-      {!agreed && (
+      {!agreed && !hideTermsNotice && (
         <div
           data-testid="insights-terms-small-notice"
           className="px-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--rv-ink-muted)]"

@@ -68,6 +68,12 @@
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
   }
+
+  .ff-preview-blur .font-mono-num {
+    filter: blur(6px);
+    user-select: none;
+    transition: filter 180ms ease;
+  }
 }
 
 /* Warm Champagne-Gold Botanical Double-Bezel Card System */

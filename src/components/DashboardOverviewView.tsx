@@ -35,6 +35,7 @@ interface DashboardOverviewViewProps {
   onOpenAddAccount: () => void;
   onOpenAddGoal: () => void;
   onOpenTerms?: () => void;
+  hideTermsNotice?: boolean;
 }
 
 export function DashboardOverviewView({
@@ -54,6 +55,7 @@ export function DashboardOverviewView({
   onOpenAddAccount,
   onOpenAddGoal,
   onOpenTerms,
+  hideTermsNotice = false,
 }: DashboardOverviewViewProps) {
   const firstName = userName.trim().split(' ')[0] || 'Friend';
   const recentTx = transactions.slice(0, 5);
@@ -148,6 +150,7 @@ export function DashboardOverviewView({
           paydayWindow={paydayWindow}
           onFilterByCategory={onFilterByCategory}
           onOpenTerms={onOpenTerms}
+          hideTermsNotice={hideTermsNotice}
         />
       )}
 
@@ -392,7 +395,7 @@ export function DashboardOverviewView({
         </div>
       </div>
 
-      {transactions.length === 0 && onOpenTerms && !termsAgreed && (
+      {transactions.length === 0 && onOpenTerms && !termsAgreed && !hideTermsNotice && (
         <div className="px-1.5 flex flex-wrap items-center justify-center gap-2 text-[11px] text-[var(--rv-ink-muted)] pb-1">
           <span>
             {tx(
