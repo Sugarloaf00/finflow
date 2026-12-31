@@ -3465,4 +3465,22 @@ export const PHRASE_CATALOG: Record<string, PhraseTranslationMap> = {
     pt: 'Subscreva via Paystack (R 49/mês ou R 490/ano) para acesso completo ao painel.',
     fr: 'Abonnez-vous via Paystack (R 49/mois ou R 490/an) pour un accès complet au tableau de bord.',
   },
+  'Cashflow': {
+    af: 'Kontantvloei',
+    zu: 'Ukuhamba kwemali',
+    xh: 'Ukuhamba kwemali',
+    st: 'Phallo ya tjhelete',
+    tn: 'Kelelo ya madi',
+    pt: 'Fluxo mensal',
+    fr: 'Flux mensuel',
+  },
+  'Categories': {
+    af: 'Kategorieë',
+    zu: 'Izigaba',
+    xh: 'Iindidi',
+    st: 'Mekgahlelo',
+    tn: 'Dikarolo',
+    pt: 'Categorias',
+    fr: 'Catégories',
+  },
 };

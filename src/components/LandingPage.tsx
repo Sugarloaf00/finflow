@@ -393,12 +393,12 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
       </header>
 
       <main id="main-content" className="flex-1">
-        {/* 1. HERO — Editorial Lead + Full Exact FinFlow Main Dashboard Showcase ("The First Box") */}
-        <section className="relative pt-7 sm:pt-10 pb-8 sm:pb-12 overflow-x-clip">
+        {/* 1. HERO — Editorial Lead + Balanced Breathing Room + Zero-Scroll Dashboard Snapshot */}
+        <section className="relative pt-9 sm:pt-14 lg:pt-16 pb-12 sm:pb-18 overflow-x-clip">
           {/* Subtle Table Mountain Watercolor Horizon Behind Top Transition */}
           <div
             aria-hidden="true"
-            className="pointer-events-none select-none absolute inset-x-0 top-[255px] sm:top-[285px] h-[220px] sm:h-[290px] w-full overflow-hidden opacity-55 dark:opacity-20 z-0"
+            className="pointer-events-none select-none absolute inset-x-0 top-[275px] sm:top-[320px] h-[230px] sm:h-[310px] w-full overflow-hidden opacity-55 dark:opacity-20 z-0"
             style={{
               maskImage:
                 'linear-gradient(to bottom, transparent 0%, black 22%, black 75%, transparent 100%)',
@@ -417,36 +417,37 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
             />
           </div>
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-7 sm:space-y-9">
-            {/* Hero Intro Band */}
-            <div className="max-w-3xl mx-auto text-center space-y-4">
-              <h1 className="font-display text-[2rem] sm:text-[2.75rem] lg:text-[3.1rem] font-extrabold tracking-[-0.03em] leading-[1.08] text-balance text-[var(--rv-ink)]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-10 sm:space-y-14">
+            {/* Hero Intro Band — Generous Vertical Rhythm & Symmetrical Mobile Scaling */}
+            <div className="max-w-3xl mx-auto text-center space-y-5 sm:space-y-6">
+              <h1 className="font-display text-[1.95rem] sm:text-[2.8rem] lg:text-[3.2rem] font-extrabold tracking-[-0.03em] leading-[1.1] text-balance text-[var(--rv-ink)]">
                 {tx('See your real balance across all your')}{' '}
                 <span className="text-[#1F513F] dark:text-[#6EE7B7]">
                   {tx('South African banks.')}
                 </span>
               </h1>
 
-              <p className="text-[15px] sm:text-base text-[#575046] dark:text-[#C5BDAE] leading-relaxed text-pretty max-w-[60ch] mx-auto">
+              <p className="text-[15px] sm:text-[17px] text-[#575046] dark:text-[#C5BDAE] leading-relaxed text-pretty max-w-[58ch] mx-auto">
                 {tx(
                   'Personal finance tracker for South African households and multi-currency earners. Import bank CSV statements, align budgets to your 25th or 20th payday, and track your {cap} SARS tax-free cap without sharing your banking password.',
                   { cap: TFSA_ANNUAL_LABEL }
                 )}
               </p>
 
+              {/* 4x2 Balanced Grid on Mobile (< sm), Clean Single Row on sm+ */}
               <ul
                 aria-label="Supported South African banks"
-                className="flex flex-wrap items-center justify-center gap-2 pt-0.5"
+                className="max-w-[236px] sm:max-w-none mx-auto grid grid-cols-4 sm:flex sm:flex-wrap items-center justify-items-center justify-center gap-3 sm:gap-2.5 pt-1"
               >
                 {ALL_SA_BANKS.map((b) => (
                   <li key={b.code} className="list-none">
-                    <BankBadgeIcon bank={b.code} eager className="w-8 h-8 sm:w-9 sm:h-9" />
+                    <BankBadgeIcon bank={b.code} eager className="w-9 h-9" />
                   </li>
                 ))}
               </ul>
 
-              <div className="space-y-2 pt-1">
-                <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+              <div className="space-y-3 pt-1">
+                <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5">
                   <button
                     type="button"
                     data-testid="landing-hero-start-btn"
@@ -464,7 +465,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                       type="button"
                       data-testid="landing-demo-btn"
                       onClick={() => void onStartDemo()}
-                      className="group inline-flex items-center gap-1.5 h-12 px-4 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)]/90 text-sm font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:border-[#1F513F] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
+                      className="group inline-flex items-center gap-1.5 h-12 px-4 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)]/92 text-sm font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:border-[#1F513F] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
                     >
                       <span>{t.tryLiveDemo}</span>
                       <ArrowRight className="w-4 h-4 transition-transform duration-200 motion-reduce:transition-none group-hover:translate-x-0.5" />
@@ -472,14 +473,16 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                   )}
                 </div>
 
-                <p className="inline-block px-3.5 py-1 rounded-full bg-[var(--rv-canvas)]/88 backdrop-blur-xs text-xs font-medium text-[#3E3931] dark:text-[#DDD5C7] text-pretty">
-                  {tx('R 49/mo or R 490/yr via Paystack · Cancel in one click · Full Excel export')}
-                </p>
+                <div>
+                  <p className="inline-block px-3.5 py-1 rounded-full bg-[var(--rv-canvas)]/88 backdrop-blur-xs text-xs font-medium text-[#3E3931] dark:text-[#DDD5C7] text-pretty">
+                    {tx('R 49/mo or R 490/yr via Paystack · Cancel in one click · Full Excel export')}
+                  </p>
+                </div>
               </div>
             </div>
 
-            {/* THE FIRST BOX: Exact Coded Main FinFlow Dashboard (Compact Interactive Live Preview) */}
-            <div className="relative max-w-[960px] mx-auto">
+            {/* THE FIRST BOX: Exact Coded Main FinFlow Dashboard (Clean Zero-Scroll Snapshot) */}
+            <div className="relative max-w-[1040px] mx-auto">
               <ProteaCornerSprig
                 variant="top-right"
                 className="hidden sm:block absolute -top-7 -right-4 w-24 h-18 z-20"
@@ -493,19 +496,19 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
           </div>
         </section>
 
-        {/* 2. REAL PROOF — FinFlow Color-Accented Bezel KPI Strip */}
+        {/* 2. REAL PROOF — Balanced 2x2 Mobile Bento / 4-Column Desktop Strip */}
         <section
           id="proof"
           aria-label="Product proof and capabilities"
-          className="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12"
+          className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16"
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
             {PROOF_FACTS.map((fact) => (
               <div key={fact.figure} className="rv-bezel-shell">
                 <div className="rv-bezel-core overflow-hidden h-full flex flex-col">
                   <div className={`h-1.5 w-full ${fact.barColor}`} />
-                  <div className="p-5 space-y-2 flex-1">
-                    <div className="font-mono-num text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--rv-ink)]">
+                  <div className="p-4 sm:p-5 space-y-1.5 sm:space-y-2 flex-1">
+                    <div className="font-mono-num text-lg sm:text-2xl font-extrabold tracking-tight text-[var(--rv-ink)]">
                       {tx(fact.figure)}
                     </div>
                     <p className="text-xs sm:text-sm text-[#575046] dark:text-[#C5BDAE] leading-relaxed text-pretty">
@@ -518,10 +521,10 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
           </div>
         </section>
 
-        {/* 3. HOW IT WORKS — Interactive 3-Step Workbench Using FinFlow's Exact Bezel Cards */}
+        {/* 3. HOW IT WORKS — Interactive 3-Step Workbench With Symmetrical Mobile Controls */}
         <section
           id="how-it-works"
-          className="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-18"
+          className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-22"
         >
           <div className="max-w-[62ch] space-y-2.5 mb-9">
             <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-[-0.025em] text-balance text-[var(--rv-ink)]">
@@ -593,8 +596,12 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
 
                 {activeStep === 0 && (
                   <div className="p-5 sm:p-7 space-y-5 bg-[var(--rv-surface-elevated)]">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Preview bank statement">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div
+                        className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5"
+                        role="group"
+                        aria-label="Preview bank statement"
+                      >
                         {(Object.keys(BANK_PREVIEWS) as BankPreviewKey[]).map((key) => {
                           const active = selectedBank === key;
                           return (
@@ -619,19 +626,19 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between py-3 border-y border-[var(--rv-hairline)]">
-                      <div className="flex items-center gap-3">
-                        <BankBadgeIcon bank={selectedBank} className="w-9 h-9" />
-                        <div>
-                          <div className="font-display text-sm sm:text-base font-extrabold text-[var(--rv-ink)]">
+                    <div className="flex items-center justify-between gap-3 py-3 border-y border-[var(--rv-hairline)]">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <BankBadgeIcon bank={selectedBank} className="w-9 h-9 shrink-0" />
+                        <div className="min-w-0">
+                          <div className="font-display text-sm sm:text-base font-extrabold text-[var(--rv-ink)] truncate">
                             {activeBank.account}
                           </div>
-                          <div className="font-mono-num text-xs text-[#575046] dark:text-[#C5BDAE]">
+                          <div className="font-mono-num text-xs text-[#575046] dark:text-[#C5BDAE] truncate">
                             Closing balance synced · {activeBank.currency}
                           </div>
                         </div>
                       </div>
-                      <div className="font-mono-num text-base sm:text-lg font-extrabold text-[var(--rv-ink)]">
+                      <div className="font-mono-num text-base sm:text-lg font-extrabold text-[var(--rv-ink)] whitespace-nowrap shrink-0">
                         {activeBank.balance}
                       </div>
                     </div>
@@ -822,9 +829,9 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
         {/* 4. KEY BENEFITS — Comparison Ledger + Authentic FinFlow Botanical Components */}
         <section
           id="benefits"
-          className="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-22"
+          className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-16 sm:pb-24"
         >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end mb-9">
             <div className="lg:col-span-7 space-y-2.5">
               <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-[-0.025em] text-balance text-[var(--rv-ink)]">
                 {tx('Built for how money actually moves in South Africa')}
@@ -836,9 +843,9 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
               </p>
             </div>
 
-            <div className="lg:col-span-5 flex items-end lg:justify-end gap-4">
-              <CategorySugarbirdBasketScene className="w-36 sm:w-44 h-auto" />
-              <SavingsGoalsPenguinSignpostScene className="w-40 sm:w-48 h-auto" />
+            <div className="lg:col-span-5 flex items-end justify-center lg:justify-end gap-4">
+              <CategorySugarbirdBasketScene className="w-32 sm:w-44 h-auto" />
+              <SavingsGoalsPenguinSignpostScene className="w-36 sm:w-48 h-auto" />
             </div>
           </div>
 
@@ -902,7 +909,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                 className="!rounded-none !border-x-0 !border-t-0"
               />
               <div className="p-6 sm:p-10 space-y-7 bg-[var(--rv-surface-elevated)]">
-                <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--rv-ink)]">
                       {tx('One plan with every South African tool included')}
@@ -915,7 +922,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
                   <div
                     role="group"
                     aria-label="Billing interval"
-                    className="inline-flex p-1 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)]"
+                    className="grid grid-cols-2 sm:inline-flex p-1 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] shrink-0"
                   >
                     {(['monthly', 'annual'] as const).map((mode) => {
                       const active = billing === mode;
@@ -1024,7 +1031,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
         </section>
 
         {/* 7. FINAL CALL TO ACTION — FinFlow Parchment Double-Frame Closing Band */}
-        <section id="get-started" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-22">
+        <section id="get-started" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
           <div className="rv-parchment-double-frame">
             <div className="relative overflow-hidden rv-parchment-double-inner">
               <NdebeleBeadStrip
