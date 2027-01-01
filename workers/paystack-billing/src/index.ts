@@ -149,7 +149,7 @@ const PLANS = {
 
 const DEFAULT_DEVELOPER_EMAIL = 'heinrichvandermerwe40@gmail.com';
 const DEFAULT_FROM_NAME = 'FinFlow Simple Money';
-const DEFAULT_BRAND_EMAIL = 'hello@finflow.co.za';
+const DEFAULT_BRAND_EMAIL = 'Heinrichvandermerwe40@gmail.com';
 
 const KV_CONTACTS = 'crm:contacts';
 const KV_AUTOMATIONS = 'crm:automations';

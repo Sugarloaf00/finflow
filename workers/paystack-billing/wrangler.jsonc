@@ -15,7 +15,7 @@
   "vars": {
     "ALLOWED_ORIGINS": "https://finflow-za.web.app,https://finflow-za.firebaseapp.com,https://finflow-hq.heinrichvandermerwe40.workers.dev,http://localhost:5173",
     "EMAIL_FROM_NAME": "FinFlow Simple Money",
-    "EMAIL_FROM_ADDRESS": "hello@finflow.co.za",
-    "EMAIL_REPLY_TO": "hello@finflow.co.za"
+    "EMAIL_FROM_ADDRESS": "Heinrichvandermerwe40@gmail.com",
+    "EMAIL_REPLY_TO": "Heinrichvandermerwe40@gmail.com"
   }
 }

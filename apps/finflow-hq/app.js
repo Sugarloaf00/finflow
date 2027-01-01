@@ -62,7 +62,11 @@ const state = {
   promotions: [],
   posts: [],
   activity: [],
-  settings: { fromName: 'FinFlow Simple Money', fromEmail: 'hello@finflow.co.za', replyTo: 'hello@finflow.co.za' },
+  settings: {
+    fromName: 'FinFlow Simple Money',
+    fromEmail: 'Heinrichvandermerwe40@gmail.com',
+    replyTo: 'Heinrichvandermerwe40@gmail.com',
+  },
   stageFilter: 'All',
   autoFilter: 'all',
   activeTab: 'crm',

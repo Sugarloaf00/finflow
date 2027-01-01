@@ -11,7 +11,7 @@ const configuredSupportEmail = (
 ).trim();
 
 export const BRAND_NAME = 'FinFlow Simple Money';
-export const BRAND_SUPPORT_EMAIL = configuredSupportEmail || 'hello@finflow.co.za';
+export const BRAND_SUPPORT_EMAIL = configuredSupportEmail || 'Heinrichvandermerwe40@gmail.com';
 export const BRAND_WHATSAPP_DISPLAY = '081 534 9663';
 export const BRAND_WHATSAPP_URL = 'https://wa.me/27815349663';
 export const BRAND_PHONE_HREF = 'tel:+27815349663';
