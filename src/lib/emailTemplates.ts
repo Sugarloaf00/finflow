@@ -2,9 +2,8 @@
  * FinFlow South Africa — Branded Transactional & Marketing Email Templates
  *
  * Matches FinFlow's warm parchment UI (#FAF6EE), Cape forest green (#1F513F),
- * ochre gold (#D89A32), and Ndebele accent band. Plain everyday founder copy —
- * no AI buzzwords, no crypto jargon. Always outputs both HTML and plain text
- * to maximize inbox deliverability.
+ * ochre gold (#D89A32), and Ndebele accent band. Plain everyday founder copy:
+ * short sentences, no em dashes, no marketing hype. Outputs both HTML and plain text.
  */
 
 export type EmailTemplateKind = 'welcome' | 'password_reset' | 'marketing';
@@ -46,96 +45,76 @@ export const FINFLOW_FOUNDER_EMAIL = 'Heinrichvandermerwe40@gmail.com';
 export const MARKETING_CAMPAIGN_PRESETS: readonly MarketingCampaignPreset[] = [
   {
     id: 'day3_csv_nudge',
-    label: 'Day 3 · Bank CSV check-in',
-    audienceHint: 'New sign-ups who have not uploaded a statement yet',
-    subject: 'Got your first bank statement into FinFlow yet?',
-    preheader: 'Upload a CSV from FNB, Capitec, Standard Bank, Absa, Nedbank, or TymeBank in 30 seconds.',
-    eyebrow: 'Quick check-in',
-    headline: 'Skip the manual typing',
+    label: 'Day 3: Bank CSV tip',
+    audienceHint: 'New sign-ups who have not uploaded a bank CSV yet',
+    subject: 'Quick tip: upload your bank CSV instead of typing',
+    preheader: 'Drop a CSV from FNB, Capitec, Standard Bank, Absa, Nedbank, or TymeBank into Spending.',
+    eyebrow: 'Quick tip',
+    headline: 'Skip typing your expenses one by one',
     paragraphs: [
-      'Most people give up on budget apps because typing in every coffee and grocery slip gets old fast.',
-      'In FinFlow, open your banking app, export last month as a CSV, and drop it into Spending. Checkers, Woolworths, Engen, Vodacom, and Eskom get sorted automatically, and duplicate rows are skipped.',
-      'You never have to share your banking password or PIN with anyone.',
-    ],
-    bulletPoints: [
-      'Works with FNB, Capitec, Standard Bank, Absa, Nedbank, Discovery, TymeBank, and EasyEquities',
-      'Matches your real closing balance straight from the statement',
-      'Takes less than 30 seconds from start to finish',
+      'Typing every Checkers slip and fuel stop gets old fast.',
+      'Open your banking app, download last month as a CSV, and drop it into FinFlow under Spending. Local shops get sorted for you and duplicate rows are skipped.',
+      'You never need to share a banking password or PIN.',
     ],
     ctaLabel: 'Upload a bank CSV',
     ctaUrl: FINFLOW_APP_URL,
   },
   {
     id: 'payday_routine',
-    label: 'Monthly · Payday check-in',
+    label: 'Monthly: Payday check-in',
     audienceHint: 'Send on the 20th or 25th when salaries land',
-    subject: 'Payday is here — sort your month in 5 minutes',
-    preheader: 'Check your debit orders, update your balances, and see what is left to spend.',
-    eyebrow: 'Payday routine',
-    headline: 'Know your real number before the debit orders hit',
+    subject: 'Payday check-in: see what is left after debit orders',
+    preheader: 'Tick off rent, fibre, and insurance so your home balance is accurate.',
+    eyebrow: 'Payday',
+    headline: 'Check your real balance before debit orders run',
     paragraphs: [
-      'Salary hits, debit orders wait two days, and suddenly your bank balance looks bigger than what you can actually spend.',
-      'Take five minutes in FinFlow today to tick off rent, fibre, medical aid, and insurance so the number on your home screen shows what is truly left for the month.',
+      'Salary lands, debit orders wait a few days, and your bank balance looks bigger than what you can actually spend.',
+      'Open FinFlow for five minutes today to check your upcoming bills and see what is actually left until next payday.',
     ],
-    bulletPoints: [
-      'Set your cycle to start on the 25th, 20th, 15th, or 1st',
-      'Auto-post recurring bills so nothing slips through the cracks',
-      'Hide your balances with the eye icon before checking in public',
-    ],
-    ctaLabel: 'Open my Payday routine',
+    ctaLabel: 'Open FinFlow',
     ctaUrl: FINFLOW_APP_URL,
   },
   {
     id: 'sars_tfsa_reminder',
-    label: 'Seasonal · SARS Tax-Free Cap (Feb)',
-    audienceHint: 'Send in January/February before the 28 Feb SARS tax year cutoff',
-    subject: 'Check your R 46,000 tax-free savings cap before 28 February',
-    preheader: 'Avoid SARS’s 40% over-contribution penalty and use your 2026/27 allowance.',
-    eyebrow: 'SARS tax year reminder',
-    headline: 'Do not accidentally cross the R 46,000 limit',
+    label: 'February: SARS tax-free cap',
+    audienceHint: 'Send before the 28 February SARS tax year cutoff',
+    subject: 'Check your R 46,000 tax-free cap before 28 February',
+    preheader: 'See how much room you have left for the 2026/27 tax year.',
+    eyebrow: 'SARS reminder',
+    headline: 'Check your R 46,000 tax-free limit',
     paragraphs: [
-      'South Africa’s 2026/27 annual tax-free savings limit is R 46,000 (with a R 500,000 lifetime cap). Go even R 1 over, and SARS charges a 40% penalty on the excess.',
-      'Open your Budgets & Goals tab in FinFlow to check how much room you have left for the tax year before 28 February closes.',
+      'South Africa’s 2026/27 annual tax-free savings limit is R 46,000 (with a R 500,000 lifetime cap). Going over triggers a 40% SARS penalty on the extra amount.',
+      'Open Budgets & Goals in FinFlow to check how much room you have left before 28 February.',
     ],
-    bulletPoints: [
-      'Tracks your yearly contributions against the R 46,000 limit',
-      'Shows your remaining room before 28 February',
-      'Estimates your RA tax refund alongside your savings goals',
-    ],
-    ctaLabel: 'Check my tax-free room',
+    ctaLabel: 'Check my tax-free limit',
     ctaUrl: FINFLOW_APP_URL,
   },
   {
     id: 'januworry_reset',
-    label: 'Seasonal · Januworry Reset',
+    label: 'January: Fresh start',
     audienceHint: 'Send early January after December spending',
-    subject: 'Make Januworry feel like a normal month',
-    preheader: 'See every balance, small debit order, and leftover bill on one calm screen.',
-    eyebrow: 'Fresh start',
-    headline: 'One clear look at where things stand',
+    subject: 'A clean look at your money for January',
+    preheader: 'Spot quiet subscriptions and see every balance on one screen.',
+    eyebrow: 'January reset',
+    headline: 'Get a clean look at January',
     paragraphs: [
-      'January always feels six weeks long when December slips are scattered across two bank accounts and a credit card.',
-      'Drop your December CSV into FinFlow, check which subscriptions are quietly draining cash, and set one simple spending cap until next payday.',
+      'December slips spread across two bank accounts and a credit card make January feel longer than it is.',
+      'Drop your December CSV into FinFlow to spot quiet monthly subscriptions and see your combined balance in one place.',
     ],
-    bulletPoints: [
-      'Spots quiet monthly subscriptions and bank fees automatically',
-      'Shows your combined balance across cheque, savings, and credit cards',
-      'Start fresh anytime or export your full history to Excel in one click',
-    ],
-    ctaLabel: 'See my money snapshot',
+    ctaLabel: 'Open my dashboard',
     ctaUrl: FINFLOW_APP_URL,
   },
   {
     id: 'custom_broadcast',
-    label: 'Custom · Write your own email',
-    audienceHint: 'Product updates, new bank parser announcements, or founder notes',
-    subject: 'A quick update from FinFlow',
-    preheader: 'New improvements are live in your FinFlow account.',
-    eyebrow: 'Founder note',
-    headline: 'New updates are live in FinFlow',
+    label: 'Custom email',
+    audienceHint: 'Write your own subject and message',
+    subject: 'Quick update from FinFlow',
+    preheader: 'A few updates are live in your FinFlow account.',
+    eyebrow: 'Update',
+    headline: 'A quick update on FinFlow',
     paragraphs: [
-      'Hi there, just a quick note to let you know we rolled out a few updates to make tracking your accounts even faster.',
-      'Open FinFlow to try them out, and reply directly to this email or WhatsApp me on 081 534 9663 if you spot anything we should fix next.',
+      'We rolled out a few updates to make tracking your accounts faster.',
+      'Open FinFlow to try them out. If anything looks off, reply to this email or WhatsApp me on 081 534 9663.',
     ],
     ctaLabel: 'Open FinFlow',
     ctaUrl: FINFLOW_APP_URL,
@@ -210,9 +189,9 @@ function renderFinFlowEmailShell(opts: ShellOptions): { html: string; text: stri
 
   const unsubscribeHtml = opts.isMarketing
     ? opts.unsubscribeUrl
-      ? `<p style="margin:8px 0 0 0;font-size:11.5px;line-height:1.5;color:#7A6F60;">You received this because you opted in to FinFlow payday tips and updates. <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:#1F513F;text-decoration:underline;font-weight:600;">Unsubscribe in one click</a> or change your preference in Settings.</p>`
-      : `<p style="margin:8px 0 0 0;font-size:11.5px;line-height:1.5;color:#7A6F60;">You received this because you opted in to FinFlow payday tips and updates. Reply STOP or turn off marketing emails anytime in FinFlow Settings.</p>`
-    : `<p style="margin:8px 0 0 0;font-size:11.5px;line-height:1.5;color:#7A6F60;">This is an account email from FinFlow Simple Money.</p>`;
+      ? `<p style="margin:8px 0 0 0;font-size:11.5px;line-height:1.5;color:#7A6F60;">You opted in to FinFlow emails. <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:#1F513F;text-decoration:underline;font-weight:600;">Unsubscribe in one click</a> or turn this off in Settings.</p>`
+      : `<p style="margin:8px 0 0 0;font-size:11.5px;line-height:1.5;color:#7A6F60;">You opted in to FinFlow emails. Reply STOP or turn this off anytime in Settings.</p>`
+    : `<p style="margin:8px 0 0 0;font-size:11.5px;line-height:1.5;color:#7A6F60;">Account email from FinFlow Simple Money.</p>`;
 
   const html = `<!doctype html>
 <html lang="en">
@@ -227,7 +206,6 @@ function renderFinFlowEmailShell(opts: ShellOptions): { html: string; text: stri
       <tr>
         <td align="center">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#FFFDF8;border:1.5px solid #DED4BE;border-radius:20px;overflow:hidden;">
-            <!-- Ndebele Heritage Top Accent Band -->
             <tr>
               <td style="padding:0;font-size:0;line-height:0;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
@@ -241,14 +219,13 @@ function renderFinFlowEmailShell(opts: ShellOptions): { html: string; text: stri
               </td>
             </tr>
 
-            <!-- Header -->
             <tr>
-              <td style="padding:24px 28px 14px 28px;border-bottom:1px solid #EFE7D4;">
+              <td style="padding:22px 28px 14px 28px;border-bottom:1px solid #EFE7D4;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                   <tr>
                     <td>
                       <span style="font-size:18px;font-weight:800;letter-spacing:-0.02em;color:#1F513F;">FinFlow</span>
-                      <span style="font-size:12px;font-weight:600;color:#7A6F60;margin-left:8px;">Simple Money · South Africa</span>
+                      <span style="font-size:12px;font-weight:600;color:#7A6F60;margin-left:8px;">Simple Money</span>
                     </td>
                     <td align="right">
                       <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#FAF6EE;border:1px solid #E6DEC8;font-size:11px;font-weight:700;color:#1F513F;">${safeEyebrow}</span>
@@ -258,15 +235,13 @@ function renderFinFlowEmailShell(opts: ShellOptions): { html: string; text: stri
               </td>
             </tr>
 
-            <!-- Main Content -->
             <tr>
               <td style="padding:26px 28px 28px 28px;">
-                <h1 style="margin:0 0 14px 0;font-size:23px;line-height:1.25;font-weight:800;letter-spacing:-0.02em;color:#1E1A16;">${safeHeadline}</h1>
+                <h1 style="margin:0 0 14px 0;font-size:22px;line-height:1.25;font-weight:800;letter-spacing:-0.02em;color:#1E1A16;">${safeHeadline}</h1>
                 <p style="margin:0 0 14px 0;font-size:15px;line-height:1.6;font-weight:600;color:#2D2822;">${safeGreeting}</p>
                 ${paragraphsHtml}
                 ${bulletsHtml}
 
-                <!-- Primary CTA Button -->
                 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0 6px 0;">
                   <tr>
                     <td align="center" style="border-radius:999px;background-color:#1F513F;border:1.5px solid #C9AA72;">
@@ -279,14 +254,13 @@ function renderFinFlowEmailShell(opts: ShellOptions): { html: string; text: stri
               </td>
             </tr>
 
-            <!-- Footer -->
             <tr>
               <td style="padding:18px 28px 22px 28px;background-color:#FAF6EE;border-top:1px solid #EFE7D4;">
                 <p style="margin:0;font-size:12.5px;line-height:1.55;color:#2D2822;font-weight:700;">
-                  Heinrich van der Merwe · FinFlow Founder
+                  Heinrich van der Merwe, FinFlow
                 </p>
                 <p style="margin:4px 0 0 0;font-size:12px;line-height:1.5;color:#6E6354;">
-                  Questions or stuck on a bank CSV? WhatsApp me directly on
+                  Need help with a bank CSV or account? WhatsApp me on
                   <a href="${FINFLOW_WHATSAPP_URL}" style="color:#1F513F;font-weight:700;text-decoration:underline;">${FINFLOW_FOUNDER_PHONE}</a>
                   or reply to this email.
                 </p>
@@ -306,7 +280,7 @@ function renderFinFlowEmailShell(opts: ShellOptions): { html: string; text: stri
       : '';
 
   const text = [
-    `FinFlow — Simple Money`,
+    `FinFlow Simple Money`,
     `${opts.headline}`,
     '',
     opts.greeting,
@@ -317,7 +291,7 @@ function renderFinFlowEmailShell(opts: ShellOptions): { html: string; text: stri
     opts.secondaryNote ? `\n${opts.secondaryNote}` : '',
     '',
     '---',
-    `Heinrich van der Merwe · FinFlow Founder`,
+    `Heinrich van der Merwe, FinFlow`,
     `WhatsApp / Call: ${FINFLOW_FOUNDER_PHONE} (${FINFLOW_WHATSAPP_URL})`,
     opts.isMarketing
       ? opts.unsubscribeUrl
@@ -347,18 +321,14 @@ export function buildWelcomeEmail(input: {
     headline: 'Thanks for signing up for FinFlow',
     greeting: `Hi ${first},`,
     paragraphs: [
-      'Welcome aboard. Your FinFlow account is live and ready to use.',
-      'Here is the fastest way to get a clear picture of your money in under two minutes:',
+      'Your FinFlow account is live and starts clean at R 0.00.',
+      'To get set up in two minutes, add your main bank account under My Banks or drop in a CSV statement from your banking app under Spending.',
+      'You can also pick your real payday (25th, 20th, 15th, or 1st) under Budgets & Goals.',
     ],
-    bulletPoints: [
-      'Add your main cheque, savings, or credit card account (no banking passwords needed)',
-      'Upload a CSV statement from FNB, Capitec, Standard Bank, Absa, Nedbank, Discovery, or TymeBank',
-      'Set your real payday (25th, 20th, 15th, or 1st) so your monthly totals match when salary lands',
-    ],
-    ctaLabel: 'Open my FinFlow dashboard',
+    ctaLabel: 'Open FinFlow',
     ctaUrl: appUrl,
     secondaryNote:
-      'Need help importing a bank file or setting up a budget? Reply straight to this email or send me a WhatsApp — I read every message myself.',
+      'Stuck on a bank CSV or have a question? Reply directly to this email or WhatsApp me on 081 534 9663.',
     isMarketing: false,
   });
 
@@ -381,12 +351,12 @@ export function buildPasswordResetEmail(input: {
     greeting: `Hi ${first},`,
     paragraphs: [
       'We received a request to reset the password for your FinFlow account.',
-      'Click the button below to pick a new password. For your safety, this link expires automatically after a short time.',
+      'Click the button below to pick a new password. The link expires automatically after a short time.',
     ],
     ctaLabel: 'Reset my password',
     ctaUrl: resetLink,
     secondaryNote:
-      'If you did not ask to reset your password, you can ignore this email. Your account and password have not been changed.',
+      'If you did not ask for this, you can ignore this email. Your password has not changed.',
     isMarketing: false,
   });
 

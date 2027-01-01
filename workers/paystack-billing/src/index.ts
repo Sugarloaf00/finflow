@@ -112,8 +112,25 @@ async function verifyPaystackHmacSha512(
   return constantTimeEqual(computedHex, signature.trim().toLowerCase());
 }
 
+function normalizeBrevoApiKey(raw?: string): string {
+  const trimmed = (raw || '').trim().replace(/^["']+|["']+$/g, '').trim();
+  if (!trimmed) return '';
+  // If a Brevo MCP base64 token ({"api_key":"xkeysib-..."}) was pasted, unwrap it cleanly
+  if (trimmed.startsWith('eyJ')) {
+    try {
+      const decoded = JSON.parse(atob(trimmed)) as { api_key?: string };
+      if (typeof decoded.api_key === 'string' && decoded.api_key.trim()) {
+        return decoded.api_key.trim();
+      }
+    } catch {
+      // fall through
+    }
+  }
+  return trimmed;
+}
+
 function detectEmailProvider(env: Env): 'brevo' | 'resend' | null {
-  if (env.BREVO_API_KEY && env.BREVO_API_KEY.trim()) return 'brevo';
+  if (normalizeBrevoApiKey(env.BREVO_API_KEY)) return 'brevo';
   if (env.RESEND_API_KEY && env.RESEND_API_KEY.trim()) return 'resend';
   return null;
 }
@@ -137,11 +154,12 @@ async function sendTransactionalEmail(
   const replyTo = (env.EMAIL_REPLY_TO || DEFAULT_REPLY_TO).trim();
 
   if (provider === 'brevo') {
+    const brevoKey = normalizeBrevoApiKey(env.BREVO_API_KEY);
     const fromEmail = (env.EMAIL_FROM_ADDRESS || DEFAULT_REPLY_TO).trim();
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: {
-        'api-key': env.BREVO_API_KEY!.trim(),
+        'api-key': brevoKey,
         'Content-Type': 'application/json',
         Accept: 'application/json',
       },
@@ -156,7 +174,13 @@ async function sendTransactionalEmail(
     });
     const data = (await res.json().catch(() => ({}))) as { messageId?: string; message?: string };
     if (!res.ok) {
-      throw new Error(data.message || `Brevo returned status ${res.status}`);
+      const msg = data.message || `Brevo returned status ${res.status}`;
+      if (msg.toLowerCase().includes('key not found') || res.status === 401) {
+        throw new Error(
+          'Brevo API key was rejected. Generate a fresh API v3 key in Brevo (SMTP & API -> API Keys) and run: npx wrangler secret put BREVO_API_KEY'
+        );
+      }
+      throw new Error(msg);
     }
     return { provider: 'brevo', messageId: data.messageId };
   }
@@ -191,7 +215,8 @@ async function syncBrevoContact(
   name: string,
   marketingOptIn: boolean
 ): Promise<void> {
-  if (!env.BREVO_API_KEY || !env.BREVO_API_KEY.trim()) return;
+  const brevoKey = normalizeBrevoApiKey(env.BREVO_API_KEY);
+  if (!brevoKey) return;
   const listId = Number(env.BREVO_LIST_ID || '');
   const payload: Record<string, unknown> = {
     email,
@@ -211,7 +236,7 @@ async function syncBrevoContact(
   await fetch('https://api.brevo.com/v3/contacts', {
     method: 'POST',
     headers: {
-      'api-key': env.BREVO_API_KEY.trim(),
+      'api-key': brevoKey,
       'Content-Type': 'application/json',
       Accept: 'application/json',
     },

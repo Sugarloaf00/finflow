@@ -121,35 +121,16 @@ export function DeveloperEmailStudioCard({
     <div className="rv-bezel-shell" data-testid="developer-email-studio">
       <div className="rv-bezel-core p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <Mail className="w-4.5 h-4.5 text-[#1F513F] dark:text-[#6EE7B7] shrink-0" />
-              <h3 className="font-display text-base sm:text-lg font-extrabold text-[var(--rv-ink)]">
-                Developer Email Studio
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2">
+              <Mail className="w-4 h-4 text-[#1F513F] dark:text-[#6EE7B7] shrink-0" />
+              <h3 className="font-display text-base font-extrabold text-[var(--rv-ink)]">
+                Emails
               </h3>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#1F513F]/12 text-[#1F513F] dark:text-[#6EE7B7] text-[10.5px] font-bold">
-                Developer only
-              </span>
             </div>
-            <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed">
-              Password reset emails run live on Firebase Auth (R 0/mo). Welcome and marketing emails
-              route through your free Cloudflare Worker with Brevo (300/day free) or Resend (3,000/mo free).
+            <p className="text-xs text-[var(--rv-ink-muted)]">
+              Preview and send welcome, password reset, and user update emails.
             </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            <span className="px-2.5 py-1 rounded-full bg-[#E2EFE7] dark:bg-[#1F513F]/30 text-[#1F513F] dark:text-[#6EE7B7] text-[10.5px] font-bold">
-              Password Reset · Live
-            </span>
-            <span
-              className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold ${
-                workerConfigured
-                  ? 'bg-[#E2EFE7] dark:bg-[#1F513F]/30 text-[#1F513F] dark:text-[#6EE7B7]'
-                  : 'bg-[#FAF0D7] dark:bg-[#D89A32]/20 text-[#8A5A10] dark:text-[#F6C86E]'
-              }`}
-            >
-              {workerConfigured ? 'Email Worker · Connected' : 'Worker · Add key in .env'}
-            </span>
           </div>
         </div>
 
@@ -157,8 +138,8 @@ export function DeveloperEmailStudioCard({
         <div className="flex flex-wrap items-center gap-2 border-b border-[var(--rv-border)] pb-3">
           {(
             [
-              { id: 'marketing', label: 'Marketing Campaigns' },
-              { id: 'welcome', label: 'Thanks for Signing Up' },
+              { id: 'marketing', label: 'User Updates' },
+              { id: 'welcome', label: 'Welcome Email' },
               { id: 'password_reset', label: 'Password Reset' },
             ] as const
           ).map((item) => {
