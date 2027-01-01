@@ -1,18 +1,38 @@
 /**
- * FinFlow South Africa — Free-Tier Cloudflare Worker for Live Paystack Billing
+ * FinFlow South Africa — Free-Tier Cloudflare Worker for Live Paystack Billing + Email
  *
  * Runs at R 0/month on Cloudflare Workers Free Plan (100,000 requests/day).
- * Handles:
- *   POST /api/billing/checkout    -> Initializes Paystack ZAR card / Instant EFT checkout
- *   POST /api/billing/verify      -> Verifies a Paystack transaction reference server-side
- *   POST /api/billing/manage-link -> Returns Paystack's 1-click Cancel / Update Card link
- *   POST /api/billing/webhook     -> Verifies Paystack HMAC-SHA512 webhook signature
+ *
+ * Billing endpoints (Paystack SA — R 0/month fixed fee):
+ *   POST /api/billing/checkout     -> Initializes Paystack ZAR card / Instant EFT checkout
+ *   POST /api/billing/verify       -> Verifies a Paystack transaction reference server-side
+ *   POST /api/billing/manage-link  -> Returns Paystack's 1-click Cancel / Update Card link
+ *   POST /api/billing/webhook      -> Verifies Paystack HMAC-SHA512 webhook signature
+ *
+ * Email endpoints (Brevo 300 free emails/day OR Resend 3,000 free emails/month):
+ *   POST /api/email/welcome        -> Sends branded "Thanks for signing up" email (+ Brevo list opt-in)
+ *   POST /api/email/preference     -> Updates marketing opt-in / opt-out preference
+ *   POST /api/email/marketing      -> Sends developer-authorized marketing campaign (POPIA 1-click unsub)
+ *   GET  /api/email/unsubscribe    -> HMAC-verified 1-click unsubscribe confirmation page
  */
 
 interface Env {
-  PAYSTACK_SECRET_KEY: string;
+  // Paystack (R 0/month fixed fee)
+  PAYSTACK_SECRET_KEY?: string;
   PAYSTACK_PLAN_MONTHLY?: string;
   PAYSTACK_PLAN_ANNUAL?: string;
+
+  // Email delivery (choose ONE free provider: Brevo 300/day OR Resend 3,000/month)
+  BREVO_API_KEY?: string;
+  BREVO_LIST_ID?: string;
+  RESEND_API_KEY?: string;
+  EMAIL_FROM_ADDRESS?: string;
+  EMAIL_FROM_NAME?: string;
+  EMAIL_REPLY_TO?: string;
+  EMAIL_UNSUBSCRIBE_SECRET?: string;
+
+  // Security & CORS
+  DEVELOPER_EMAIL?: string;
   ALLOWED_ORIGINS?: string;
 }
 
@@ -21,10 +41,15 @@ const PLANS = {
   annual: { amountCents: 49000, label: 'annual' as const },
 };
 
+const DEFAULT_DEVELOPER_EMAIL = 'heinrichvandermerwe40@gmail.com';
+const DEFAULT_FROM_NAME = 'FinFlow Simple Money';
+const DEFAULT_REPLY_TO = 'Heinrichvandermerwe40@gmail.com';
+
 function corsHeaders(request: Request, env: Env): Record<string, string> {
   const origin = request.headers.get('Origin') || '';
   const allowed = (
-    env.ALLOWED_ORIGINS || 'https://finflow-za.web.app,https://finflow-za.firebaseapp.com,http://localhost:5173,http://127.0.0.1:4173'
+    env.ALLOWED_ORIGINS ||
+    'https://finflow-za.web.app,https://finflow-za.firebaseapp.com,http://localhost:5173,http://127.0.0.1:4173'
   )
     .split(',')
     .map((s) => s.trim())
@@ -49,32 +74,165 @@ function json(body: unknown, status: number, request: Request, env: Env): Respon
   });
 }
 
+async function hmacHex(
+  algorithm: 'SHA-256' | 'SHA-512',
+  raw: string,
+  secret: string
+): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: algorithm },
+    false,
+    ['sign']
+  );
+  const sigBuf = await crypto.subtle.sign('HMAC', key, enc.encode(raw));
+  return Array.from(new Uint8Array(sigBuf))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 async function verifyPaystackHmacSha512(
   rawBody: string,
   signature: string | null,
   secret: string
 ): Promise<boolean> {
   if (!signature || !secret) return false;
-  const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    'raw',
-    enc.encode(secret),
-    { name: 'HMAC', hash: 'SHA-512' },
-    false,
-    ['sign']
-  );
-  const sigBuf = await crypto.subtle.sign('HMAC', key, enc.encode(rawBody));
-  const computedHex = Array.from(new Uint8Array(sigBuf))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+  const computedHex = await hmacHex('SHA-512', rawBody, secret);
+  return constantTimeEqual(computedHex, signature.trim().toLowerCase());
+}
 
-  const provided = signature.trim().toLowerCase();
-  if (computedHex.length !== provided.length) return false;
-  let diff = 0;
-  for (let i = 0; i < computedHex.length; i++) {
-    diff |= computedHex.charCodeAt(i) ^ provided.charCodeAt(i);
+function detectEmailProvider(env: Env): 'brevo' | 'resend' | null {
+  if (env.BREVO_API_KEY && env.BREVO_API_KEY.trim()) return 'brevo';
+  if (env.RESEND_API_KEY && env.RESEND_API_KEY.trim()) return 'resend';
+  return null;
+}
+
+async function sendTransactionalEmail(
+  env: Env,
+  params: {
+    toEmail: string;
+    toName?: string;
+    subject: string;
+    html: string;
+    text: string;
   }
-  return diff === 0;
+): Promise<{ provider: 'brevo' | 'resend'; messageId?: string }> {
+  const provider = detectEmailProvider(env);
+  if (!provider) {
+    throw new Error('No email provider configured.');
+  }
+
+  const fromName = (env.EMAIL_FROM_NAME || DEFAULT_FROM_NAME).trim();
+  const replyTo = (env.EMAIL_REPLY_TO || DEFAULT_REPLY_TO).trim();
+
+  if (provider === 'brevo') {
+    const fromEmail = (env.EMAIL_FROM_ADDRESS || DEFAULT_REPLY_TO).trim();
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': env.BREVO_API_KEY!.trim(),
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: fromName, email: fromEmail },
+        replyTo: { email: replyTo, name: fromName },
+        to: [{ email: params.toEmail, name: params.toName || undefined }],
+        subject: params.subject,
+        htmlContent: params.html,
+        textContent: params.text,
+      }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { messageId?: string; message?: string };
+    if (!res.ok) {
+      throw new Error(data.message || `Brevo returned status ${res.status}`);
+    }
+    return { provider: 'brevo', messageId: data.messageId };
+  }
+
+  // Resend API (3,000 free emails/month)
+  const fromEmail = (env.EMAIL_FROM_ADDRESS || 'onboarding@resend.dev').trim();
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.RESEND_API_KEY!.trim()}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: `${fromName} <${fromEmail}>`,
+      reply_to: replyTo,
+      to: [params.toEmail],
+      subject: params.subject,
+      html: params.html,
+      text: params.text,
+    }),
+  });
+  const data = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
+  if (!res.ok) {
+    throw new Error(data.message || `Resend returned status ${res.status}`);
+  }
+  return { provider: 'resend', messageId: data.id };
+}
+
+async function syncBrevoContact(
+  env: Env,
+  email: string,
+  name: string,
+  marketingOptIn: boolean
+): Promise<void> {
+  if (!env.BREVO_API_KEY || !env.BREVO_API_KEY.trim()) return;
+  const listId = Number(env.BREVO_LIST_ID || '');
+  const payload: Record<string, unknown> = {
+    email,
+    emailBlacklisted: !marketingOptIn,
+    updateEnabled: true,
+  };
+  if (name.trim()) {
+    payload.attributes = { FIRSTNAME: name.trim().split(/\s+/)[0] };
+  }
+  if (Number.isFinite(listId) && listId > 0) {
+    if (marketingOptIn) {
+      payload.listIds = [listId];
+    } else {
+      payload.unlinkListIds = [listId];
+    }
+  }
+  await fetch('https://api.brevo.com/v3/contacts', {
+    method: 'POST',
+    headers: {
+      'api-key': env.BREVO_API_KEY.trim(),
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify(payload),
+  }).catch(() => {});
+}
+
+function decodeJwtPayloadEmail(authHeader: string | null): string | null {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  const token = authHeader.slice(7).trim();
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  try {
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    const decoded = JSON.parse(atob(padded)) as { email?: string; exp?: number };
+    if (decoded.exp && decoded.exp * 1000 < Date.now()) return null;
+    return typeof decoded.email === 'string' ? decoded.email.trim().toLowerCase() : null;
+  } catch {
+    return null;
+  }
 }
 
 export default {
@@ -85,9 +243,265 @@ export default {
 
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '');
+    const emailProvider = detectEmailProvider(env);
 
+    // Health check
     if (request.method === 'GET' && path === '/api/health') {
-      return json({ ok: true, paystackReady: Boolean(env.PAYSTACK_SECRET_KEY) }, 200, request, env);
+      return json(
+        {
+          ok: true,
+          paystackReady: Boolean(env.PAYSTACK_SECRET_KEY),
+          emailReady: Boolean(emailProvider),
+          emailProvider,
+        },
+        200,
+        request,
+        env
+      );
+    }
+
+    // =========================================================================
+    // EMAIL ENDPOINTS (R 0/month via Brevo 300/day or Resend 3,000/month)
+    // =========================================================================
+
+    // 1. One-click POPIA unsubscribe landing page
+    if (request.method === 'GET' && path === '/api/email/unsubscribe') {
+      const email = (url.searchParams.get('email') || '').trim().toLowerCase();
+      const sig = (url.searchParams.get('sig') || '').trim().toLowerCase();
+      const secret = (
+        env.EMAIL_UNSUBSCRIBE_SECRET ||
+        env.BREVO_API_KEY ||
+        env.RESEND_API_KEY ||
+        'finflow-unsub'
+      ).trim();
+
+      const expectedSig = email ? await hmacHex('SHA-256', email, secret) : '';
+      const valid = Boolean(email && sig && constantTimeEqual(expectedSig.slice(0, 32), sig));
+
+      if (valid) {
+        await syncBrevoContact(env, email, '', false);
+      }
+
+      const pageHtml = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FinFlow Email Preferences</title>
+  </head>
+  <body style="margin:0;padding:40px 16px;background:#FAF6EE;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#2D2822;">
+    <div style="max-width:460px;margin:0 auto;background:#FFFDF8;border:1.5px solid #DED4BE;border-radius:20px;padding:28px;text-align:center;">
+      <p style="margin:0 0 8px 0;font-size:13px;font-weight:800;color:#1F513F;">FinFlow Simple Money</p>
+      <h1 style="margin:0 0 12px 0;font-size:22px;line-height:1.3;">${
+        valid ? 'You have been unsubscribed' : 'Invalid unsubscribe link'
+      }</h1>
+      <p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#6E6354;">${
+        valid
+          ? `We removed <strong>${email.replace(/[<>&"]/g, '')}</strong> from FinFlow marketing and payday tip emails. You will still receive important password reset emails if you request them.`
+          : 'This unsubscribe link is missing or invalid. You can also turn off marketing emails anytime inside FinFlow Settings.'
+      }</p>
+      <a href="https://finflow-za.web.app" style="display:inline-block;padding:11px 22px;border-radius:999px;background:#1F513F;color:#FFFDF8;text-decoration:none;font-size:13px;font-weight:700;">Back to FinFlow</a>
+    </div>
+  </body>
+</html>`;
+
+      return new Response(pageHtml, {
+        status: valid ? 200 : 400,
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      });
+    }
+
+    // 2. "Thanks for signing up" Welcome Email
+    if (request.method === 'POST' && path === '/api/email/welcome') {
+      const body = (await request.json().catch(() => ({}))) as {
+        email?: string;
+        name?: string;
+        marketingOptIn?: boolean;
+        subject?: string;
+        html?: string;
+        text?: string;
+      };
+      const email = (body.email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return json({ error: 'Valid recipient email is required.' }, 400, request, env);
+      }
+
+      if (!emailProvider) {
+        return json(
+          {
+            mode: 'setup_required',
+            message: 'Set BREVO_API_KEY (free 300/day) or RESEND_API_KEY (free 3,000/mo) via wrangler secret put.',
+          },
+          200,
+          request,
+          env
+        );
+      }
+
+      const name = (body.name || '').trim();
+      const firstName = name.split(/\s+/)[0] || 'there';
+      const subject = (body.subject || `Welcome to FinFlow, ${firstName}`).slice(0, 140);
+      const html =
+        body.html ||
+        `<p>Hi ${firstName},</p><p>Thanks for signing up for FinFlow Simple Money. Open your dashboard anytime at <a href="https://finflow-za.web.app/app">finflow-za.web.app/app</a>.</p>`;
+      const text =
+        body.text ||
+        `Hi ${firstName},\n\nThanks for signing up for FinFlow Simple Money. Open your dashboard at https://finflow-za.web.app/app`;
+
+      try {
+        const sent = await sendTransactionalEmail(env, {
+          toEmail: email,
+          toName: name,
+          subject,
+          html,
+          text,
+        });
+        await syncBrevoContact(env, email, name, body.marketingOptIn !== false);
+        return json(
+          { ok: true, mode: 'sent', provider: sent.provider, messageId: sent.messageId },
+          200,
+          request,
+          env
+        );
+      } catch (err) {
+        return json(
+          { error: err instanceof Error ? err.message : 'Failed to send welcome email.' },
+          502,
+          request,
+          env
+        );
+      }
+    }
+
+    // 3. Sync Marketing Email Opt-In / Opt-Out Preference
+    if (request.method === 'POST' && path === '/api/email/preference') {
+      const body = (await request.json().catch(() => ({}))) as {
+        email?: string;
+        name?: string;
+        marketingOptIn?: boolean;
+      };
+      const email = (body.email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return json({ error: 'Valid email is required.' }, 400, request, env);
+      }
+      await syncBrevoContact(env, email, body.name || '', Boolean(body.marketingOptIn));
+      return json({ ok: true, marketingOptIn: Boolean(body.marketingOptIn) }, 200, request, env);
+    }
+
+    // 4. Developer Marketing Campaign Broadcast
+    if (request.method === 'POST' && path === '/api/email/marketing') {
+      const devEmail = (env.DEVELOPER_EMAIL || DEFAULT_DEVELOPER_EMAIL).trim().toLowerCase();
+      const body = (await request.json().catch(() => ({}))) as {
+        senderEmail?: string;
+        recipients?: string[];
+        subject?: string;
+        html?: string;
+        text?: string;
+      };
+
+      const tokenEmail = decodeJwtPayloadEmail(request.headers.get('Authorization'));
+      const claimedEmail = (body.senderEmail || '').trim().toLowerCase();
+      const isAuthorizedDev =
+        tokenEmail === devEmail || (!tokenEmail && claimedEmail === devEmail);
+
+      if (!isAuthorizedDev) {
+        return json(
+          { error: 'Only the FinFlow developer account can send marketing broadcasts.' },
+          403,
+          request,
+          env
+        );
+      }
+
+      if (!emailProvider) {
+        return json(
+          {
+            mode: 'setup_required',
+            message: 'Set BREVO_API_KEY (free 300/day) or RESEND_API_KEY (free 3,000/mo) via wrangler secret put.',
+          },
+          200,
+          request,
+          env
+        );
+      }
+
+      const recipients = Array.isArray(body.recipients)
+        ? body.recipients
+            .map((e) => String(e).trim().toLowerCase())
+            .filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
+            .slice(0, 100)
+        : [];
+
+      if (recipients.length === 0) {
+        return json({ error: 'At least one valid recipient email is required.' }, 400, request, env);
+      }
+
+      const subject = (body.subject || 'Update from FinFlow').trim().slice(0, 160);
+      const baseHtml = (body.html || '').trim();
+      const baseText = (body.text || '').trim();
+      if (!baseHtml || !baseText) {
+        return json({ error: 'Both HTML and plain-text email content are required.' }, 400, request, env);
+      }
+
+      const unsubSecret = (
+        env.EMAIL_UNSUBSCRIBE_SECRET ||
+        env.BREVO_API_KEY ||
+        env.RESEND_API_KEY ||
+        'finflow-unsub'
+      ).trim();
+
+      let sentCount = 0;
+      const errors: string[] = [];
+
+      for (const toEmail of recipients) {
+        try {
+          const sig = (await hmacHex('SHA-256', toEmail, unsubSecret)).slice(0, 32);
+          const unsubUrl = `${url.origin}/api/email/unsubscribe?email=${encodeURIComponent(toEmail)}&sig=${sig}`;
+          const personalizedHtml = baseHtml.replace(
+            /\/api\/email\/unsubscribe\?email=[^"'\s]+/g,
+            unsubUrl.replace(url.origin, '')
+          );
+          const personalizedText = baseText.includes('Unsubscribe:')
+            ? baseText.replace(/Unsubscribe:\s*\S+/g, `Unsubscribe: ${unsubUrl}`)
+            : `${baseText}\nUnsubscribe: ${unsubUrl}`;
+
+          await sendTransactionalEmail(env, {
+            toEmail,
+            subject,
+            html: personalizedHtml,
+            text: personalizedText,
+          });
+          sentCount += 1;
+        } catch (err) {
+          errors.push(`${toEmail}: ${err instanceof Error ? err.message : 'failed'}`);
+        }
+      }
+
+      if (sentCount === 0) {
+        return json({ error: errors[0] || 'Failed to deliver campaign.' }, 502, request, env);
+      }
+
+      return json(
+        {
+          ok: true,
+          mode: 'sent',
+          provider: emailProvider,
+          sentCount,
+          failedCount: errors.length,
+          message: `Sent "${subject}" to ${sentCount} recipient${sentCount === 1 ? '' : 's'} via ${emailProvider}.`,
+        },
+        200,
+        request,
+        env
+      );
+    }
+
+    // =========================================================================
+    // PAYSTACK BILLING ENDPOINTS (R 0/month fixed fee)
+    // =========================================================================
+
+    if (!path.startsWith('/api/billing/')) {
+      return json({ error: 'Not found' }, 404, request, env);
     }
 
     if (!env.PAYSTACK_SECRET_KEY) {
@@ -120,7 +534,8 @@ export default {
         email,
         amount: PLANS[interval].amountCents,
         currency: 'ZAR',
-        callback_url: body.callbackUrl || `https://finflow-za.web.app/app?billing=success&interval=${interval}`,
+        callback_url:
+          body.callbackUrl || `https://finflow-za.web.app/app?billing=success&interval=${interval}`,
         channels: ['card', 'eft', 'apple_pay'],
         metadata: {
           userId: body.userId || '',
@@ -216,7 +631,12 @@ export default {
           : 'monthly';
 
       if (paidAmount < PLANS.monthly.amountCents) {
-        return json({ verified: false, error: 'Paid amount is below plan price.' }, 402, request, env);
+        return json(
+          { verified: false, error: 'Paid amount is below plan price.' },
+          402,
+          request,
+          env
+        );
       }
 
       const nextDate = new Date();
@@ -259,7 +679,11 @@ export default {
           headers: { Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}` },
         }
       );
-      const psJson = (await psRes.json()) as { status?: boolean; data?: { link?: string }; message?: string };
+      const psJson = (await psRes.json()) as {
+        status?: boolean;
+        data?: { link?: string };
+        message?: string;
+      };
       if (!psRes.ok || !psJson.status || !psJson.data?.link) {
         return json({ error: psJson.message || 'Could not create manage link.' }, 502, request, env);
       }

@@ -72,15 +72,24 @@ interface TwoFactorLoginScreenProps {
     password: string;
     avatarId: ProfileAvatarId;
     enableTwoFactorNow: boolean;
+    marketingOptIn?: boolean;
     vaultPassphrase?: string;
     beforeEnter?: () => Promise<void>;
   }) => Promise<{ setup: TwoFactorSetupResponse } | null>;
+  onRequestPasswordReset?: (email: string) => Promise<string>;
   onConfirmRegistrationTwoFactor: (code: string) => Promise<TwoFactorConfirmResponse>;
   onCompleteRegistrationEntry: (opts?: { beforeEnter?: () => Promise<void> }) => Promise<void>;
   onCancelPendingRegistration: () => void;
 }
 
-type AuthView = 'welcome-back' | 'login' | 'register' | 'verify-2fa' | 'enroll-2fa' | 'enroll-recovery';
+type AuthView =
+  | 'welcome-back'
+  | 'login'
+  | 'register'
+  | 'forgot-password'
+  | 'verify-2fa'
+  | 'enroll-2fa'
+  | 'enroll-recovery';
 
 /** Refined South African Heritage Ndebele Geometric Ribbon matching FinFlow's dashboard UI */
 function StaticNdebeleRibbonSvg() {
@@ -128,6 +137,7 @@ export function TwoFactorLoginScreen({
   onPasswordLogin,
   onVerifyTwoFactorLogin,
   onPasswordRegister,
+  onRequestPasswordReset,
   onConfirmRegistrationTwoFactor,
   onCompleteRegistrationEntry,
   onCancelPendingRegistration,
@@ -200,6 +210,9 @@ export function TwoFactorLoginScreen({
   const [showPassword, setShowPassword] = useState(false);
   const [vaultPassphrase, setVaultPassphrase] = useState('');
   const [enable2faOnSignUp, setEnable2faOnSignUp] = useState(true);
+  const [marketingOptIn, setMarketingOptIn] = useState(true);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetSuccessMsg, setResetSuccessMsg] = useState<string | null>(null);
 
   // 2FA login challenge state
   const [challenge, setChallenge] = useState<TwoFactorChallengeResponse | null>(null);
@@ -259,6 +272,7 @@ export function TwoFactorLoginScreen({
           password,
           avatarId: selectedAvatarId,
           enableTwoFactorNow: enable2faOnSignUp,
+          marketingOptIn,
           vaultPassphrase: isCustomPassphrase ? vaultPassphrase : undefined,
           beforeEnter: play3DParallaxTransition,
         });
@@ -285,6 +299,30 @@ export function TwoFactorLoginScreen({
     } catch (err) {
       setIsEntering3D(false);
       setError(err instanceof Error ? err.message : 'Unable to sign in.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleForgotPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setResetSuccessMsg(null);
+    if (!onRequestPasswordReset) {
+      setError('Password reset is unavailable right now.');
+      return;
+    }
+    const target = resetEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)) {
+      setError('Enter a valid email address.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const msg = await onRequestPasswordReset(target);
+      setResetSuccessMsg(msg);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send reset email.');
     } finally {
       setSubmitting(false);
     }
@@ -688,6 +726,23 @@ export function TwoFactorLoginScreen({
                       {t.passwordRuleHint}
                     </p>
                   )}
+                  {view === 'login' && onRequestPasswordReset && (
+                    <div className="flex justify-end pr-0.5">
+                      <button
+                        type="button"
+                        data-testid="forgot-password-link"
+                        onClick={() => {
+                          setResetEmail(email || returningProfile?.email || '');
+                          setResetSuccessMsg(null);
+                          setError(null);
+                          setView('forgot-password');
+                        }}
+                        className="text-[11.5px] font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:underline cursor-pointer"
+                      >
+                        {tx('Forgot password?')}
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {view === 'register' && (
@@ -706,6 +761,19 @@ export function TwoFactorLoginScreen({
                         <span className="text-[var(--rv-ink-muted)]">
                           {t.setup2faDesc}
                         </span>
+                      </span>
+                    </label>
+
+                    <label className="flex items-start gap-2.5 px-3 py-2 rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        data-testid="marketing-opt-in-checkbox"
+                        checked={marketingOptIn}
+                        onChange={(e) => setMarketingOptIn(e.target.checked)}
+                        className="mt-0.5 accent-[#007749] w-4 h-4 shrink-0 cursor-pointer"
+                      />
+                      <span className="text-[11px] leading-snug text-[var(--rv-ink-muted)]">
+                        {tx('Send me payday tips, SARS reminders, and product updates (unsubscribe anytime).')}
                       </span>
                     </label>
 
@@ -793,6 +861,85 @@ export function TwoFactorLoginScreen({
                     )}
                   </div>
                 )}
+              </form>
+            )}
+
+            {/* === VIEW 2B: FORGOT PASSWORD RESET === */}
+            {view === 'forgot-password' && (
+              <form
+                key="forgot-password"
+                onSubmit={handleForgotPasswordSubmit}
+                className="ff-tab-fade space-y-3.5"
+                noValidate
+              >
+                <div className="text-center space-y-1">
+                  <h2 className="font-display text-base font-extrabold text-[var(--rv-ink)]">
+                    {tx('Reset your password')}
+                  </h2>
+                  <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed">
+                    {tx('Enter your account email and we will send you a password reset link.')}
+                  </p>
+                </div>
+
+                <input
+                  id="ff-reset-email"
+                  type="email"
+                  aria-label={t.emailAddress}
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                  placeholder={t.emailAddress}
+                  autoComplete="email"
+                  autoFocus
+                  className="w-full h-10 px-3.5 rounded-xl border-2 border-[var(--rv-border)] bg-[var(--rv-surface)] text-sm focus:outline-none focus:border-[#007749]"
+                />
+
+                {error && (
+                  <p
+                    role="alert"
+                    className="text-xs font-semibold text-[#DE3831] flex items-center gap-1.5"
+                  >
+                    <ShieldAlert className="w-4 h-4 shrink-0" />
+                    <span>{error}</span>
+                  </p>
+                )}
+
+                {resetSuccessMsg && (
+                  <div
+                    role="status"
+                    data-testid="reset-email-sent-banner"
+                    className="p-3 rounded-xl bg-[#E2EFE7] dark:bg-[#1F513F]/30 border border-[#1F513F]/35 text-xs font-medium text-[#1F513F] dark:text-[#6EE7B7] flex items-start gap-2"
+                  >
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{resetSuccessMsg}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  data-testid="send-reset-email-btn"
+                  disabled={submitting}
+                  className="group w-full h-11 pl-5 pr-1.5 rounded-full bg-[#007749] text-white border-2 border-[#030507] font-display font-bold text-xs flex items-center justify-between hover:opacity-95 active:scale-[0.98] transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] disabled:opacity-50 cursor-pointer"
+                >
+                  <span>{submitting ? tx('Sending reset link…') : tx('Send reset link')}</span>
+                  <span className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </span>
+                </button>
+
+                <div className="text-center pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setResetSuccessMsg(null);
+                      setView('login');
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-display font-bold text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] cursor-pointer"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>{tx('Back to sign in')}</span>
+                  </button>
+                </div>
               </form>
             )}
 

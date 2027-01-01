@@ -99,6 +99,12 @@ import {
 } from './components/ProfileAvatarPicker';
 import { preloadAllAppImages } from './lib/preloadAssets';
 import {
+  loadMarketingOptIn,
+  requestPasswordResetEmail,
+  syncMarketingPreference,
+  triggerWelcomeEmail,
+} from './lib/emailClient';
+import {
   fetchLiveSaTaxRules,
   loadInitialSaTaxRules,
   type TaxRulesSource,
@@ -291,6 +297,7 @@ export default function App({
   const [paydayDay, setPaydayDay] = useState<PaydayCycleDay>(() => loadPaydayCycleDay());
   const [showPaydayModal, setShowPaydayModal] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
+  const [marketingOptIn, setMarketingOptIn] = useState<boolean>(() => loadMarketingOptIn());
   const [subscription, setSubscription] = useState<SubscriptionRecord>(() =>
     loadStoredSubscription()
   );
@@ -1293,23 +1300,50 @@ export default function App({
     });
   };
 
+  const handleRequestPasswordReset = async (email: string): Promise<string> => {
+    const result = await requestPasswordResetEmail(email);
+    return result.message;
+  };
+
+  const handleToggleMarketingOptIn = async (next: boolean): Promise<void> => {
+    setMarketingOptIn(next);
+    const email = jwtSession?.user?.email ?? authUser?.email ?? '';
+    const name = jwtSession?.user?.name ?? authUser?.displayName ?? '';
+    await syncMarketingPreference({ email, name, optIn: next });
+    flashBanner(
+      next
+        ? 'Subscribed to FinFlow payday tips and updates.'
+        : 'Unsubscribed from FinFlow marketing emails.'
+    );
+  };
+
   const handleGatePasswordRegister = async (input: {
     name: string;
     email: string;
     password: string;
     avatarId: ProfileAvatarId;
     enableTwoFactorNow: boolean;
+    marketingOptIn?: boolean;
     vaultPassphrase?: string;
     beforeEnter?: () => Promise<void>;
   }): Promise<{ setup: TwoFactorSetupResponse } | null> => {
     setProfileAvatarId(input.avatarId);
     saveStoredProfileAvatar(input.avatarId);
+    const optIn = input.marketingOptIn ?? true;
+    setMarketingOptIn(optIn);
     const session = await registerJwtAccount({
       name: input.name,
       email: input.email,
       password: input.password,
       avatarId: input.avatarId,
     });
+
+    // Fire-and-forget "Thanks for signing up" welcome email (never blocks account creation)
+    void triggerWelcomeEmail({
+      email: input.email,
+      name: input.name,
+      marketingOptIn: optIn,
+    }).catch(() => {});
 
     if (input.enableTwoFactorNow) {
       const setup = await beginTwoFactorSetup(session.accessToken);
@@ -2186,6 +2220,7 @@ export default function App({
         onPasswordLogin={handleGatePasswordLogin}
         onVerifyTwoFactorLogin={handleGateVerifyTwoFactorLogin}
         onPasswordRegister={handleGatePasswordRegister}
+        onRequestPasswordReset={handleRequestPasswordReset}
         onConfirmRegistrationTwoFactor={handleConfirmRegistrationTwoFactor}
         onCompleteRegistrationEntry={handleCompleteRegistrationEntry}
         onCancelPendingRegistration={handleCancelPendingRegistration}
@@ -2378,6 +2413,9 @@ export default function App({
               onSyncEncryptedVault={handleSyncEncryptedVault}
               onLogoutJwt={handleLogoutJwtOnly}
               onOpenTerms={() => setShowTermsModal(true)}
+              onRequestPasswordReset={handleRequestPasswordReset}
+              marketingOptIn={marketingOptIn}
+              onToggleMarketingOptIn={handleToggleMarketingOptIn}
             />
           )}
         </Suspense>

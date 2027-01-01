@@ -43,6 +43,7 @@ import {
   isDeveloperAccount,
   type SubscriptionRecord,
 } from '../config/subscriptionPlans';
+import { DeveloperEmailStudioCard } from './DeveloperEmailStudioCard';
 
 interface SecurityVaultPanelProps {
   meta: VaultMeta;
@@ -83,6 +84,9 @@ interface SecurityVaultPanelProps {
   onSyncEncryptedVault: () => Promise<void>;
   onLogoutJwt: () => Promise<void>;
   onOpenTerms?: () => void;
+  onRequestPasswordReset?: (email: string) => Promise<string>;
+  marketingOptIn?: boolean;
+  onToggleMarketingOptIn?: (next: boolean) => Promise<void>;
 }
 
 type TwoFactorPanelMode = 'idle' | 'setup' | 'recovery' | 'regen' | 'disable';
@@ -110,6 +114,9 @@ export function SecurityVaultPanel({
   onExportJson,
   onCloudAuthAction,
   onOpenTerms,
+  onRequestPasswordReset,
+  marketingOptIn = true,
+  onToggleMarketingOptIn,
 }: SecurityVaultPanelProps) {
   const { lang, locale, option: activeLangOption, t, tx, setLanguage } = useI18n();
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -165,6 +172,10 @@ export function SecurityVaultPanel({
   const [tfaError, setTfaError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
   const [copiedRecovery, setCopiedRecovery] = useState(false);
+  const [sendingReset, setSendingReset] = useState(false);
+  const [resetEmailNotice, setResetEmailNotice] = useState<string | null>(null);
+  const [resetEmailError, setResetEmailError] = useState<string | null>(null);
+  const [savingMarketing, setSavingMarketing] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -340,6 +351,127 @@ export function SecurityVaultPanel({
           />
         </div>
       </div>
+
+      {/* Email, Password Reset & Marketing Preferences Card */}
+      {(() => {
+        const accountEmail = jwtSession?.user?.email ?? userEmail ?? '';
+        const canReset = Boolean(onRequestPasswordReset && accountEmail);
+        return (
+          <div className="rv-bezel-shell" data-testid="settings-email-card">
+            <div className="rv-bezel-core p-5 sm:p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 font-display font-extrabold text-base text-[var(--rv-ink)]">
+                    <Mail className="w-4.5 h-4.5 text-[#1F513F] dark:text-[#6EE7B7] shrink-0" />
+                    <span>{tx('Email & Password')}</span>
+                  </div>
+                  <p className="text-xs text-[var(--rv-ink-muted)] leading-relaxed">
+                    {accountEmail
+                      ? `${accountEmail}`
+                      : tx('Sign in with your email address to reset your password or manage email preferences.')}
+                  </p>
+                </div>
+
+                {canReset && (
+                  <button
+                    type="button"
+                    data-testid="settings-send-reset-btn"
+                    disabled={sendingReset}
+                    onClick={async () => {
+                      if (!onRequestPasswordReset || !accountEmail) return;
+                      setSendingReset(true);
+                      setResetEmailError(null);
+                      setResetEmailNotice(null);
+                      try {
+                        const msg = await onRequestPasswordReset(accountEmail);
+                        setResetEmailNotice(msg);
+                      } catch (err) {
+                        setResetEmailError(
+                          err instanceof Error ? err.message : 'Could not send reset email.'
+                        );
+                      } finally {
+                        setSendingReset(false);
+                      }
+                    }}
+                    className="h-9 px-4 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] inline-flex items-center gap-1.5 hover:border-[#1F513F] transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap self-start sm:self-auto"
+                  >
+                    <KeyRound className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7]" />
+                    <span>
+                      {sendingReset ? tx('Sending reset link…') : tx('Send Password Reset Email')}
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {resetEmailNotice && (
+                <div
+                  role="status"
+                  className="px-3.5 py-2.5 rounded-xl bg-[#E2EFE7] dark:bg-[#1F513F]/30 border border-[#1F513F]/35 text-xs font-medium text-[#1F513F] dark:text-[#6EE7B7] flex items-center gap-2"
+                >
+                  <AnimatedCheckmark size="sm" />
+                  <span>{resetEmailNotice}</span>
+                </div>
+              )}
+
+              {resetEmailError && (
+                <p role="alert" className="text-xs font-semibold text-[#C94A4A] flex items-center gap-1.5">
+                  <ShieldAlert className="w-4 h-4 shrink-0" />
+                  <span>{resetEmailError}</span>
+                </p>
+              )}
+
+              {onToggleMarketingOptIn && (
+                <div className="pt-3 border-t border-[var(--rv-border)] flex items-center justify-between gap-4">
+                  <div className="space-y-0.5">
+                    <p className="font-display text-xs font-extrabold text-[var(--rv-ink)]">
+                      {tx('Payday tips, SARS reminders & product updates')}
+                    </p>
+                    <p className="text-[11.5px] text-[var(--rv-ink-muted)]">
+                      {tx('Receive helpful monthly FinFlow tips by email. You can turn this off anytime.')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={marketingOptIn}
+                    aria-label="Toggle marketing emails"
+                    data-testid="settings-marketing-toggle"
+                    disabled={savingMarketing}
+                    onClick={async () => {
+                      setSavingMarketing(true);
+                      try {
+                        await onToggleMarketingOptIn(!marketingOptIn);
+                      } finally {
+                        setSavingMarketing(false);
+                      }
+                    }}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors cursor-pointer disabled:opacity-50 ${
+                      marketingOptIn
+                        ? 'bg-[#1F513F] border-[#1F513F]'
+                        : 'bg-[var(--rv-surface)] border-[var(--rv-border)]'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                        marketingOptIn ? 'translate-x-5.5' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Developer-Only Email & Marketing Campaign Studio */}
+      {isDeveloperAccount(jwtSession?.user?.email ?? userEmail) && (
+        <DeveloperEmailStudioCard
+          developerEmail={jwtSession?.user?.email ?? userEmail ?? 'Heinrichvandermerwe40@gmail.com'}
+          developerName={jwtSession?.user?.name ?? 'Heinrich'}
+          accessToken={jwtSession?.accessToken ?? null}
+        />
+      )}
 
       {/* Two-Factor Authentication (2FA) Security Card */}
       <div className="rv-bezel-shell" data-testid="settings-2fa-card">
