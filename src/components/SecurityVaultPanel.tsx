@@ -44,6 +44,7 @@ import {
   type SubscriptionRecord,
 } from '../config/subscriptionPlans';
 import { DeveloperEmailStudioCard } from './DeveloperEmailStudioCard';
+import { BRAND_SUPPORT_EMAIL } from '../config/brandContact';
 
 interface SecurityVaultPanelProps {
   meta: VaultMeta;
@@ -1278,7 +1279,7 @@ export function SecurityVaultPanel({
               </a>
 
               <a
-                href="mailto:Heinrichvandermerwe40@gmail.com?subject=FinFlow%20Support"
+                href={`mailto:${BRAND_SUPPORT_EMAIL}?subject=FinFlow%20Support`}
                 data-testid="settings-support-email"
                 className="h-9 px-3.5 rounded-full border-[1.5px] border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] inline-flex items-center gap-2 hover:border-[#1F513F] transition-colors whitespace-nowrap"
               >

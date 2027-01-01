@@ -30,6 +30,14 @@ interface Env {
   EMAIL_FROM_NAME?: string;
   EMAIL_REPLY_TO?: string;
   EMAIL_UNSUBSCRIBE_SECRET?: string;
+  AUTO_EMAILS_ENABLED?: string;
+
+  // Optional free official Meta Graph API (Instagram + Facebook Page) & WhatsApp Cloud API
+  META_PAGE_ACCESS_TOKEN?: string;
+  META_PAGE_ID?: string;
+  META_IG_ACCOUNT_ID?: string;
+  WHATSAPP_ACCESS_TOKEN?: string;
+  WHATSAPP_PHONE_NUMBER_ID?: string;
 
   // Security & CORS
   DEVELOPER_EMAIL?: string;
@@ -43,7 +51,7 @@ const PLANS = {
 
 const DEFAULT_DEVELOPER_EMAIL = 'heinrichvandermerwe40@gmail.com';
 const DEFAULT_FROM_NAME = 'FinFlow Simple Money';
-const DEFAULT_REPLY_TO = 'Heinrichvandermerwe40@gmail.com';
+const DEFAULT_BRAND_EMAIL = 'hello@finflow.co.za';
 
 function corsHeaders(request: Request, env: Env): Record<string, string> {
   const origin = request.headers.get('Origin') || '';
@@ -151,11 +159,11 @@ async function sendTransactionalEmail(
   }
 
   const fromName = (env.EMAIL_FROM_NAME || DEFAULT_FROM_NAME).trim();
-  const replyTo = (env.EMAIL_REPLY_TO || DEFAULT_REPLY_TO).trim();
+  const replyTo = (env.EMAIL_REPLY_TO || DEFAULT_BRAND_EMAIL).trim();
 
   if (provider === 'brevo') {
     const brevoKey = normalizeBrevoApiKey(env.BREVO_API_KEY);
-    const fromEmail = (env.EMAIL_FROM_ADDRESS || DEFAULT_REPLY_TO).trim();
+    const fromEmail = (env.EMAIL_FROM_ADDRESS || DEFAULT_BRAND_EMAIL).trim();
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: {
@@ -270,19 +278,259 @@ export default {
     const path = url.pathname.replace(/\/+$/, '');
     const emailProvider = detectEmailProvider(env);
 
-    // Health check
-    if (request.method === 'GET' && path === '/api/health') {
+    // Health & 24/7 Growth Hub Status
+    if (request.method === 'GET' && (path === '/api/health' || path === '/api/growth/status')) {
       return json(
         {
           ok: true,
           paystackReady: Boolean(env.PAYSTACK_SECRET_KEY),
           emailReady: Boolean(emailProvider),
           emailProvider,
+          fromEmail: (env.EMAIL_FROM_ADDRESS || DEFAULT_BRAND_EMAIL).trim(),
+          cronSchedule: 'Daily 09:00 SAST (24/7 Cloudflare Edge)',
+          autoEmailsEnabled: String(env.AUTO_EMAILS_ENABLED || '').toLowerCase() === 'true',
+          channels: {
+            crm: Boolean(normalizeBrevoApiKey(env.BREVO_API_KEY)),
+            email: Boolean(emailProvider),
+            facebook: Boolean(env.META_PAGE_ACCESS_TOKEN && env.META_PAGE_ID),
+            instagram: Boolean(env.META_PAGE_ACCESS_TOKEN && env.META_IG_ACCOUNT_ID),
+            whatsapp: Boolean(env.WHATSAPP_ACCESS_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID),
+          },
         },
         200,
         request,
         env
       );
+    }
+
+    // =========================================================================
+    // LIGHTWEIGHT 24/7 CRM, SOCIAL & WHATSAPP ENDPOINTS (Developer only)
+    // =========================================================================
+
+    const checkDevAuth = (claimedEmail?: string): boolean => {
+      const devEmail = (env.DEVELOPER_EMAIL || DEFAULT_DEVELOPER_EMAIL).trim().toLowerCase();
+      const tokenEmail = decodeJwtPayloadEmail(request.headers.get('Authorization'));
+      const claimed = (claimedEmail || '').trim().toLowerCase();
+      return tokenEmail === devEmail || (!tokenEmail && claimed === devEmail);
+    };
+
+    // CRM: List contacts
+    if (request.method === 'GET' && path === '/api/crm/contacts') {
+      if (!checkDevAuth(url.searchParams.get('senderEmail') || '')) {
+        return json({ error: 'Developer access required.' }, 403, request, env);
+      }
+      const brevoKey = normalizeBrevoApiKey(env.BREVO_API_KEY);
+      if (!brevoKey) {
+        return json({ contacts: [], provider: null }, 200, request, env);
+      }
+      const res = await fetch('https://api.brevo.com/v3/contacts?limit=100&sort=desc', {
+        headers: { 'api-key': brevoKey, Accept: 'application/json' },
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        contacts?: Array<{
+          id?: number;
+          email?: string;
+          emailBlacklisted?: boolean;
+          createdAt?: string;
+          attributes?: Record<string, unknown>;
+        }>;
+        message?: string;
+      };
+      if (!res.ok) {
+        return json({ error: data.message || `CRM returned status ${res.status}` }, 502, request, env);
+      }
+      const contacts = (data.contacts || []).map((c) => ({
+        id: String(c.id ?? c.email ?? ''),
+        email: String(c.email ?? ''),
+        name: String(c.attributes?.FIRSTNAME || c.attributes?.NAME || ''),
+        whatsapp: String(c.attributes?.WHATSAPP || c.attributes?.SMS || ''),
+        stage: String(c.attributes?.STAGE || 'Lead'),
+        subscribed: !c.emailBlacklisted,
+        createdAt: c.createdAt || '',
+      }));
+      return json({ contacts, provider: 'brevo' }, 200, request, env);
+    }
+
+    // CRM: Add or update contact
+    if (request.method === 'POST' && path === '/api/crm/contacts') {
+      const body = (await request.json().catch(() => ({}))) as {
+        senderEmail?: string;
+        email?: string;
+        name?: string;
+        whatsapp?: string;
+        stage?: string;
+        subscribed?: boolean;
+      };
+      if (!checkDevAuth(body.senderEmail)) {
+        return json({ error: 'Developer access required.' }, 403, request, env);
+      }
+      const email = (body.email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return json({ error: 'Valid contact email is required.' }, 400, request, env);
+      }
+      const brevoKey = normalizeBrevoApiKey(env.BREVO_API_KEY);
+      if (!brevoKey) {
+        return json({ mode: 'setup_required', message: 'Connect Brevo API key to sync CRM contacts.' }, 200, request, env);
+      }
+      const attributes: Record<string, string> = {};
+      if (body.name?.trim()) attributes.FIRSTNAME = body.name.trim();
+      if (body.whatsapp?.trim()) attributes.WHATSAPP = body.whatsapp.trim();
+      if (body.stage?.trim()) attributes.STAGE = body.stage.trim();
+
+      const res = await fetch('https://api.brevo.com/v3/contacts', {
+        method: 'POST',
+        headers: {
+          'api-key': brevoKey,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          email,
+          attributes,
+          emailBlacklisted: body.subscribed === false,
+          updateEnabled: true,
+        }),
+      });
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => ({}))) as { message?: string };
+        return json({ error: errData.message || `Could not save contact (${res.status}).` }, 502, request, env);
+      }
+      return json({ ok: true, email }, 200, request, env);
+    }
+
+    // Social: Publish directly to Facebook Page & Instagram Business (Meta Graph API — R 0)
+    if (request.method === 'POST' && path === '/api/social/publish') {
+      const body = (await request.json().catch(() => ({}))) as {
+        senderEmail?: string;
+        platform?: 'facebook' | 'instagram';
+        caption?: string;
+        imageUrl?: string;
+      };
+      if (!checkDevAuth(body.senderEmail)) {
+        return json({ error: 'Developer access required.' }, 403, request, env);
+      }
+      const caption = (body.caption || '').trim();
+      if (!caption) {
+        return json({ error: 'Post text is required.' }, 400, request, env);
+      }
+      const token = (env.META_PAGE_ACCESS_TOKEN || '').trim();
+      if (!token) {
+        return json(
+          {
+            mode: 'setup_required',
+            message: 'Add META_PAGE_ACCESS_TOKEN to publish directly to Facebook & Instagram. See GROWTH_HUB_247_SETUP.md.',
+          },
+          200,
+          request,
+          env
+        );
+      }
+
+      if (body.platform === 'facebook') {
+        const pageId = (env.META_PAGE_ID || '').trim();
+        if (!pageId) {
+          return json({ mode: 'setup_required', message: 'Set META_PAGE_ID in Cloudflare Worker.' }, 200, request, env);
+        }
+        const fbRes = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/feed`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: caption, access_token: token }),
+        });
+        const fbData = (await fbRes.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
+        if (!fbRes.ok || !fbData.id) {
+          return json({ error: fbData.error?.message || 'Facebook publish failed.' }, 502, request, env);
+        }
+        return json({ ok: true, mode: 'published', platform: 'facebook', postId: fbData.id }, 200, request, env);
+      }
+
+      if (body.platform === 'instagram') {
+        const igId = (env.META_IG_ACCOUNT_ID || '').trim();
+        const imageUrl = (body.imageUrl || '').trim();
+        if (!igId) {
+          return json({ mode: 'setup_required', message: 'Set META_IG_ACCOUNT_ID in Cloudflare Worker.' }, 200, request, env);
+        }
+        if (!imageUrl) {
+          return json({ error: 'Instagram requires a public image URL.' }, 400, request, env);
+        }
+        const createRes = await fetch(
+          `https://graph.facebook.com/v21.0/${encodeURIComponent(igId)}/media`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image_url: imageUrl, caption, access_token: token }),
+          }
+        );
+        const createData = (await createRes.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
+        if (!createRes.ok || !createData.id) {
+          return json({ error: createData.error?.message || 'Instagram media upload failed.' }, 502, request, env);
+        }
+        const pubRes = await fetch(
+          `https://graph.facebook.com/v21.0/${encodeURIComponent(igId)}/media_publish`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ creation_id: createData.id, access_token: token }),
+          }
+        );
+        const pubData = (await pubRes.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
+        if (!pubRes.ok || !pubData.id) {
+          return json({ error: pubData.error?.message || 'Instagram publish failed.' }, 502, request, env);
+        }
+        return json({ ok: true, mode: 'published', platform: 'instagram', postId: pubData.id }, 200, request, env);
+      }
+
+      return json({ error: 'Unsupported social platform.' }, 400, request, env);
+    }
+
+    // WhatsApp Business Cloud API (Meta — 1,000 free service replies/mo)
+    if (request.method === 'POST' && path === '/api/whatsapp/send') {
+      const body = (await request.json().catch(() => ({}))) as {
+        senderEmail?: string;
+        toPhone?: string;
+        message?: string;
+      };
+      if (!checkDevAuth(body.senderEmail)) {
+        return json({ error: 'Developer access required.' }, 403, request, env);
+      }
+      const waToken = (env.WHATSAPP_ACCESS_TOKEN || '').trim();
+      const phoneId = (env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+      if (!waToken || !phoneId) {
+        return json(
+          {
+            mode: 'setup_required',
+            message: 'Add WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID to send via WhatsApp Cloud API.',
+          },
+          200,
+          request,
+          env
+        );
+      }
+      const to = (body.toPhone || '').replace(/[^\d]/g, '');
+      const text = (body.message || '').trim();
+      if (to.length < 10 || !text) {
+        return json({ error: 'Valid phone number (e.g. 27815349663) and message are required.' }, 400, request, env);
+      }
+      const waRes = await fetch(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(phoneId)}/messages`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${waToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            messaging_product: 'whatsapp',
+            to,
+            type: 'text',
+            text: { body: text },
+          }),
+        }
+      );
+      const waData = (await waRes.json().catch(() => ({}))) as { error?: { message?: string } };
+      if (!waRes.ok) {
+        return json({ error: waData.error?.message || 'WhatsApp send failed.' }, 502, request, env);
+      }
+      return json({ ok: true, mode: 'sent' }, 200, request, env);
     }
 
     // =========================================================================
@@ -727,5 +975,66 @@ export default {
     }
 
     return json({ error: 'Not found' }, 404, request, env);
+  },
+
+  /**
+   * 24/7 Scheduled Automation Runner (Cloudflare Cron: Daily 09:00 SAST / 07:00 UTC)
+   * Runs automatically on Cloudflare's edge even when your computer is turned off.
+   */
+  async scheduled(_controller: unknown, env: Env): Promise<void> {
+    if (String(env.AUTO_EMAILS_ENABLED || '').toLowerCase() !== 'true') {
+      return;
+    }
+    const brevoKey = normalizeBrevoApiKey(env.BREVO_API_KEY);
+    if (!brevoKey) return;
+
+    const now = new Date();
+    const dayOfMonth = now.getUTCDate();
+    const month = now.getUTCMonth() + 1; // 1-12
+
+    // Fetch opted-in contacts
+    const res = await fetch('https://api.brevo.com/v3/contacts?limit=100', {
+      headers: { 'api-key': brevoKey, Accept: 'application/json' },
+    }).catch(() => null);
+    if (!res || !res.ok) return;
+
+    const data = (await res.json().catch(() => ({}))) as {
+      contacts?: Array<{
+        email?: string;
+        emailBlacklisted?: boolean;
+        createdAt?: string;
+        attributes?: Record<string, unknown>;
+      }>;
+    };
+    const activeContacts = (data.contacts || []).filter((c) => c.email && !c.emailBlacklisted);
+    if (activeContacts.length === 0) return;
+
+    // 1. Monthly 25th Payday Check-In
+    if (dayOfMonth === 25) {
+      for (const c of activeContacts) {
+        const first = String(c.attributes?.FIRSTNAME || 'there').split(/\s+/)[0] || 'there';
+        await sendTransactionalEmail(env, {
+          toEmail: c.email!,
+          toName: first,
+          subject: 'Payday check-in: see what is left after debit orders',
+          html: `<p>Hi ${first},</p><p>Payday is here. Open FinFlow for five minutes to check your debit orders and see what is left for the month.</p><p><a href="https://finflow-za.web.app/app">Open FinFlow</a></p>`,
+          text: `Hi ${first},\n\nPayday is here. Open FinFlow to check your debit orders and see what is left for the month: https://finflow-za.web.app/app`,
+        }).catch(() => {});
+      }
+    }
+
+    // 2. February SARS R 46,000 TFSA Deadline Reminder (1 Feb & 15 Feb)
+    if (month === 2 && (dayOfMonth === 1 || dayOfMonth === 15)) {
+      for (const c of activeContacts) {
+        const first = String(c.attributes?.FIRSTNAME || 'there').split(/\s+/)[0] || 'there';
+        await sendTransactionalEmail(env, {
+          toEmail: c.email!,
+          toName: first,
+          subject: 'Check your R 46,000 tax-free cap before 28 February',
+          html: `<p>Hi ${first},</p><p>South Africa's 2026/27 tax year ends on 28 February. Check your R 46,000 tax-free savings room in FinFlow so you stay within the limit.</p><p><a href="https://finflow-za.web.app/app">Check my tax-free limit</a></p>`,
+          text: `Hi ${first},\n\nSouth Africa's 2026/27 tax year ends on 28 February. Check your R 46,000 tax-free savings room in FinFlow: https://finflow-za.web.app/app`,
+        }).catch(() => {});
+      }
+    }
   },
 };

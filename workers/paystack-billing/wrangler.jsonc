@@ -3,7 +3,14 @@
   "name": "finflow-paystack-billing",
   "main": "src/index.ts",
   "compatibility_date": "2026-01-01",
+  "triggers": {
+    "crons": ["0 7 * * *"]
+  },
   "vars": {
-    "ALLOWED_ORIGINS": "https://finflow-za.web.app,https://finflow-za.firebaseapp.com,http://localhost:5173"
+    "ALLOWED_ORIGINS": "https://finflow-za.web.app,https://finflow-za.firebaseapp.com,http://localhost:5173",
+    "EMAIL_FROM_NAME": "FinFlow Simple Money",
+    "EMAIL_FROM_ADDRESS": "hello@finflow.co.za",
+    "EMAIL_REPLY_TO": "hello@finflow.co.za",
+    "AUTO_EMAILS_ENABLED": "false"
   }
 }

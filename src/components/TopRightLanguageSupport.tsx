@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Mail, MessageCircle, Phone } from 'lucide-react';
 import { LANGUAGE_OPTIONS, useI18n, type LanguageOption } from '../utils/i18n';
+import { BRAND_SUPPORT_EMAIL } from '../config/brandContact';
 
 interface TopRightLanguageSupportProps {
   /** 'floating' sits in the top-right corner of full-bleed screens (Sign Up); 'inline' sits inside bars */
@@ -200,7 +201,7 @@ export function TopRightLanguageSupport({
                 </a>
 
                 <a
-                  href="mailto:Heinrichvandermerwe40@gmail.com?subject=FinFlow%20Support"
+                  href={`mailto:${BRAND_SUPPORT_EMAIL}?subject=FinFlow%20Support`}
                   onClick={() => setOpenMenu(null)}
                   className="w-full h-8.5 px-3 rounded-xl border border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-semibold text-[var(--rv-ink)] flex items-center gap-2 hover:border-[#1F513F] transition-colors"
                 >

@@ -18,6 +18,7 @@ import { DEFAULT_SA_TAX_RULES } from '../config/saTaxRules';
 import { TermsAndConditionsModal } from './TermsAndConditionsModal';
 import { LandingDashboardPreview } from './LandingDashboardPreview';
 import { useI18n } from '../utils/i18n';
+import { BRAND_SUPPORT_EMAIL } from '../config/brandContact';
 import {
   CategorySugarbirdBasketScene,
   NdebeleBeadStrip,
@@ -1152,11 +1153,11 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
             </a>
 
             <a
-              href="mailto:Heinrichvandermerwe40@gmail.com"
+              href={`mailto:${BRAND_SUPPORT_EMAIL}`}
               className="inline-flex items-center gap-2 px-4 h-11 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-display font-bold text-[var(--rv-ink)] hover:border-[#1F513F] transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
             >
               <Mail className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7]" />
-              <span>Heinrichvandermerwe40@gmail.com</span>
+              <span>{BRAND_SUPPORT_EMAIL}</span>
             </a>
 
             <button

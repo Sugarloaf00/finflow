@@ -36,11 +36,19 @@ export interface MarketingCampaignPreset {
   ctaUrl: string;
 }
 
-export const FINFLOW_APP_URL = 'https://finflow-za.web.app/app';
-export const FINFLOW_LANDING_URL = 'https://finflow-za.web.app';
-export const FINFLOW_WHATSAPP_URL = 'https://wa.me/27815349663';
-export const FINFLOW_FOUNDER_PHONE = '081 534 9663';
-export const FINFLOW_FOUNDER_EMAIL = 'Heinrichvandermerwe40@gmail.com';
+import {
+  BRAND_APP_URL,
+  BRAND_SITE_URL,
+  BRAND_SUPPORT_EMAIL,
+  BRAND_WHATSAPP_DISPLAY,
+  BRAND_WHATSAPP_URL,
+} from '../config/brandContact.ts';
+
+export const FINFLOW_APP_URL = BRAND_APP_URL;
+export const FINFLOW_LANDING_URL = BRAND_SITE_URL;
+export const FINFLOW_WHATSAPP_URL = BRAND_WHATSAPP_URL;
+export const FINFLOW_FOUNDER_PHONE = BRAND_WHATSAPP_DISPLAY;
+export const FINFLOW_FOUNDER_EMAIL = BRAND_SUPPORT_EMAIL;
 
 export const MARKETING_CAMPAIGN_PRESETS: readonly MarketingCampaignPreset[] = [
   {
@@ -257,10 +265,10 @@ function renderFinFlowEmailShell(opts: ShellOptions): { html: string; text: stri
             <tr>
               <td style="padding:18px 28px 22px 28px;background-color:#FAF6EE;border-top:1px solid #EFE7D4;">
                 <p style="margin:0;font-size:12.5px;line-height:1.55;color:#2D2822;font-weight:700;">
-                  Heinrich van der Merwe, FinFlow
+                  FinFlow Simple Money · South Africa
                 </p>
                 <p style="margin:4px 0 0 0;font-size:12px;line-height:1.5;color:#6E6354;">
-                  Need help with a bank CSV or account? WhatsApp me on
+                  Need help with a bank CSV or account? WhatsApp support on
                   <a href="${FINFLOW_WHATSAPP_URL}" style="color:#1F513F;font-weight:700;text-decoration:underline;">${FINFLOW_FOUNDER_PHONE}</a>
                   or reply to this email.
                 </p>
@@ -291,7 +299,7 @@ function renderFinFlowEmailShell(opts: ShellOptions): { html: string; text: stri
     opts.secondaryNote ? `\n${opts.secondaryNote}` : '',
     '',
     '---',
-    `Heinrich van der Merwe, FinFlow`,
+    `FinFlow Simple Money · South Africa`,
     `WhatsApp / Call: ${FINFLOW_FOUNDER_PHONE} (${FINFLOW_WHATSAPP_URL})`,
     opts.isMarketing
       ? opts.unsubscribeUrl

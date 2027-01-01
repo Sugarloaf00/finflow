@@ -4,6 +4,7 @@ import { NdebeleBeadStrip } from './BotanicalIllustrations';
 import { DEFAULT_SA_TAX_RULES } from '../config/saTaxRules';
 import { markTermsAgreed } from '../utils/termsAgreement';
 import { useI18n } from '../utils/i18n';
+import { BRAND_SUPPORT_EMAIL } from '../config/brandContact';
 
 interface TermsAndConditionsModalProps {
   onClose: () => void;
@@ -160,7 +161,7 @@ export function TermsAndConditionsModal({ onClose }: TermsAndConditionsModalProp
                   </span>{' '}
                   or email{' '}
                   <span className="font-semibold text-[var(--rv-ink)]">
-                    Heinrichvandermerwe40@gmail.com
+                    {BRAND_SUPPORT_EMAIL}
                   </span>
                   .
                 </div>
