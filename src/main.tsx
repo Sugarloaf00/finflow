@@ -9,19 +9,37 @@ const LazyLandingPage = lazy(() =>
   import('./components/LandingPage.tsx').then((m) => ({ default: m.LandingPage }))
 );
 
-function isLandingPath(pathname: string): boolean {
+function isAppPath(pathname: string): boolean {
   const clean = pathname.replace(/\/+$/, '').toLowerCase();
-  return clean === '/landing' || clean === '/promo' || clean === '/welcome';
+  return (
+    clean === '/app' ||
+    clean.startsWith('/app/') ||
+    clean === '/login' ||
+    clean === '/signup' ||
+    clean === '/register' ||
+    clean === '/dashboard'
+  );
+}
+
+function authModeFromPath(pathname: string): 'login' | 'register' | null {
+  const clean = pathname.replace(/\/+$/, '').toLowerCase();
+  if (clean === '/signup' || clean === '/register') return 'register';
+  if (clean === '/login') return 'login';
+  return null;
 }
 
 export function RootEntry() {
   const [onLandingOnly, setOnLandingOnly] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? isLandingPath(window.location.pathname) : false
+    typeof window !== 'undefined' ? !isAppPath(window.location.pathname) : true
   );
   const [launchState, setLaunchState] = useState<{
     authMode: 'login' | 'register' | null;
     startDemo: boolean;
-  }>({ authMode: null, startDemo: false });
+  }>(() => ({
+    authMode:
+      typeof window !== 'undefined' ? authModeFromPath(window.location.pathname) : null,
+    startDemo: false,
+  }));
   const [demoAllowed, setDemoAllowed] = useState<boolean>(() => isDemoAccessAllowed());
 
   useEffect(() => {
@@ -32,7 +50,7 @@ export function RootEntry() {
       // ignore storage restrictions
     }
     const onPop = () => {
-      setOnLandingOnly(isLandingPath(window.location.pathname));
+      setOnLandingOnly(!isAppPath(window.location.pathname));
       setDemoAllowed(isDemoAccessAllowed());
     };
     const onFocus = () => setDemoAllowed(isDemoAccessAllowed());
@@ -50,7 +68,7 @@ export function RootEntry() {
         <LazyLandingPage
           onOpenAuth={(mode) => {
             try {
-              window.history.pushState({}, '', '/');
+              window.history.pushState({}, '', '/app');
             } catch {
               // ignore
             }
@@ -62,7 +80,7 @@ export function RootEntry() {
             demoAllowed
               ? async () => {
                   try {
-                    window.history.pushState({}, '', '/');
+                    window.history.pushState({}, '', '/app');
                   } catch {
                     // ignore
                   }

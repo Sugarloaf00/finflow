@@ -2,7 +2,7 @@
   "name": "FinFlow — Simple & Secure Personal Finance Tracker",
   "short_name": "FinFlow",
   "description": "A simple, secure personal finance tracker for your spending, budgets, and savings goals.",
-  "start_url": "/",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",

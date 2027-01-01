@@ -256,7 +256,7 @@ function readInitialTheme(): 'light' | 'dark' {
 
 function isLandingRoutePath(pathname: string): boolean {
   const clean = pathname.replace(/\/+$/, '').toLowerCase();
-  return clean === '/landing' || clean === '/promo' || clean === '/welcome';
+  return clean === '' || clean === '/landing' || clean === '/promo' || clean === '/welcome';
 }
 
 export interface AppProps {
@@ -2070,7 +2070,7 @@ export default function App({
 
   const handleOpenAuthFromLanding = (mode?: 'login' | 'register') => {
     try {
-      window.history.pushState({}, '', '/');
+      window.history.pushState({}, '', '/app');
     } catch {
       // ignore
     }
