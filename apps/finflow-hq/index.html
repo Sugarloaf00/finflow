@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FinFlow HQ — CRM, Emails, Automations &amp; Socials</title>
+    <meta name="robots" content="noindex,nofollow" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="ndebele-bar" aria-hidden="true"></div>
+
+    <!-- Sign-In Gate (Developer Firebase Auth) -->
+    <main id="auth-gate" class="auth-gate">
+      <div class="card auth-card">
+        <div class="brand-row">
+          <div class="brand-mark">FF</div>
+          <div>
+            <h1>FinFlow HQ</h1>
+            <p class="muted">Standalone CRM, Emails, 24/7 Automations &amp; Socials</p>
+          </div>
+        </div>
+        <form id="login-form" class="stack">
+          <label class="field">
+            <span>Developer Email</span>
+            <input id="login-email" type="email" required value="heinrichvandermerwe40@gmail.com" autocomplete="email" />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input id="login-password" type="password" required placeholder="Your FinFlow password" autocomplete="current-password" />
+          </label>
+          <p id="login-error" class="alert err hidden" role="alert"></p>
+          <button id="login-btn" type="submit" class="btn primary full">Sign in to FinFlow HQ</button>
+        </form>
+      </div>
+    </main>
+
+    <!-- Authenticated Standalone HQ Workspace -->
+    <div id="hq-shell" class="hq-shell hidden">
+      <header class="topbar">
+        <div class="brand-row">
+          <div class="brand-mark">FF</div>
+          <div>
+            <strong>FinFlow HQ</strong>
+            <span class="muted small">24/7 Cloudflare Edge · Zero Branding</span>
+          </div>
+        </div>
+        <div class="top-actions">
+          <a href="https://finflow-za.web.app" target="_blank" rel="noreferrer" class="btn ghost small">Open FinFlow ↗</a>
+          <button id="sync-btn" type="button" class="btn ghost small">Sync</button>
+          <button id="logout-btn" type="button" class="btn danger-ghost small">Sign Out</button>
+        </div>
+      </header>
+
+      <main class="container">
+        <!-- Live 4-KPI Row -->
+        <section class="kpi-grid">
+          <div class="kpi"><span class="kpi-label">CRM Contacts</span><strong id="kpi-contacts">0</strong></div>
+          <div class="kpi"><span class="kpi-label">Opted-In</span><strong id="kpi-subscribed">0</strong></div>
+          <div class="kpi"><span class="kpi-label">24/7 Automations</span><strong id="kpi-automations">0</strong></div>
+          <div class="kpi"><span class="kpi-label">Active Promos</span><strong id="kpi-promos">0</strong></div>
+        </section>
+
+        <!-- 6-Tab Navigation -->
+        <nav class="tabs" role="tablist">
+          <button type="button" class="tab active" data-tab="crm">CRM</button>
+          <button type="button" class="tab" data-tab="emails">Emails</button>
+          <button type="button" class="tab" data-tab="automations">Automations</button>
+          <button type="button" class="tab" data-tab="promotions">Promotions</button>
+          <button type="button" class="tab" data-tab="socials">Social Queue</button>
+          <button type="button" class="tab" data-tab="settings">Brand &amp; Activity</button>
+        </nav>
+
+        <div id="global-notice" class="alert hidden" role="status"></div>
+
+        <!-- TAB 1: CRM -->
+        <section id="panel-crm" class="panel card">
+          <form id="crm-add-form" class="grid-6">
+            <input id="crm-name" type="text" placeholder="Full name" />
+            <input id="crm-email" type="email" required placeholder="Email address *" />
+            <input id="crm-whatsapp" type="tel" placeholder="WhatsApp (27...)" />
+            <select id="crm-stage">
+              <option value="Lead">Lead</option>
+              <option value="Trial">Trial</option>
+              <option value="Beta">Beta</option>
+              <option value="Pro">Pro</option>
+              <option value="Paused">Paused</option>
+            </select>
+            <input id="crm-notes" type="text" placeholder="Notes" />
+            <button type="submit" class="btn primary">+ Add</button>
+          </form>
+
+          <div class="toolbar">
+            <input id="crm-search" type="search" placeholder="Search contacts..." class="search-input" />
+            <div class="pill-row" id="crm-stage-filters"></div>
+            <button id="crm-email-opted-btn" type="button" class="btn soft small">Email opted-in</button>
+          </div>
+
+          <div id="crm-list" class="list"></div>
+        </section>
+
+        <!-- TAB 2: EMAILS -->
+        <section id="panel-emails" class="panel card hidden">
+          <div class="grid-2">
+            <label class="field">
+              <span>Template</span>
+              <select id="email-template">
+                <option value="day3_csv_nudge">Day 3: Bank CSV tip</option>
+                <option value="payday_routine">Monthly: Payday check-in</option>
+                <option value="sars_tfsa_reminder">February: SARS R 46,000 cap</option>
+                <option value="januworry_reset">January: Fresh start</option>
+                <option value="welcome">Welcome email</option>
+                <option value="custom_broadcast">Custom email</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Recipients (comma or newline separated)</span>
+              <input id="email-recipients" type="text" placeholder="name@example.co.za" />
+            </label>
+          </div>
+
+          <div id="custom-email-fields" class="stack hidden">
+            <div class="grid-2">
+              <label class="field"><span>Subject</span><input id="email-custom-subject" type="text" value="Quick update from FinFlow" /></label>
+              <label class="field"><span>Headline</span><input id="email-custom-headline" type="text" value="A quick update on FinFlow" /></label>
+            </div>
+            <label class="field"><span>Message</span><textarea id="email-custom-body" rows="4">We rolled out a few updates to make tracking your accounts faster.
+
+Open FinFlow to try them out. WhatsApp support on 081 534 9663 if you need a hand.</textarea></label>
+          </div>
+
+          <div class="toolbar">
+            <div>
+              <span class="muted small">Subject</span>
+              <div id="email-subject-preview" class="strong"></div>
+            </div>
+            <div class="row">
+              <button id="email-copy-btn" type="button" class="btn ghost small">Copy HTML</button>
+              <button id="email-send-btn" type="button" class="btn primary small">Send Email</button>
+            </div>
+          </div>
+
+          <iframe id="email-preview-frame" title="Email preview" sandbox="" class="preview-frame"></iframe>
+        </section>
+
+        <!-- TAB 3: 24/7 AUTOMATIONS -->
+        <section id="panel-automations" class="panel card hidden">
+          <div class="pill-row" id="auto-category-filters"></div>
+          <div id="automations-grid" class="cards-2"></div>
+        </section>
+
+        <!-- TAB 4: PROMOTIONS -->
+        <section id="panel-promotions" class="panel card hidden">
+          <form id="promo-add-form" class="grid-5">
+            <input id="promo-code" type="text" required placeholder="Code (e.g. SPRING20)" />
+            <input id="promo-title" type="text" required placeholder="Promotion title" />
+            <input id="promo-summary" type="text" placeholder="Offer summary" />
+            <input id="promo-valid" type="text" placeholder="Valid until (e.g. 31 Mar)" />
+            <button type="submit" class="btn primary">+ Add Promo</button>
+          </form>
+          <div id="promotions-grid" class="cards-2"></div>
+        </section>
+
+        <!-- TAB 5: SOCIAL QUEUE -->
+        <section id="panel-socials" class="panel card hidden">
+          <div class="stack">
+            <label class="field">
+              <span>Post caption</span>
+              <textarea id="social-caption" rows="4">All your South African banks, debit orders, and savings in one calm screen. Drop in a bank CSV, set your real payday, and track your R 46,000 tax-free cap. Try it at https://finflow-za.web.app</textarea>
+            </label>
+            <div class="grid-2">
+              <input id="social-image" type="url" placeholder="Optional public image URL (required for Instagram)" />
+              <input id="social-schedule" type="datetime-local" aria-label="Schedule date and time" />
+            </div>
+            <div class="row wrap">
+              <button id="social-save-btn" type="button" class="btn primary small">Save / Schedule</button>
+              <button id="social-fb-btn" type="button" class="btn soft small">Publish Facebook</button>
+              <button id="social-ig-btn" type="button" class="btn soft small">Publish Instagram</button>
+              <a id="social-wa-link" href="#" target="_blank" rel="noreferrer" class="btn ghost small">WhatsApp</a>
+              <a id="social-x-link" href="#" target="_blank" rel="noreferrer" class="btn ghost small">Post to X</a>
+              <button id="social-copy-btn" type="button" class="btn ghost small">Copy text</button>
+            </div>
+          </div>
+          <div id="social-list" class="list"></div>
+        </section>
+
+        <!-- TAB 6: BRAND & ACTIVITY -->
+        <section id="panel-settings" class="panel card hidden">
+          <div class="grid-2">
+            <form id="brand-settings-form" class="box stack">
+              <h3>Dedicated FinFlow Brand Sender</h3>
+              <p class="muted small">Keep your personal Gmail private. All outgoing emails use this brand address.</p>
+              <label class="field"><span>Sender Name</span><input id="brand-from-name" type="text" /></label>
+              <label class="field"><span>Brand Email</span><input id="brand-from-email" type="email" /></label>
+              <label class="field"><span>Reply-To Email</span><input id="brand-reply-to" type="email" /></label>
+              <button type="submit" class="btn primary small">Save Brand Sender</button>
+              <div id="channel-badges" class="pill-row"></div>
+            </form>
+
+            <div class="box stack">
+              <h3>Recent Activity</h3>
+              <div id="activity-list" class="list compact"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./app.js" type="module"></script>
+  </body>
+</html>

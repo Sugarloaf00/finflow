@@ -43,7 +43,6 @@ import {
   isDeveloperAccount,
   type SubscriptionRecord,
 } from '../config/subscriptionPlans';
-import { DeveloperEmailStudioCard } from './DeveloperEmailStudioCard';
 import { BRAND_SUPPORT_EMAIL } from '../config/brandContact';
 
 interface SecurityVaultPanelProps {
@@ -467,13 +466,28 @@ export function SecurityVaultPanel({
         );
       })()}
 
-      {/* Developer-Only Email & Marketing Campaign Studio */}
+      {/* Developer-Only Shortcut to Standalone FinFlow HQ */}
       {isDeveloperAccount(jwtSession?.user?.email ?? userEmail) && (
-        <DeveloperEmailStudioCard
-          developerEmail={jwtSession?.user?.email ?? userEmail ?? 'Heinrichvandermerwe40@gmail.com'}
-          developerName={jwtSession?.user?.name ?? 'Heinrich'}
-          accessToken={jwtSession?.accessToken ?? null}
-        />
+        <div className="rv-bezel-shell">
+          <div className="rv-bezel-core p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-display text-sm font-extrabold text-[var(--rv-ink)]">
+                FinFlow HQ (Standalone CRM & Growth)
+              </h3>
+              <p className="text-xs text-[var(--rv-ink-muted)]">
+                Runs separately from your main app at finflow-hq.heinrichvandermerwe40.workers.dev.
+              </p>
+            </div>
+            <a
+              href="https://finflow-hq.heinrichvandermerwe40.workers.dev"
+              target="_blank"
+              rel="noreferrer"
+              className="h-9 px-4 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold inline-flex items-center gap-1.5 hover:bg-[#184132] whitespace-nowrap"
+            >
+              <span>Open FinFlow HQ ↗</span>
+            </a>
+          </div>
+        </div>
       )}
 
       {/* Two-Factor Authentication (2FA) Security Card */}
