@@ -87,6 +87,7 @@ interface SecurityVaultPanelProps {
   onRequestPasswordReset?: (email: string) => Promise<string>;
   marketingOptIn?: boolean;
   onToggleMarketingOptIn?: (next: boolean) => Promise<void>;
+  onReplayTutorial?: () => void;
 }
 
 type TwoFactorPanelMode = 'idle' | 'setup' | 'recovery' | 'regen' | 'disable';
@@ -117,6 +118,7 @@ export function SecurityVaultPanel({
   onRequestPasswordReset,
   marketingOptIn = true,
   onToggleMarketingOptIn,
+  onReplayTutorial,
 }: SecurityVaultPanelProps) {
   const { lang, locale, option: activeLangOption, t, tx, setLanguage } = useI18n();
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -1283,6 +1285,17 @@ export function SecurityVaultPanel({
                 <Mail className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7] shrink-0" />
                 <span>{t.emailSupport}</span>
               </a>
+
+              {onReplayTutorial && (
+                <button
+                  type="button"
+                  data-testid="settings-replay-tutorial-btn"
+                  onClick={onReplayTutorial}
+                  className="h-9 px-3.5 rounded-full border-[1.5px] border-[#C9AA72] bg-[#FAF6EE] dark:bg-[#1F513F]/20 text-xs font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] inline-flex items-center gap-2 hover:bg-[#1F513F] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <span>{tx('Replay Quick-Start Tour')}</span>
+                </button>
+              )}
             </div>
           </div>
         </div>

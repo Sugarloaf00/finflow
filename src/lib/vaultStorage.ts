@@ -40,6 +40,7 @@ export const LOCAL_OWNER_ID = 'local_za_vault';
 export type VaultCollectionName = 'accounts' | 'transactions' | 'budgets' | 'goals' | 'bills';
 
 export interface LocalEncryptedStore {
+  ownerUid?: string;
   meta: VaultMeta;
   accounts: EncryptedEnvelope[];
   transactions: EncryptedEnvelope[];
@@ -63,12 +64,15 @@ export interface DecryptedVaultData {
   };
 }
 
-export function loadLocalStore(): LocalEncryptedStore | null {
+export function loadLocalStore(expectedOwnerUid?: string): LocalEncryptedStore | null {
   try {
     const raw = localStorage.getItem(LOCAL_VAULT_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as LocalEncryptedStore;
     if (!parsed?.meta?.kdfSalt || !parsed?.meta?.keyVerifier?.ciphertext) {
+      return null;
+    }
+    if (expectedOwnerUid && parsed.ownerUid !== expectedOwnerUid) {
       return null;
     }
     return parsed;
@@ -148,7 +152,8 @@ export async function buildEncryptedLocalStore(
     budgets: BudgetEnvelope[];
     goals: SavingsGoal[];
     bills?: RecurringBill[];
-  }
+  },
+  ownerUid?: string
 ): Promise<LocalEncryptedStore> {
   const [accounts, transactions, budgets, goals, bills] = await Promise.all([
     encryptCollectionItems(key, LOCAL_OWNER_ID, 'accounts', data.accounts, meta.keyVersion),
@@ -157,7 +162,15 @@ export async function buildEncryptedLocalStore(
     encryptCollectionItems(key, LOCAL_OWNER_ID, 'goals', data.goals, meta.keyVersion),
     encryptCollectionItems(key, LOCAL_OWNER_ID, 'bills', data.bills ?? [], meta.keyVersion),
   ]);
-  const store: LocalEncryptedStore = { meta, accounts, transactions, budgets, goals, bills };
+  const store: LocalEncryptedStore = {
+    ownerUid,
+    meta,
+    accounts,
+    transactions,
+    budgets,
+    goals,
+    bills,
+  };
   saveLocalStore(store);
   return store;
 }

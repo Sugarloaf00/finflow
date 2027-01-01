@@ -87,6 +87,11 @@ import {
 } from './lib/jwtApi';
 import { TermsAndConditionsModal } from './components/TermsAndConditionsModal';
 import {
+  hasCompletedOnboardingTutorial,
+  InteractiveOnboardingTutorial,
+  markOnboardingTutorialDone,
+} from './components/InteractiveOnboardingTutorial';
+import {
   TwoFactorLoginScreen,
   type ReturningProfileHint,
 } from './components/TwoFactorLoginScreen';
@@ -297,6 +302,7 @@ export default function App({
   const [paydayDay, setPaydayDay] = useState<PaydayCycleDay>(() => loadPaydayCycleDay());
   const [showPaydayModal, setShowPaydayModal] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
+  const [showOnboardingTutorial, setShowOnboardingTutorial] = useState(false);
   const [marketingOptIn, setMarketingOptIn] = useState<boolean>(() => loadMarketingOptIn());
   const [subscription, setSubscription] = useState<SubscriptionRecord>(() =>
     loadStoredSubscription()
@@ -737,9 +743,17 @@ export default function App({
 
   // Unlock local vault & synchronize with active persistent backend (SQLite REST or Cloud Firestore)
   const unlockAndHydrateWorkspace = useCallback(
-    async (session: JwtSessionState, passphraseOverride?: string) => {
-      let store = loadLocalStore();
+    async (
+      session: JwtSessionState,
+      passphraseOverride?: string,
+      opts?: { isNewRegistration?: boolean }
+    ) => {
+      const isFreshUser = Boolean(opts?.isNewRegistration);
+      let store = isFreshUser ? null : loadLocalStore(session.user.id);
       if (!store) {
+        if (isFreshUser) {
+          clearLocalStore();
+        }
         const salt = generateSaltBase64();
         const key = await deriveVaultKey(DEMO_VAULT_PASSPHRASE, salt, PBKDF2_DEFAULT_ITERATIONS);
         const verifier = await createKeyVerifier(key, LOCAL_OWNER_ID);
@@ -751,13 +765,18 @@ export default function App({
           isCustomPassphrase: false,
           currency: 'ZAR',
         };
-        store = await buildEncryptedLocalStore(key, initialMeta, {
-          accounts: [],
-          transactions: [],
-          budgets: [],
-          goals: [],
-          bills: [],
-        });
+        store = await buildEncryptedLocalStore(
+          key,
+          initialMeta,
+          {
+            accounts: [],
+            transactions: [],
+            budgets: [],
+            goals: [],
+            bills: [],
+          },
+          session.user.id
+        );
       }
 
       const activePassphrase = store.meta.isCustomPassphrase
@@ -879,13 +898,18 @@ export default function App({
               keyVerifier: localVerifier,
             };
             vaultKeyRef.current = cloudKey;
-            const rebuilt = await buildEncryptedLocalStore(cloudKey, syncedLocalMeta, {
-              accounts: nextAccounts,
-              transactions: nextTransactions,
-              budgets: nextBudgets,
-              goals: nextGoals,
-              bills: nextBills,
-            });
+            const rebuilt = await buildEncryptedLocalStore(
+              cloudKey,
+              syncedLocalMeta,
+              {
+                accounts: nextAccounts,
+                transactions: nextTransactions,
+                budgets: nextBudgets,
+                goals: nextGoals,
+                bills: nextBills,
+              },
+              session.user.id
+            );
             nextMeta = syncedLocalMeta;
             nextEnvelopes = {
               accounts: rebuilt.accounts,
@@ -896,17 +920,42 @@ export default function App({
             };
             setCloudSyncStatus('Backed up to Firebase Cloud');
           } else {
+            // Brand-new Firebase user: ALWAYS start clean at R 0.00 (never inherit local data from another user)
+            nextAccounts = [];
+            nextTransactions = [];
+            nextBudgets = [];
+            nextGoals = [];
+            nextBills = [];
+            const emptyLocal = await buildEncryptedLocalStore(
+              localKey,
+              nextMeta,
+              {
+                accounts: [],
+                transactions: [],
+                budgets: [],
+                goals: [],
+                bills: [],
+              },
+              session.user.id
+            );
+            nextEnvelopes = {
+              accounts: emptyLocal.accounts,
+              transactions: emptyLocal.transactions,
+              budgets: emptyLocal.budgets,
+              goals: emptyLocal.goals,
+              bills: emptyLocal.bills ?? [],
+            };
             cloudKeyRef.current = localKey;
             await initializeCloudVault(
               uid,
               localKey,
               store.meta.kdfSalt,
               {
-                accounts: nextAccounts,
-                transactions: nextTransactions,
-                budgets: nextBudgets,
-                goals: nextGoals,
-                bills: nextBills,
+                accounts: [],
+                transactions: [],
+                budgets: [],
+                goals: [],
+                bills: [],
               },
               {
                 isCustomPassphrase: store.meta.isCustomPassphrase,
@@ -930,6 +979,9 @@ export default function App({
       setGoals(nextGoals);
       setRecurringBills(nextBills);
       setEnvelopes(nextEnvelopes);
+      return {
+        isEmptyWorkspace: nextAccounts.length === 0 && nextTransactions.length === 0,
+      };
     },
     [theme]
   );
@@ -942,10 +994,13 @@ export default function App({
       vaultPassphrase?: string;
       beforeEnter?: () => Promise<void>;
       banner: string;
+      isNewRegistration?: boolean;
     }
   ) => {
-    const [, audit, tfaStatus] = await Promise.all([
-      unlockAndHydrateWorkspace(session, opts.vaultPassphrase),
+    const [hydrated, audit, tfaStatus] = await Promise.all([
+      unlockAndHydrateWorkspace(session, opts.vaultPassphrase, {
+        isNewRegistration: opts.isNewRegistration,
+      }),
       fetchSecurityAudit(session.accessToken).catch(() => null),
       fetchTwoFactorStatus(session.accessToken).catch(() => ({
         enabled: Boolean(session.user?.twoFactorEnabled),
@@ -966,6 +1021,12 @@ export default function App({
     setTwoFactorStatus(tfaStatus);
     setActiveTab('overview');
     setIsAuthenticated(true);
+    if (
+      opts.isNewRegistration ||
+      (hydrated?.isEmptyWorkspace && !hasCompletedOnboardingTutorial(session.user.id))
+    ) {
+      setShowOnboardingTutorial(true);
+    }
     flashBanner(opts.banner);
   };
 
@@ -1358,6 +1419,7 @@ export default function App({
       vaultPassphrase: input.vaultPassphrase,
       beforeEnter: input.beforeEnter,
       banner: `Account created for ${session.user?.name ?? input.name}.`,
+      isNewRegistration: true,
     });
     return null;
   };
@@ -1388,6 +1450,7 @@ export default function App({
       vaultPassphrase: pending.vaultPassphrase,
       beforeEnter: opts?.beforeEnter,
       banner: `Welcome to FinFlow, ${pending.session.user.name}.`,
+      isNewRegistration: true,
     });
   };
 
@@ -1829,6 +1892,7 @@ export default function App({
     vaultKeyRef.current = null;
     cloudKeyRef.current = null;
     pendingRegSessionRef.current = null;
+    clearLocalStore();
     setJwtSession(null);
     setAuditData(null);
     setTwoFactorStatus({ enabled: false, enabledAtIso: null, recoveryCodesRemaining: 0 });
@@ -1837,6 +1901,7 @@ export default function App({
     setBudgets([]);
     setGoals([]);
     setRecurringBills([]);
+    setShowOnboardingTutorial(false);
     const resetSub = createDefaultSubscription(null);
     setSubscription(resetSub);
     saveStoredSubscription(resetSub);
@@ -2416,6 +2481,7 @@ export default function App({
               onRequestPasswordReset={handleRequestPasswordReset}
               marketingOptIn={marketingOptIn}
               onToggleMarketingOptIn={handleToggleMarketingOptIn}
+              onReplayTutorial={() => setShowOnboardingTutorial(true)}
             />
           )}
         </Suspense>
@@ -2500,6 +2566,29 @@ export default function App({
       )}
       {showTermsModal && (
         <TermsAndConditionsModal onClose={() => setShowTermsModal(false)} />
+      )}
+      {showOnboardingTutorial && (
+        <InteractiveOnboardingTutorial
+          userName={activeUserName}
+          paydayDay={paydayDay}
+          onChangePaydayDay={handleChangePaydayDay}
+          onClose={() => {
+            markOnboardingTutorialDone(jwtSession?.user?.id ?? authUser?.uid);
+            setShowOnboardingTutorial(false);
+          }}
+          onLaunchAddAccount={() => {
+            markOnboardingTutorialDone(jwtSession?.user?.id ?? authUser?.uid);
+            setShowOnboardingTutorial(false);
+            setActiveTab('accounts');
+            handleOpenAddAccountGated();
+          }}
+          onLaunchCsvImport={() => {
+            markOnboardingTutorialDone(jwtSession?.user?.id ?? authUser?.uid);
+            setShowOnboardingTutorial(false);
+            setActiveTab('transactions');
+            handleOpenImportCsvGated();
+          }}
+        />
       )}
     </Suspense>
   );
