@@ -66,6 +66,18 @@ interface Env {
   ALLOWED_ORIGINS?: string;
 }
 
+type AutomationId =
+  | 'welcome_signup'
+  | 'day1_first_bank'
+  | 'day3_csv_nudge'
+  | 'day7_checkin'
+  | 'payday_20th'
+  | 'payday_25th'
+  | 'winback_14d'
+  | 'promo_januworry'
+  | 'sars_feb_tfsa'
+  | 'promo_annual_save';
+
 interface CrmContact {
   id: string;
   email: string;
@@ -77,17 +89,32 @@ interface CrmContact {
   subscribed: boolean;
   createdAt: string;
   updatedAt: string;
+  sentAutomations?: string[];
   day3Sent?: boolean;
 }
 
 interface AutomationRule {
-  id: 'welcome_signup' | 'day3_csv_nudge' | 'payday_25th' | 'sars_feb_tfsa';
+  id: AutomationId;
+  category: 'onboarding' | 'retention' | 'promotions';
   title: string;
   schedule: string;
   description: string;
+  subject: string;
+  bodyText: string;
+  ctaLabel: string;
   enabled: boolean;
   lastRunAt: string | null;
   runCount: number;
+}
+
+interface PromotionOffer {
+  id: string;
+  code: string;
+  title: string;
+  offerSummary: string;
+  validUntil: string;
+  active: boolean;
+  createdAt: string;
 }
 
 interface SocialPostItem {
@@ -126,6 +153,7 @@ const DEFAULT_BRAND_EMAIL = 'hello@finflow.co.za';
 
 const KV_CONTACTS = 'crm:contacts';
 const KV_AUTOMATIONS = 'crm:automations';
+const KV_PROMOTIONS = 'crm:promotions';
 const KV_SOCIAL_POSTS = 'crm:social_posts';
 const KV_SETTINGS = 'crm:settings';
 const KV_ACTIVITY = 'crm:activity';
@@ -133,41 +161,209 @@ const KV_ACTIVITY = 'crm:activity';
 const DEFAULT_AUTOMATIONS: AutomationRule[] = [
   {
     id: 'welcome_signup',
+    category: 'onboarding',
     title: 'Welcome email on sign-up',
     schedule: 'Instant · 24/7',
     description: 'Adds new sign-ups to your CRM and sends the branded FinFlow welcome email.',
+    subject: 'Welcome to FinFlow',
+    bodyText: 'Your FinFlow account is live and starts clean at R 0.00. Add your main bank account under My Banks or drop in a CSV statement under Spending.',
+    ctaLabel: 'Open FinFlow',
+    enabled: true,
+    lastRunAt: null,
+    runCount: 0,
+  },
+  {
+    id: 'day1_first_bank',
+    category: 'onboarding',
+    title: 'Day 1: Add your first bank',
+    schedule: '1 day after sign-up · 09:00 SAST',
+    description: 'Friendly 1-minute reminder to add a cheque, savings, or credit card account (no bank passwords).',
+    subject: 'Ready to add your first bank account?',
+    bodyText: 'Adding your main cheque or savings account takes 30 seconds and never asks for your banking password or PIN. Once it is in, your home screen shows your real combined balance.',
+    ctaLabel: 'Add my first bank',
     enabled: true,
     lastRunAt: null,
     runCount: 0,
   },
   {
     id: 'day3_csv_nudge',
-    title: 'Day 3 bank CSV tip',
-    schedule: 'Daily 09:00 SAST',
-    description: 'Sends a short CSV import tip 3 days after someone signs up.',
+    category: 'onboarding',
+    title: 'Day 3: Bank CSV tip',
+    schedule: '3 days after sign-up · 09:00 SAST',
+    description: 'Shows new users how dropping a bank CSV skips manual typing and sorts local shops.',
+    subject: 'Quick tip: upload your bank CSV instead of typing',
+    bodyText: 'Open your banking app, download last month as a CSV, and drop it into FinFlow under Spending. Checkers, Woolworths, Engen, Vodacom, and Eskom get sorted automatically and duplicates are skipped.',
+    ctaLabel: 'Upload a bank CSV',
+    enabled: true,
+    lastRunAt: null,
+    runCount: 0,
+  },
+  {
+    id: 'day7_checkin',
+    category: 'onboarding',
+    title: 'Day 7: First week check-in',
+    schedule: '7 days after sign-up · 09:00 SAST',
+    description: 'Checks in after week one, highlights the privacy eye toggle, and offers WhatsApp support.',
+    subject: 'How is FinFlow working for you so far?',
+    bodyText: 'You have had FinFlow for a week. Remember you can tap the eye icon in the top bar to blur your balances in public, or export everything to Excel anytime. Reply or WhatsApp 081 534 9663 if you need a hand.',
+    ctaLabel: 'Open my dashboard',
+    enabled: true,
+    lastRunAt: null,
+    runCount: 0,
+  },
+  {
+    id: 'payday_20th',
+    category: 'retention',
+    title: 'Monthly 20th payday prep',
+    schedule: '20th of every month · 09:00 SAST',
+    description: 'For 20th-cycle earners: review debit orders and set your spending target for the new month.',
+    subject: '20th payday check-in: review your upcoming debit orders',
+    bodyText: 'If your salary lands around the 20th, take five minutes in FinFlow today to tick off rent, fibre, medical aid, and insurance so you know what is truly left to spend.',
+    ctaLabel: 'Open my Payday routine',
     enabled: false,
     lastRunAt: null,
     runCount: 0,
   },
   {
     id: 'payday_25th',
+    category: 'retention',
     title: 'Monthly 25th Payday check-in',
     schedule: '25th of every month · 09:00 SAST',
-    description: 'Reminds opted-in users to check debit orders and remaining balance.',
+    description: 'Main SA payday routine reminder for opted-in users.',
+    subject: 'Payday check-in: see what is left after debit orders',
+    bodyText: 'Salary lands, debit orders wait a few days, and your bank balance looks bigger than what you can actually spend. Open FinFlow for five minutes today to see your real leftover number.',
+    ctaLabel: 'Open FinFlow',
+    enabled: true,
+    lastRunAt: null,
+    runCount: 0,
+  },
+  {
+    id: 'winback_14d',
+    category: 'retention',
+    title: '14-day check-in for quiet accounts',
+    schedule: '14 days after sign-up · 09:00 SAST',
+    description: 'Re-engages Lead/Trial/Paused users before their next payday.',
+    subject: 'Get your money sorted before next payday',
+    bodyText: 'Drop your latest bank CSV into FinFlow before next payday so you can spot quiet monthly subscriptions, bank fees, and what is left for savings goals.',
+    ctaLabel: 'See my money snapshot',
     enabled: false,
     lastRunAt: null,
     runCount: 0,
   },
   {
+    id: 'promo_januworry',
+    category: 'promotions',
+    title: 'Januworry Reset promotion',
+    schedule: '3 Jan & 10 Jan · 09:00 SAST',
+    description: 'Seasonal January reset offer highlighting the R 490/year plan (2 months free).',
+    subject: 'A clean look at your money for January (2 months free)',
+    bodyText: 'December slips spread across accounts make January feel six weeks long. Upload your December CSV into FinFlow, spot quiet subscriptions, and save R 98 when you switch to the annual plan (R 490/year, 2 months free).',
+    ctaLabel: 'View annual plan',
+    enabled: true,
+    lastRunAt: null,
+    runCount: 0,
+  },
+  {
     id: 'sars_feb_tfsa',
+    category: 'promotions',
     title: 'February SARS R 46,000 reminder',
-    schedule: '1 Feb & 15 Feb · 09:00 SAST',
-    description: 'Reminds opted-in users before the 28 February tax-free savings cutoff.',
+    schedule: '1 Feb, 15 Feb & 24 Feb · 09:00 SAST',
+    description: 'Reminds users before the 28 February SARS tax-free savings cutoff.',
+    subject: 'Check your R 46,000 tax-free cap before 28 February',
+    bodyText: 'South Africa’s 2026/27 annual tax-free savings limit is R 46,000 (R 500,000 lifetime). Check your remaining room in FinFlow Budgets & Goals before 28 February so you avoid SARS’s 40% excess penalty.',
+    ctaLabel: 'Check my tax-free limit',
+    enabled: true,
+    lastRunAt: null,
+    runCount: 0,
+  },
+  {
+    id: 'promo_annual_save',
+    category: 'promotions',
+    title: 'Quarterly Annual Plan promo',
+    schedule: '1 Mar, 1 Jun, 1 Sep, 1 Nov · 09:00 SAST',
+    description: 'Promotes the R 490/year annual plan (Save R 98 · 2 months free) to monthly/trial users.',
+    subject: 'Save R 98 on FinFlow with 2 months free',
+    bodyText: 'Switch from monthly (R 49/mo) to annual (R 490/year) and get 2 months free. Same unlimited SA bank accounts, CSV import, payday cycles, and SARS tax-free tracking.',
+    ctaLabel: 'Switch to annual',
     enabled: false,
     lastRunAt: null,
     runCount: 0,
   },
 ];
+
+const DEFAULT_PROMOTIONS: PromotionOffer[] = [
+  {
+    id: 'promo_annual_2free',
+    code: 'ANNUAL2FREE',
+    title: 'Annual Plan — 2 Months Free',
+    offerSummary: 'Pay R 490/year instead of R 588 (works out to R 40.83/month, save R 98).',
+    validUntil: 'Ongoing',
+    active: true,
+    createdAt: '2027-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'promo_founding50',
+    code: 'FOUNDING50',
+    title: 'Founding 50 Beta Testers',
+    offerSummary: 'Early South African testers get direct founder WhatsApp onboarding and priority bank parser updates.',
+    validUntil: 'First 50 users',
+    active: true,
+    createdAt: '2027-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'promo_januworry',
+    code: 'JANUWORRY',
+    title: 'Januworry Fresh Start',
+    offerSummary: 'Clean up December spending, spot hidden subscriptions, and lock in R 490/year.',
+    validUntil: '31 January',
+    active: true,
+    createdAt: '2027-01-01T00:00:00.000Z',
+  },
+];
+
+async function readMergedAutomations(env: Env): Promise<AutomationRule[]> {
+  const stored = await kvReadJson<AutomationRule[]>(env, KV_AUTOMATIONS, []);
+  const byId = new Map(stored.map((a) => [a.id, a]));
+  return DEFAULT_AUTOMATIONS.map((def) => {
+    const saved = byId.get(def.id);
+    return saved
+      ? {
+          ...def,
+          enabled: saved.enabled,
+          lastRunAt: saved.lastRunAt ?? null,
+          runCount: typeof saved.runCount === 'number' ? saved.runCount : 0,
+        }
+      : def;
+  });
+}
+
+function buildBrandedAutomationEmail(
+  rule: AutomationRule,
+  firstName: string,
+  unsubUrl: string
+): { html: string; text: string } {
+  const html = `<!doctype html>
+<html lang="en">
+  <body style="margin:0;padding:24px 12px;background:#F6F1E5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#2D2822;">
+    <div style="max-width:540px;margin:0 auto;background:#FFFDF8;border:1.5px solid #DED4BE;border-radius:18px;overflow:hidden;">
+      <div style="height:6px;background:linear-gradient(90deg,#1F513F 0%,#D89A32 33%,#3B6B7C 66%,#C86478 100%);"></div>
+      <div style="padding:22px 26px;">
+        <p style="margin:0 0 12px 0;font-size:15px;font-weight:800;color:#1F513F;">FinFlow Simple Money</p>
+        <h1 style="margin:0 0 12px 0;font-size:20px;line-height:1.3;color:#1E1A16;">${rule.subject}</h1>
+        <p style="margin:0 0 12px 0;font-size:14.5px;font-weight:600;">Hi ${firstName},</p>
+        <p style="margin:0 0 18px 0;font-size:14.5px;line-height:1.6;">${rule.bodyText}</p>
+        <a href="https://finflow-za.web.app/app" style="display:inline-block;padding:11px 22px;border-radius:999px;background:#1F513F;color:#FFFDF8;text-decoration:none;font-size:13.5px;font-weight:700;border:1.5px solid #C9AA72;">${rule.ctaLabel} &rarr;</a>
+        <p style="margin:20px 0 0 0;padding-top:14px;border-top:1px solid #EFE7D4;font-size:11.5px;color:#7A6F60;">
+          FinFlow Simple Money · South Africa · WhatsApp support: 081 534 9663<br/>
+          <a href="${unsubUrl}" style="color:#1F513F;">Unsubscribe in one click</a>
+        </p>
+      </div>
+    </div>
+  </body>
+</html>`;
+  const text = `Hi ${firstName},\n\n${rule.bodyText}\n\n${rule.ctaLabel}: https://finflow-za.web.app/app\n\nUnsubscribe: ${unsubUrl}`;
+  return { html, text };
+}
 
 function corsHeaders(request: Request, env: Env): Record<string, string> {
   const origin = request.headers.get('Origin') || '';
@@ -510,11 +706,12 @@ export default {
     // HEALTH & 24/7 STATUS
     // =========================================================================
     if (request.method === 'GET' && (path === '/api/health' || path === '/api/growth/status')) {
-      const [settings, contacts, automations, posts] = await Promise.all([
+      const [settings, contacts, automations, posts, promotions] = await Promise.all([
         readBrandSettings(env),
         kvReadJson<CrmContact[]>(env, KV_CONTACTS, []),
-        kvReadJson<AutomationRule[]>(env, KV_AUTOMATIONS, DEFAULT_AUTOMATIONS),
+        readMergedAutomations(env),
         kvReadJson<SocialPostItem[]>(env, KV_SOCIAL_POSTS, []),
+        kvReadJson<PromotionOffer[]>(env, KV_PROMOTIONS, DEFAULT_PROMOTIONS),
       ]);
       return json(
         {
@@ -531,6 +728,7 @@ export default {
             subscribed: contacts.filter((c) => c.subscribed).length,
             activeAutomations: automations.filter((a) => a.enabled).length,
             scheduledPosts: posts.filter((p) => p.status === 'scheduled').length,
+            activePromotions: promotions.filter((p) => p.active).length,
           },
           channels: {
             crm: Boolean(env.FINFLOW_CRM),
@@ -605,20 +803,20 @@ export default {
       if (!checkDevAuth(url.searchParams.get('senderEmail') || '')) {
         return json({ error: 'Developer access required.' }, 403, request, env);
       }
-      const automations = await kvReadJson<AutomationRule[]>(env, KV_AUTOMATIONS, DEFAULT_AUTOMATIONS);
+      const automations = await readMergedAutomations(env);
       return json({ automations }, 200, request, env);
     }
 
     if (request.method === 'POST' && path === '/api/crm/automations') {
       const body = (await request.json().catch(() => ({}))) as {
         senderEmail?: string;
-        id?: AutomationRule['id'];
+        id?: AutomationId;
         enabled?: boolean;
       };
       if (!checkDevAuth(body.senderEmail)) {
         return json({ error: 'Developer access required.' }, 403, request, env);
       }
-      const automations = await kvReadJson<AutomationRule[]>(env, KV_AUTOMATIONS, DEFAULT_AUTOMATIONS);
+      const automations = await readMergedAutomations(env);
       const next = automations.map((a) =>
         a.id === body.id ? { ...a, enabled: Boolean(body.enabled) } : a
       );
@@ -629,6 +827,133 @@ export default {
         `${body.enabled ? 'Enabled' : 'Paused'} automation "${body.id}"`
       );
       return json({ ok: true, automations: next }, 200, request, env);
+    }
+
+    // Run or test any automation on demand
+    if (request.method === 'POST' && path === '/api/crm/automations/run') {
+      const body = (await request.json().catch(() => ({}))) as {
+        senderEmail?: string;
+        id?: AutomationId;
+        testEmail?: string;
+      };
+      if (!checkDevAuth(body.senderEmail)) {
+        return json({ error: 'Developer access required.' }, 403, request, env);
+      }
+      if (!emailProvider) {
+        return json(
+          {
+            mode: 'setup_required',
+            message: 'Connect your dedicated FinFlow Gmail (Google Apps Script) or Resend key to send automation emails.',
+          },
+          200,
+          request,
+          env
+        );
+      }
+      const automations = await readMergedAutomations(env);
+      const rule = automations.find((a) => a.id === body.id);
+      if (!rule) {
+        return json({ error: 'Automation not found.' }, 404, request, env);
+      }
+      const targetEmail = (body.testEmail || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+        return json({ error: 'Valid test email is required.' }, 400, request, env);
+      }
+      const unsubSecret = (
+        env.EMAIL_UNSUBSCRIBE_SECRET ||
+        env.GOOGLE_MAILER_SECRET ||
+        env.RESEND_API_KEY ||
+        'finflow-unsub'
+      ).trim();
+      const sig = (await hmacHex('SHA-256', targetEmail, unsubSecret)).slice(0, 32);
+      const unsubUrl = `${url.origin}/api/email/unsubscribe?email=${encodeURIComponent(targetEmail)}&sig=${sig}`;
+      const rendered = buildBrandedAutomationEmail(rule, 'there', unsubUrl);
+      try {
+        await sendEmailViaRelay(env, {
+          toEmail: targetEmail,
+          subject: `[Test] ${rule.subject}`,
+          html: rendered.html,
+          text: rendered.text,
+        });
+        rule.lastRunAt = new Date().toISOString();
+        rule.runCount += 1;
+        await kvWriteJson(env, KV_AUTOMATIONS, automations);
+        await appendActivity(env, 'automation', `Sent test for "${rule.title}" to ${targetEmail}`);
+        return json({ ok: true, mode: 'sent', message: `Test sent for "${rule.title}" to ${targetEmail}.` }, 200, request, env);
+      } catch (err) {
+        return json({ error: err instanceof Error ? err.message : 'Test send failed.' }, 502, request, env);
+      }
+    }
+
+    // Promotions CRUD (Cloudflare KV)
+    if (request.method === 'GET' && path === '/api/crm/promotions') {
+      if (!checkDevAuth(url.searchParams.get('senderEmail') || '')) {
+        return json({ error: 'Developer access required.' }, 403, request, env);
+      }
+      const promotions = await kvReadJson<PromotionOffer[]>(env, KV_PROMOTIONS, DEFAULT_PROMOTIONS);
+      return json({ promotions }, 200, request, env);
+    }
+
+    if (request.method === 'POST' && path === '/api/crm/promotions') {
+      const body = (await request.json().catch(() => ({}))) as {
+        senderEmail?: string;
+        id?: string;
+        code?: string;
+        title?: string;
+        offerSummary?: string;
+        validUntil?: string;
+        active?: boolean;
+      };
+      if (!checkDevAuth(body.senderEmail)) {
+        return json({ error: 'Developer access required.' }, 403, request, env);
+      }
+      const promotions = await kvReadJson<PromotionOffer[]>(env, KV_PROMOTIONS, DEFAULT_PROMOTIONS);
+      if (body.id) {
+        const next = promotions.map((p) =>
+          p.id === body.id
+            ? {
+                ...p,
+                code: body.code !== undefined ? body.code.trim().toUpperCase() : p.code,
+                title: body.title !== undefined ? body.title.trim() : p.title,
+                offerSummary: body.offerSummary !== undefined ? body.offerSummary.trim() : p.offerSummary,
+                validUntil: body.validUntil !== undefined ? body.validUntil.trim() : p.validUntil,
+                active: body.active !== undefined ? Boolean(body.active) : p.active,
+              }
+            : p
+        );
+        await kvWriteJson(env, KV_PROMOTIONS, next);
+        await appendActivity(env, 'crm', `Updated promotion ${body.id}`);
+        return json({ ok: true, promotions: next }, 200, request, env);
+      }
+      const title = (body.title || '').trim();
+      const code = (body.code || '').trim().toUpperCase();
+      if (!title || !code) {
+        return json({ error: 'Promotion title and code are required.' }, 400, request, env);
+      }
+      const created: PromotionOffer = {
+        id: `promo_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        code,
+        title,
+        offerSummary: (body.offerSummary || '').trim() || 'Special FinFlow offer.',
+        validUntil: (body.validUntil || '').trim() || 'Limited time',
+        active: body.active !== false,
+        createdAt: new Date().toISOString(),
+      };
+      const next = [created, ...promotions];
+      await kvWriteJson(env, KV_PROMOTIONS, next);
+      await appendActivity(env, 'crm', `Created promotion ${created.code} (${created.title})`);
+      return json({ ok: true, promotion: created, promotions: next }, 200, request, env);
+    }
+
+    if (request.method === 'DELETE' && path.startsWith('/api/crm/promotions/')) {
+      if (!checkDevAuth(url.searchParams.get('senderEmail') || '')) {
+        return json({ error: 'Developer access required.' }, 403, request, env);
+      }
+      const id = decodeURIComponent(path.slice('/api/crm/promotions/'.length));
+      const promotions = await kvReadJson<PromotionOffer[]>(env, KV_PROMOTIONS, DEFAULT_PROMOTIONS);
+      const next = promotions.filter((p) => p.id !== id);
+      await kvWriteJson(env, KV_PROMOTIONS, next);
+      return json({ ok: true, promotions: next }, 200, request, env);
     }
 
     if (request.method === 'GET' && path === '/api/crm/settings') {
@@ -1209,6 +1534,8 @@ export default {
 
   /**
    * 24/7 Scheduled Automation Runner (Cloudflare Cron: Daily 09:00 SAST / 07:00 UTC)
+   * Executes all enabled onboarding drips, monthly payday routines, seasonal SA promotions,
+   * and due scheduled social posts automatically on Cloudflare Edge.
    */
   async scheduled(_controller: unknown, env: Env): Promise<void> {
     if (!env.FINFLOW_CRM) return;
@@ -1218,106 +1545,108 @@ export default {
     const month = now.getUTCMonth() + 1;
 
     const [automations, contacts, posts] = await Promise.all([
-      kvReadJson<AutomationRule[]>(env, KV_AUTOMATIONS, DEFAULT_AUTOMATIONS),
+      readMergedAutomations(env),
       kvReadJson<CrmContact[]>(env, KV_CONTACTS, []),
       kvReadJson<SocialPostItem[]>(env, KV_SOCIAL_POSTS, []),
     ]);
 
     const emailProvider = detectEmailProvider(env);
     const activeContacts = contacts.filter((c) => c.subscribed);
+    const unsubSecret = (
+      env.EMAIL_UNSUBSCRIBE_SECRET ||
+      env.GOOGLE_MAILER_SECRET ||
+      env.RESEND_API_KEY ||
+      'finflow-unsub'
+    ).trim();
+    const workerOrigin = 'https://finflow-paystack-billing.heinrichvandermerwe40.workers.dev';
+
     let automationsDirty = false;
     let contactsDirty = false;
 
+    const runRuleForContacts = async (rule: AutomationRule, targets: CrmContact[], markOnce: boolean) => {
+      if (!rule.enabled || targets.length === 0) return;
+      let sent = 0;
+      for (const c of targets) {
+        const sentList = Array.isArray(c.sentAutomations) ? c.sentAutomations : [];
+        if (markOnce && sentList.includes(rule.id)) continue;
+        const first = (c.name || 'there').split(/\s+/)[0] || 'there';
+        try {
+          const sig = (await hmacHex('SHA-256', c.email, unsubSecret)).slice(0, 32);
+          const unsubUrl = `${workerOrigin}/api/email/unsubscribe?email=${encodeURIComponent(c.email)}&sig=${sig}`;
+          const rendered = buildBrandedAutomationEmail(rule, first, unsubUrl);
+          await sendEmailViaRelay(env, {
+            toEmail: c.email,
+            toName: first,
+            subject: rule.subject,
+            html: rendered.html,
+            text: rendered.text,
+          });
+          if (markOnce) {
+            c.sentAutomations = [...sentList, rule.id];
+            contactsDirty = true;
+          }
+          sent += 1;
+        } catch {
+          // continue
+        }
+      }
+      if (sent > 0) {
+        rule.lastRunAt = now.toISOString();
+        rule.runCount += sent;
+        automationsDirty = true;
+        await appendActivity(env, 'automation', `24/7 Cron sent "${rule.title}" to ${sent} user(s)`);
+      }
+    };
+
     if (emailProvider && activeContacts.length > 0) {
-      // 1. Day 3 CSV Tip
-      const day3Rule = automations.find((a) => a.id === 'day3_csv_nudge');
-      if (day3Rule?.enabled) {
-        let sentDay3 = 0;
-        for (const c of contacts) {
-          if (!c.subscribed || c.day3Sent) continue;
-          const ageDays = (nowMs - Date.parse(c.createdAt)) / (24 * 60 * 60 * 1000);
-          if (ageDays >= 3 && ageDays <= 10) {
-            const first = (c.name || 'there').split(/\s+/)[0] || 'there';
-            try {
-              await sendEmailViaRelay(env, {
-                toEmail: c.email,
-                toName: first,
-                subject: 'Quick tip: upload your bank CSV instead of typing',
-                html: `<p>Hi ${first},</p><p>Drop last month's CSV from your banking app into FinFlow under Spending. Local shops are sorted for you and duplicates are skipped.</p><p><a href="https://finflow-za.web.app/app">Open FinFlow</a></p>`,
-                text: `Hi ${first},\n\nDrop last month's CSV from your banking app into FinFlow under Spending: https://finflow-za.web.app/app`,
-              });
-              c.day3Sent = true;
-              contactsDirty = true;
-              sentDay3 += 1;
-            } catch {
-              // continue
-            }
-          }
-        }
-        if (sentDay3 > 0) {
-          day3Rule.lastRunAt = now.toISOString();
-          day3Rule.runCount += sentDay3;
-          automationsDirty = true;
-          await appendActivity(env, 'automation', `24/7 Cron sent Day 3 CSV tip to ${sentDay3} user(s)`);
-        }
+      const byId = new Map(automations.map((a) => [a.id, a]));
+
+      // Age-based onboarding & win-back drips
+      const ageTargets = (minDays: number, maxDays: number, stages?: CrmContact['stage'][]) =>
+        activeContacts.filter((c) => {
+          if (stages && !stages.includes(c.stage)) return false;
+          const age = (nowMs - Date.parse(c.createdAt)) / (24 * 60 * 60 * 1000);
+          return age >= minDays && age <= maxDays;
+        });
+
+      const d1 = byId.get('day1_first_bank');
+      if (d1) await runRuleForContacts(d1, ageTargets(1, 3), true);
+
+      const d3 = byId.get('day3_csv_nudge');
+      if (d3) await runRuleForContacts(d3, ageTargets(3, 6), true);
+
+      const d7 = byId.get('day7_checkin');
+      if (d7) await runRuleForContacts(d7, ageTargets(7, 10), true);
+
+      const d14 = byId.get('winback_14d');
+      if (d14) await runRuleForContacts(d14, ageTargets(14, 21, ['Lead', 'Trial', 'Paused']), true);
+
+      // Monthly Payday checks (20th & 25th)
+      const p20 = byId.get('payday_20th');
+      if (p20 && dayOfMonth === 20) await runRuleForContacts(p20, activeContacts, false);
+
+      const p25 = byId.get('payday_25th');
+      if (p25 && dayOfMonth === 25) await runRuleForContacts(p25, activeContacts, false);
+
+      // Seasonal South African Promotions
+      const jan = byId.get('promo_januworry');
+      if (jan && month === 1 && (dayOfMonth === 3 || dayOfMonth === 10)) {
+        await runRuleForContacts(jan, activeContacts, false);
       }
 
-      // 2. Monthly 25th Payday Check-In
-      const paydayRule = automations.find((a) => a.id === 'payday_25th');
-      if (paydayRule?.enabled && dayOfMonth === 25) {
-        let sentPayday = 0;
-        for (const c of activeContacts) {
-          const first = (c.name || 'there').split(/\s+/)[0] || 'there';
-          try {
-            await sendEmailViaRelay(env, {
-              toEmail: c.email,
-              toName: first,
-              subject: 'Payday check-in: see what is left after debit orders',
-              html: `<p>Hi ${first},</p><p>Payday is here. Open FinFlow for five minutes to check your debit orders and see what is left for the month.</p><p><a href="https://finflow-za.web.app/app">Open FinFlow</a></p>`,
-              text: `Hi ${first},\n\nPayday is here. Check your debit orders in FinFlow: https://finflow-za.web.app/app`,
-            });
-            sentPayday += 1;
-          } catch {
-            // continue
-          }
-        }
-        if (sentPayday > 0) {
-          paydayRule.lastRunAt = now.toISOString();
-          paydayRule.runCount += sentPayday;
-          automationsDirty = true;
-          await appendActivity(env, 'automation', `24/7 Cron sent Payday check-in to ${sentPayday} user(s)`);
-        }
+      const sars = byId.get('sars_feb_tfsa');
+      if (sars && month === 2 && (dayOfMonth === 1 || dayOfMonth === 15 || dayOfMonth === 24)) {
+        await runRuleForContacts(sars, activeContacts, false);
       }
 
-      // 3. February SARS R 46,000 Reminder
-      const sarsRule = automations.find((a) => a.id === 'sars_feb_tfsa');
-      if (sarsRule?.enabled && month === 2 && (dayOfMonth === 1 || dayOfMonth === 15)) {
-        let sentSars = 0;
-        for (const c of activeContacts) {
-          const first = (c.name || 'there').split(/\s+/)[0] || 'there';
-          try {
-            await sendEmailViaRelay(env, {
-              toEmail: c.email,
-              toName: first,
-              subject: 'Check your R 46,000 tax-free cap before 28 February',
-              html: `<p>Hi ${first},</p><p>Check your remaining 2026/27 R 46,000 tax-free savings room in FinFlow before 28 February.</p><p><a href="https://finflow-za.web.app/app">Check my limit</a></p>`,
-              text: `Hi ${first},\n\nCheck your 2026/27 R 46,000 tax-free limit before 28 February: https://finflow-za.web.app/app`,
-            });
-            sentSars += 1;
-          } catch {
-            // continue
-          }
-        }
-        if (sentSars > 0) {
-          sarsRule.lastRunAt = now.toISOString();
-          sarsRule.runCount += sentSars;
-          automationsDirty = true;
-          await appendActivity(env, 'automation', `24/7 Cron sent SARS reminder to ${sentSars} user(s)`);
-        }
+      const annual = byId.get('promo_annual_save');
+      if (annual && dayOfMonth === 1 && [3, 6, 9, 11].includes(month)) {
+        const nonPro = activeContacts.filter((c) => c.stage !== 'Pro');
+        await runRuleForContacts(annual, nonPro, false);
       }
     }
 
-    // 4. Auto-publish due scheduled social posts (Facebook / Instagram)
+    // Auto-publish due scheduled social posts (Facebook / Instagram)
     let postsDirty = false;
     for (const post of posts) {
       if (post.status !== 'scheduled' || !post.scheduledFor) continue;

@@ -15,6 +15,7 @@ import {
   Settings,
   Share2,
   ShieldAlert,
+  Tag,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -37,9 +38,10 @@ interface DeveloperEmailStudioCardProps {
   accessToken?: string | null;
 }
 
-type HubSection = 'crm' | 'emails' | 'automations' | 'socials' | 'settings';
+type HubSection = 'crm' | 'emails' | 'automations' | 'promotions' | 'socials' | 'settings';
 type EmailSubTab = 'marketing' | 'welcome' | 'password_reset';
 type ContactStage = 'Lead' | 'Trial' | 'Beta' | 'Pro' | 'Paused';
+type AutomationCategory = 'onboarding' | 'retention' | 'promotions';
 
 interface CrmContact {
   id: string;
@@ -54,13 +56,35 @@ interface CrmContact {
 }
 
 interface AutomationRule {
-  id: 'welcome_signup' | 'day3_csv_nudge' | 'payday_25th' | 'sars_feb_tfsa';
+  id:
+    | 'welcome_signup'
+    | 'day1_first_bank'
+    | 'day3_csv_nudge'
+    | 'day7_checkin'
+    | 'payday_20th'
+    | 'payday_25th'
+    | 'winback_14d'
+    | 'promo_januworry'
+    | 'sars_feb_tfsa'
+    | 'promo_annual_save';
+  category: AutomationCategory;
   title: string;
   schedule: string;
   description: string;
+  subject: string;
   enabled: boolean;
   lastRunAt: string | null;
   runCount: number;
+}
+
+interface PromotionOffer {
+  id: string;
+  code: string;
+  title: string;
+  offerSummary: string;
+  validUntil: string;
+  active: boolean;
+  createdAt: string;
 }
 
 interface SocialPostItem {
@@ -134,8 +158,16 @@ export function DeveloperEmailStudioCard({
   const [growthStatus, setGrowthStatus] = useState<GrowthStatus | null>(null);
   const [contacts, setContacts] = useState<CrmContact[]>([]);
   const [automations, setAutomations] = useState<AutomationRule[]>([]);
+  const [promotions, setPromotions] = useState<PromotionOffer[]>([]);
   const [socialPosts, setSocialPosts] = useState<SocialPostItem[]>([]);
   const [activityLog, setActivityLog] = useState<ActivityItem[]>([]);
+  const [autoFilter, setAutoFilter] = useState<'all' | AutomationCategory>('all');
+  const [testingAutoId, setTestingAutoId] = useState<string | null>(null);
+  const [promoCode, setPromoCode] = useState('');
+  const [promoTitle, setPromoTitle] = useState('');
+  const [promoSummary, setPromoSummary] = useState('');
+  const [promoValidUntil, setPromoValidUntil] = useState('');
+  const [savingPromo, setSavingPromo] = useState(false);
   const [brandSettings, setBrandSettings] = useState<BrandSettings>({
     fromName: 'FinFlow Simple Money',
     fromEmail: 'hello@finflow.co.za',
@@ -180,10 +212,11 @@ export function DeveloperEmailStudioCard({
     setLoadingData(true);
     try {
       const headers = authHeaders();
-      const [statusRes, crmRes, autoRes, postsRes, settingsRes, actRes] = await Promise.all([
+      const [statusRes, crmRes, autoRes, promoRes, postsRes, settingsRes, actRes] = await Promise.all([
         fetch(`${workerUrl}/api/growth/status`),
         fetch(`${workerUrl}/api/crm/contacts${qs}`, { headers }),
         fetch(`${workerUrl}/api/crm/automations${qs}`, { headers }),
+        fetch(`${workerUrl}/api/crm/promotions${qs}`, { headers }),
         fetch(`${workerUrl}/api/social/posts${qs}`, { headers }),
         fetch(`${workerUrl}/api/crm/settings${qs}`, { headers }),
         fetch(`${workerUrl}/api/crm/activity${qs}`, { headers }),
@@ -197,6 +230,10 @@ export function DeveloperEmailStudioCard({
       if (autoRes.ok) {
         const d = (await autoRes.json()) as { automations?: AutomationRule[] };
         setAutomations(Array.isArray(d.automations) ? d.automations : []);
+      }
+      if (promoRes.ok) {
+        const d = (await promoRes.json()) as { promotions?: PromotionOffer[] };
+        setPromotions(Array.isArray(d.promotions) ? d.promotions : []);
       }
       if (postsRes.ok) {
         const d = (await postsRes.json()) as { posts?: SocialPostItem[] };
@@ -349,6 +386,95 @@ export function DeveloperEmailStudioCard({
     } catch {
       // ignore
     }
+  };
+
+  const handleTestAutomation = async (rule: AutomationRule) => {
+    if (!workerUrl) return;
+    setNotice(null);
+    setTestingAutoId(rule.id);
+    try {
+      const res = await fetch(`${workerUrl}/api/crm/automations/run`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          senderEmail: developerEmail,
+          id: rule.id,
+          testEmail: developerEmail,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        mode?: string;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) throw new Error(data.error || 'Could not test automation.');
+      setNotice({
+        tone: data.mode === 'setup_required' ? 'info' : 'ok',
+        text: data.message || `Sent test for ${rule.title}.`,
+      });
+      void refreshAll();
+    } catch (err) {
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Test failed.' });
+    } finally {
+      setTestingAutoId(null);
+    }
+  };
+
+  const handleAddPromotion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!workerUrl) return;
+    setNotice(null);
+    setSavingPromo(true);
+    try {
+      const res = await fetch(`${workerUrl}/api/crm/promotions`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          senderEmail: developerEmail,
+          code: promoCode.trim().toUpperCase(),
+          title: promoTitle.trim(),
+          offerSummary: promoSummary.trim(),
+          validUntil: promoValidUntil.trim() || 'Limited time',
+          active: true,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error || 'Could not save promotion.');
+      setPromoCode('');
+      setPromoTitle('');
+      setPromoSummary('');
+      setPromoValidUntil('');
+      setNotice({ tone: 'ok', text: 'Promotion saved to your 24/7 Growth Hub.' });
+      void refreshAll();
+    } catch (err) {
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Save failed.' });
+    } finally {
+      setSavingPromo(false);
+    }
+  };
+
+  const handleTogglePromotion = async (promo: PromotionOffer) => {
+    if (!workerUrl) return;
+    const nextActive = !promo.active;
+    setPromotions((prev) => prev.map((p) => (p.id === promo.id ? { ...p, active: nextActive } : p)));
+    await fetch(`${workerUrl}/api/crm/promotions`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        senderEmail: developerEmail,
+        id: promo.id,
+        active: nextActive,
+      }),
+    }).catch(() => {});
+  };
+
+  const handleDeletePromotion = async (id: string) => {
+    if (!workerUrl) return;
+    setPromotions((prev) => prev.filter((p) => p.id !== id));
+    await fetch(`${workerUrl}/api/crm/promotions/${encodeURIComponent(id)}${qs}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    }).catch(() => {});
   };
 
   const handleSaveSocialPost = async () => {
@@ -539,13 +665,14 @@ export function DeveloperEmailStudioCard({
           ))}
         </div>
 
-        {/* 5-Tab Switcher */}
+        {/* 6-Tab Switcher */}
         <div className="flex flex-wrap items-center gap-2 border-b border-[var(--rv-border)] pb-3">
           {(
             [
               { id: 'crm', label: 'CRM', icon: Users },
               { id: 'emails', label: 'Emails', icon: Mail },
-              { id: 'automations', label: 'Automations', icon: Clock },
+              { id: 'automations', label: `Automations (${automations.filter((a) => a.enabled).length})`, icon: Clock },
+              { id: 'promotions', label: `Promotions (${promotions.filter((p) => p.active).length})`, icon: Tag },
               { id: 'socials', label: 'Social Queue', icon: Share2 },
               { id: 'settings', label: 'Brand & Activity', icon: Settings },
             ] as const
@@ -950,44 +1077,219 @@ export function DeveloperEmailStudioCard({
 
         {/* === TAB 3: LIVE 24/7 AUTOMATIONS === */}
         {section === 'automations' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {automations.map((rule) => (
-              <div
-                key={rule.id}
-                className="p-4 rounded-2xl border border-[var(--rv-border)] bg-[var(--rv-surface)] flex flex-col justify-between gap-3"
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'all', label: `All (${automations.length})` },
+                  { id: 'onboarding', label: 'Onboarding' },
+                  { id: 'retention', label: 'Monthly Habits' },
+                  { id: 'promotions', label: 'Seasonal Promos' },
+                ] as const
+              ).map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setAutoFilter(cat.id)}
+                  className={`h-7 px-3 rounded-full text-[11px] font-display font-bold cursor-pointer ${
+                    autoFilter === cat.id
+                      ? 'bg-[#1F513F] text-white'
+                      : 'bg-[var(--rv-surface)] border border-[var(--rv-border)] text-[var(--rv-ink-muted)]'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {automations
+                .filter((a) => autoFilter === 'all' || a.category === autoFilter)
+                .map((rule) => (
+                  <div
+                    key={rule.id}
+                    className="p-4 rounded-2xl border border-[var(--rv-border)] bg-[var(--rv-surface)] flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-display text-xs font-extrabold text-[var(--rv-ink)]">
+                          {rule.title}
+                        </span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={rule.enabled}
+                          onClick={() => void handleToggleAutomation(rule)}
+                          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+                            rule.enabled
+                              ? 'bg-[#1F513F] border-[#1F513F]'
+                              : 'bg-[var(--rv-surface-elevated)] border-[var(--rv-border)]'
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                              rule.enabled ? 'translate-x-5.5' : 'translate-x-0.5'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                      <p className="text-[11px] font-mono-num text-[#1F513F] dark:text-[#6EE7B7]">
+                        {rule.schedule} · Sent {rule.runCount}x
+                      </p>
+                      <p className="text-[11.5px] text-[var(--rv-ink-muted)] leading-relaxed">
+                        {rule.description}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--rv-hairline)]">
+                      <span className="text-[10.5px] font-bold uppercase text-[var(--rv-ink-muted)]">
+                        {rule.category}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={testingAutoId === rule.id}
+                        onClick={() => void handleTestAutomation(rule)}
+                        className="h-7 px-3 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-[11px] font-display font-bold text-[var(--rv-ink)] hover:border-[#1F513F] disabled:opacity-50 cursor-pointer"
+                      >
+                        {testingAutoId === rule.id ? 'Sending…' : 'Send Test'}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
+
+        {/* === TAB 4: PROMOTIONS & OFFERS === */}
+        {section === 'promotions' && (
+          <div className="space-y-4">
+            <form
+              onSubmit={handleAddPromotion}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 p-3 rounded-2xl border border-[var(--rv-border)] bg-[var(--rv-surface)]"
+            >
+              <input
+                type="text"
+                required
+                value={promoCode}
+                onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                placeholder="Code (e.g. SPRING20)"
+                className="h-9 px-3 rounded-lg border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs font-mono-num font-bold uppercase text-[var(--rv-ink)]"
+              />
+              <input
+                type="text"
+                required
+                value={promoTitle}
+                onChange={(e) => setPromoTitle(e.target.value)}
+                placeholder="Promotion title"
+                className="h-9 px-3 rounded-lg border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs text-[var(--rv-ink)]"
+              />
+              <input
+                type="text"
+                value={promoSummary}
+                onChange={(e) => setPromoSummary(e.target.value)}
+                placeholder="Offer details"
+                className="h-9 px-3 rounded-lg border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs text-[var(--rv-ink)]"
+              />
+              <input
+                type="text"
+                value={promoValidUntil}
+                onChange={(e) => setPromoValidUntil(e.target.value)}
+                placeholder="Valid until (e.g. 31 Mar)"
+                className="h-9 px-3 rounded-lg border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-xs text-[var(--rv-ink)]"
+              />
+              <button
+                type="submit"
+                disabled={savingPromo}
+                className="h-9 px-3 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-xs font-display font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#184132] disabled:opacity-50 cursor-pointer"
               >
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-xs font-extrabold text-[var(--rv-ink)]">
-                      {rule.title}
-                    </span>
+                <Plus className="w-3.5 h-3.5 text-[#E4A93C]" />
+                <span>{savingPromo ? 'Saving…' : 'Add Promo'}</span>
+              </button>
+            </form>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {promotions.map((promo) => (
+                <div
+                  key={promo.id}
+                  className="p-4 rounded-2xl border border-[var(--rv-border)] bg-[var(--rv-surface)] flex flex-col justify-between gap-3"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#FAF0D7] dark:bg-[#D89A32]/20 text-[#8A5A10] dark:text-[#F6C86E] font-mono-num text-[11px] font-extrabold">
+                        {promo.code}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={promo.active}
+                          onClick={() => void handleTogglePromotion(promo)}
+                          className={`relative inline-flex h-5.5 w-10 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+                            promo.active
+                              ? 'bg-[#1F513F] border-[#1F513F]'
+                              : 'bg-[var(--rv-surface-elevated)] border-[var(--rv-border)]'
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                              promo.active ? 'translate-x-5' : 'translate-x-0.5'
+                            }`}
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Delete ${promo.code}`}
+                          onClick={() => void handleDeletePromotion(promo.id)}
+                          className="h-6 w-6 rounded-full border border-[var(--rv-border)] text-[var(--rv-ink-muted)] hover:text-[#C94A4A] inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                    <h4 className="font-display text-sm font-extrabold text-[var(--rv-ink)]">
+                      {promo.title}
+                    </h4>
+                    <p className="text-[11.5px] text-[var(--rv-ink-muted)] leading-relaxed">
+                      {promo.offerSummary}
+                    </p>
+                    <p className="text-[10.5px] font-mono-num text-[var(--rv-ink-muted)]">
+                      Valid: {promo.validUntil}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--rv-hairline)]">
                     <button
                       type="button"
-                      role="switch"
-                      aria-checked={rule.enabled}
-                      onClick={() => void handleToggleAutomation(rule)}
-                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
-                        rule.enabled
-                          ? 'bg-[#1F513F] border-[#1F513F]'
-                          : 'bg-[var(--rv-surface-elevated)] border-[var(--rv-border)]'
-                      }`}
+                      onClick={() => {
+                        setCampaignId('custom_broadcast');
+                        setCustomSubject(`${promo.title} (${promo.code})`);
+                        setCustomHeadline(promo.title);
+                        setCustomBody(
+                          `${promo.offerSummary}\n\nOffer code: ${promo.code} (Valid: ${promo.validUntil}). Open FinFlow to get started.`
+                        );
+                        setEmailTab('marketing');
+                        setSection('emails');
+                      }}
+                      className="h-7 px-3 rounded-full bg-[#1F513F] text-white text-[11px] font-display font-bold cursor-pointer"
                     >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                          rule.enabled ? 'translate-x-5.5' : 'translate-x-0.5'
-                        }`}
-                      />
+                      Email Promo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSocialCaption(
+                          `${promo.title}: ${promo.offerSummary} Use code ${promo.code} at https://finflow-za.web.app`
+                        );
+                        setSection('socials');
+                      }}
+                      className="h-7 px-3 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface-elevated)] text-[11px] font-display font-bold text-[var(--rv-ink)] hover:border-[#1F513F] cursor-pointer"
+                    >
+                      Share to Socials
                     </button>
                   </div>
-                  <p className="text-[11px] font-mono-num text-[#1F513F] dark:text-[#6EE7B7]">
-                    {rule.schedule} · Sent {rule.runCount}x
-                  </p>
-                  <p className="text-[11.5px] text-[var(--rv-ink-muted)] leading-relaxed">
-                    {rule.description}
-                  </p>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         )}
 
