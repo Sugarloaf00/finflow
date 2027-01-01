@@ -61,7 +61,7 @@ export function SubscriptionPaywallScreen({
       }
       setNotice(
         res.message ||
-          'Online checkout is almost ready. Message Heinrich on WhatsApp (081 534 9663) for immediate activation.'
+          'Online card checkout is temporarily unavailable. Message support on WhatsApp (081 534 9663) to activate your account.'
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to open Paystack checkout.');

@@ -47,7 +47,7 @@ export function ProUpgradeModal({
       }
       setNotice(
         res.message ||
-          'Online checkout is almost ready. Add your free Paystack key in .env to take live SA card & Instant EFT payments.'
+          'Online card checkout is temporarily unavailable. Message support on WhatsApp (081 534 9663) to activate your account.'
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to start Paystack checkout.');

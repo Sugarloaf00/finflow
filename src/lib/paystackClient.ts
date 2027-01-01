@@ -277,6 +277,6 @@ export async function launchPaystackCheckout(options: {
   return {
     mode: 'setup_required',
     message:
-      'Online checkout is almost ready. Add your free Paystack South Africa key (or payment page links) in .env to take live SA cards & Instant EFT, or message Heinrich on WhatsApp (081 534 9663) for immediate activation.',
+      'Online card checkout is temporarily unavailable. Message support on WhatsApp (081 534 9663) to activate your account.',
   };
 }
