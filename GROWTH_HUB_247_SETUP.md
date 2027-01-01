@@ -1,39 +1,47 @@
-# FinFlow 24/7 Growth Hub Setup (R 0/month, Zero Third-Party Branding)
+# FinFlow 24/7 CRM & Growth Hub Setup (100% Free, Zero Brevo, Zero Branding)
 
-Your **FinFlow Growth Hub** runs **24/7 on Cloudflare Workers** (free tier: 100,000 requests/day + daily 09:00 SAST Cron Trigger) — it never sleeps when your computer is off and uses zero RAM on your PC.
+Your full-stack **FinFlow CRM & Growth Hub** runs **24/7 on Cloudflare Workers + Cloudflare KV (`FINFLOW_CRM`) + Daily Cron (`09:00 SAST`)** at **R 0/month**, with zero third-party logos and zero paywalls.
 
-## 1. Use a Dedicated FinFlow Email (Keep Your Personal Gmail Private)
+## What Already Works Live Right Now
+- **24/7 CRM Database (`FINFLOW_CRM` on Cloudflare KV):** Add, search, tag (*Lead / Trial / Beta / Pro / Paused*), WhatsApp, and delete contacts; new FinFlow sign-ups auto-sync into your CRM.
+- **24/7 Automations:** Flip *Welcome on Sign-Up*, *Day 3 CSV Tip*, *Monthly 25th Payday*, and *Feb SARS R 46,000* ON or OFF straight from FinFlow **Settings → FinFlow CRM & Growth Hub**.
+- **Social Queue:** Draft, schedule, or 1-click share posts to WhatsApp and X right now.
+- **Password Reset Emails:** Already live 24/7 via Firebase Auth.
 
-Your personal Gmail has been removed from FinFlow's landing page, support menus, Terms, and email templates.
+---
 
-Pick **one** dedicated FinFlow brand email:
-- **Free option (2 minutes):** Create a free brand Gmail like `finflow.simplemoney@gmail.com` and verify it in Brevo under **Senders & IP -> Senders**.
-- **Custom domain option (if you buy `finflow.co.za`):** Verify `hello@finflow.co.za` in Brevo or Resend and set up free **Cloudflare Email Routing** so replies forward silently to your inbox.
+## Connect Your Dedicated FinFlow Brand Email (60 Seconds, Zero Brevo, Zero Branding)
 
-Then update the sender address in two places:
-1. `workers/paystack-billing/wrangler.jsonc` (`EMAIL_FROM_ADDRESS` and `EMAIL_REPLY_TO`) -> run `npx wrangler deploy`.
-2. `.env` (`VITE_SUPPORT_EMAIL="your-finflow-email@..."`) -> run `npm run build` and deploy Hosting.
+### Option 1 (Recommended — R 0/mo, 100% Google, No Custom Domain Needed)
+1. Create a free dedicated Gmail for FinFlow (for example `finflow.simplemoney@gmail.com`).
+2. Sign in to https://script.google.com with that FinFlow Gmail -> click **New project**.
+3. Paste the contents of `workers/paystack-billing/google-apps-script-mailer.gs` and replace `REPLACE_WITH_YOUR_RANDOM_SECRET` with any strong password you make up.
+4. Click **Deploy -> New deployment -> Web app**:
+   - **Execute as:** Me
+   - **Who has access:** Anyone
+5. Copy the Web App URL (`https://script.google.com/macros/s/.../exec`) and save both secrets in PowerShell:
+   ```powershell
+   cd "C:\Users\heinr\Downloads\etc\Finflow\workers\paystack-billing"
+   npx wrangler secret put GOOGLE_MAILER_WEBHOOK_URL
+   npx wrangler secret put GOOGLE_MAILER_SECRET
+   ```
+6. Open FinFlow **Settings -> FinFlow CRM & Growth Hub -> Brand & Activity** and set your brand email (`finflow.simplemoney@gmail.com`) -> **Save Brand Sender**.
 
-## 2. Turn On 24/7 Automatic Scheduled Emails (Payday & SARS)
+### Option 2 (Custom Domain — Resend, 3,000 Free Emails/Month)
+If you buy a custom domain (like `finflow.co.za`), sign up free at https://resend.com, verify your domain, and run:
+```powershell
+cd "C:\Users\heinr\Downloads\etc\Finflow\workers\paystack-billing"
+npx wrangler secret put RESEND_API_KEY
+```
 
-Your Cloudflare Worker already runs a daily Cron job at **09:00 SAST (07:00 UTC)**:
-- **25th of every month:** Sends the Payday check-in email to opted-in CRM contacts.
-- **1 Feb & 15 Feb:** Sends the SARS R 46,000 tax-free cap reminder.
+---
 
-To turn automatic scheduled emails ON once your brand sender is verified, change `"AUTO_EMAILS_ENABLED": "true"` in `workers/paystack-billing/wrangler.jsonc` and run `npx wrangler deploy`.
-
-## 3. Optional: Direct Facebook, Instagram & WhatsApp Publishing (R 0)
-
-Inside `workers/paystack-billing`, add these free official Meta API secrets whenever you're ready:
-
-- **Facebook Page + Instagram Business (Meta Graph API — R 0):**
-  ```powershell
-  npx wrangler secret put META_PAGE_ACCESS_TOKEN
-  npx wrangler secret put META_PAGE_ID
-  npx wrangler secret put META_IG_ACCOUNT_ID
-  ```
-- **WhatsApp Business Cloud API (Meta — 1,000 free customer replies/month):**
-  ```powershell
-  npx wrangler secret put WHATSAPP_ACCESS_TOKEN
-  npx wrangler secret put WHATSAPP_PHONE_NUMBER_ID
-  ```
+## Optional: Direct Facebook, Instagram & WhatsApp API Publishing (R 0)
+```powershell
+cd "C:\Users\heinr\Downloads\etc\Finflow\workers\paystack-billing"
+npx wrangler secret put META_PAGE_ACCESS_TOKEN
+npx wrangler secret put META_PAGE_ID
+npx wrangler secret put META_IG_ACCOUNT_ID
+npx wrangler secret put WHATSAPP_ACCESS_TOKEN
+npx wrangler secret put WHATSAPP_PHONE_NUMBER_ID
+```

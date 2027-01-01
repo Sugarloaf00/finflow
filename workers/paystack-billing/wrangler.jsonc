@@ -6,11 +6,16 @@
   "triggers": {
     "crons": ["0 7 * * *"]
   },
+  "kv_namespaces": [
+    {
+      "binding": "FINFLOW_CRM",
+      "id": "e9086d4676bb449990606ba06301b771"
+    }
+  ],
   "vars": {
     "ALLOWED_ORIGINS": "https://finflow-za.web.app,https://finflow-za.firebaseapp.com,http://localhost:5173",
     "EMAIL_FROM_NAME": "FinFlow Simple Money",
     "EMAIL_FROM_ADDRESS": "hello@finflow.co.za",
-    "EMAIL_REPLY_TO": "hello@finflow.co.za",
-    "AUTO_EMAILS_ENABLED": "false"
+    "EMAIL_REPLY_TO": "hello@finflow.co.za"
   }
 }
