@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ArrowUpRight, Check, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, Check, LogOut, MessageCircle, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
   FINFLOW_PLANS,
   type BillingInterval,
 } from '../config/subscriptionPlans';
+import type { PaystackCheckoutResult } from '../lib/paystackClient';
 import {
   NdebeleBeadStrip,
   ProteaCornerSprig,
@@ -14,11 +15,7 @@ import { useI18n } from '../utils/i18n';
 interface SubscriptionPaywallScreenProps {
   userName: string;
   userEmail: string;
-  onStartPaystackCheckout: (interval: BillingInterval) => Promise<{
-    mode: 'live' | 'setup_required';
-    authorizationUrl?: string;
-    message?: string;
-  }>;
+  onStartPaystackCheckout: (interval: BillingInterval) => Promise<PaystackCheckoutResult>;
   onRefreshStatus: () => Promise<void>;
   onSignOut: () => void;
 }
@@ -55,13 +52,16 @@ export function SubscriptionPaywallScreen({
     setBusy(true);
     try {
       const res = await onStartPaystackCheckout(interval);
+      if (res.mode === 'inline_activated') {
+        return;
+      }
       if (res.mode === 'live' && res.authorizationUrl) {
         window.location.href = res.authorizationUrl;
         return;
       }
       setNotice(
         res.message ||
-          'Paystack checkout is configured and awaiting live API keys on the server.'
+          'Online checkout is almost ready. Message Heinrich on WhatsApp (081 534 9663) for immediate activation.'
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to open Paystack checkout.');
@@ -199,9 +199,20 @@ export function SubscriptionPaywallScreen({
                 </div>
 
                 {notice && (
-                  <p className="rounded-xl border border-[#C9AA72] bg-[#FAF2DE] dark:bg-[#1E2A23] px-3.5 py-2.5 text-xs text-[var(--rv-ink)]">
-                    {notice}
-                  </p>
+                  <div className="rounded-xl border border-[#C9AA72] bg-[#FAF2DE] dark:bg-[#1E2A23] px-3.5 py-3 text-xs text-[var(--rv-ink)] space-y-2.5">
+                    <p className="leading-relaxed">{notice}</p>
+                    <a
+                      href={`https://wa.me/27815349663?text=${encodeURIComponent(
+                        `Hi Heinrich, I'd like to activate my FinFlow ${selectedPlan.name} (${selectedPlan.priceLabel}) for ${userEmail}.`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 h-8 rounded-full bg-[#1F513F] text-[#FFFDF8] border border-[#C9AA72] text-[11px] font-display font-bold hover:bg-[#184132] transition-colors"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5 text-[#E4A93C]" />
+                      <span>{t.whatsappSupport}</span>
+                    </a>
+                  </div>
                 )}
 
                 {error && (

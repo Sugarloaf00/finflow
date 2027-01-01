@@ -4,13 +4,11 @@ import {
   ArrowUpRight,
   Check,
   ChevronDown,
-  KeyRound,
-  Lock,
   Mail,
   Menu,
   MessageCircle,
   Phone,
-  Unlock,
+  Plus,
   X,
 } from 'lucide-react';
 import mountainHorizonImg from '../assets/images/finflow_sa_mountain_horizon.webp';
@@ -62,26 +60,26 @@ const PROOF_FACTS = [
     figure: '8 SA banks',
     barColor: 'bg-[#1F513F]',
     detailKey:
-      'CSV statement parsers for FNB, Capitec, Standard Bank, Absa, Nedbank, Discovery, TymeBank, and EasyEquities.',
+      'Works with CSV statements from FNB, Capitec, Standard Bank, Absa, Nedbank, Discovery, TymeBank, and EasyEquities.',
   },
   {
     figure: TFSA_ANNUAL_LABEL,
     barColor: 'bg-[#DDA234]',
     detailKey:
-      '2026/27 SARS annual tax-free savings cap tracked alongside the {lifetime} lifetime limit.',
+      'Tracks the 2026/27 SARS annual tax-free savings limit alongside the {lifetime} lifetime cap.',
     vars: { lifetime: TFSA_LIFETIME_LABEL },
   },
   {
     figure: '25th or 20th',
     barColor: 'bg-[#D65572]',
     detailKey:
-      'Custom payday budget windows (25th, 20th, 15th, or 1st) so mid-month debit orders never skew your month.',
+      'Set your budget to start on the 25th, 20th, 15th, or 1st so your month matches payday.',
   },
   {
-    figure: '0 passwords',
+    figure: 'No bank logins',
     barColor: 'bg-[#2B629E]',
     detailKey:
-      'No screen-scraping bots and no bank PINs requested. Your vault encrypts locally with AES-256-GCM.',
+      'We never ask for your banking password or PIN. Upload a CSV statement or add entries yourself.',
   },
 ] as const;
 
@@ -174,23 +172,29 @@ const WORKBENCH_STEPS: {
   {
     id: 0,
     num: '1',
-    title: 'Drop a bank CSV statement or add an account',
-    desc: 'Import exports from any major South African bank. Duplicate overlap rows are skipped automatically and local retailers are tagged on arrival.',
+    title: 'Upload a bank CSV or add an account',
+    desc: 'Drop a statement from any major South African bank. Duplicate rows are skipped and local shops are sorted for you.',
   },
   {
     id: 1,
     num: '2',
-    title: 'Match your actual payday and monthly debit orders',
-    desc: 'Pick the 25th, 20th, 15th, or 1st as your budget start date. Add rent, fibre, medical aid, and salary once so they post on schedule.',
+    title: 'Set your real payday and debit orders',
+    desc: 'Pick the 25th, 20th, 15th, or 1st as your month start. Add rent, fibre, medical aid, and salary once so they track automatically.',
   },
   {
     id: 2,
     num: '3',
-    title: 'Track SARS tax-free room inside an encrypted vault',
-    desc: "Monitor your {cap} annual TFSA cap before triggering SARS's {penalty} penalty, with every ledger row encrypted on your device.",
+    title: 'Track your tax-free savings and goals',
+    desc: 'Keep an eye on your {cap} yearly SARS tax-free limit so you never hit the {penalty} excess tax, alongside your savings goals.',
     vars: { cap: TFSA_ANNUAL_LABEL, penalty: TFSA_PENALTY_LABEL },
   },
 ];
+
+const PREVIEW_SAVINGS_GOALS = [
+  { id: 'solar', name: 'Inverter & Solar Reserve', saved: 44500, target: 65000, bar: 'bg-[#1F513F]' },
+  { id: 'holiday', name: 'December Holiday Fund', saved: 18200, target: 24000, bar: 'bg-[#DDA234]' },
+  { id: 'emergency', name: 'Emergency Buffer', saved: 27000, target: 50000, bar: 'bg-[#2B629E]' },
+] as const;
 
 const COMPARISON_ROWS: {
   topic: string;
@@ -199,9 +203,9 @@ const COMPARISON_ROWS: {
   vars?: Record<string, string | number>;
 }[] = [
   {
-    topic: 'Bank security',
-    usual: 'Asks for your banking login or uses third-party screen-scraping bots.',
-    finflow: 'Never asks for bank passwords. Uses standard CSV exports and local AES-256-GCM encryption.',
+    topic: 'No bank passwords',
+    usual: 'Asks for your banking password or uses bots to log into your bank.',
+    finflow: 'Never asks for your banking password or PIN. Works with normal CSV statements from your bank app.',
   },
   {
     topic: 'Payday timing',
@@ -238,7 +242,7 @@ const PRICING_FEATURES: { key: string; vars?: Record<string, string | number> }[
 const FAQ_ITEMS: { q: string; a: string; vars?: Record<string, string | number> }[] = [
   {
     q: 'Do I have to give FinFlow my banking password?',
-    a: 'Never. FinFlow does not use screen-scraping bots or ask for your banking PIN or login details. You import standard CSV statements from your bank app or add entries directly, while your vault stays encrypted with AES-256-GCM.',
+    a: 'Never. FinFlow never asks for your banking login or PIN. You upload normal CSV statements from your bank app or type entries in yourself, and your data stays private to your account.',
   },
   {
     q: 'Which South African banks work with CSV import?',
@@ -269,7 +273,7 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
   const [activeStep, setActiveStep] = useState<WorkbenchStepId>(0);
   const [selectedBank, setSelectedBank] = useState<BankPreviewKey>('fnb');
   const [payday, setPayday] = useState<'25' | '20' | '15' | '1'>('25');
-  const [vaultEncryptedView, setVaultEncryptedView] = useState(false);
+  const [goalBonus, setGoalBonus] = useState<number>(0);
   const [billing, setBilling] = useState<'monthly' | 'annual'>('monthly');
   const [showTermsModal, setShowTermsModal] = useState(false);
 
@@ -421,15 +425,15 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
             {/* Hero Intro Band — Generous Vertical Rhythm & Symmetrical Mobile Scaling */}
             <div className="max-w-3xl mx-auto text-center space-y-5 sm:space-y-6">
               <h1 className="font-display text-[1.95rem] sm:text-[2.8rem] lg:text-[3.2rem] font-extrabold tracking-[-0.03em] leading-[1.1] text-balance text-[var(--rv-ink)]">
-                {tx('See your real balance across all your')}{' '}
+                {tx('All your banks, bills, and savings')}{' '}
                 <span className="text-[#1F513F] dark:text-[#6EE7B7]">
-                  {tx('South African banks.')}
+                  {tx('in one simple place.')}
                 </span>
               </h1>
 
               <p className="text-[15px] sm:text-[17px] text-[#575046] dark:text-[#C5BDAE] leading-relaxed text-pretty max-w-[58ch] mx-auto">
                 {tx(
-                  'Personal finance tracker for South African households and multi-currency earners. Import bank CSV statements, align budgets to your 25th or 20th payday, and track your {cap} SARS tax-free cap without sharing your banking password.',
+                  'Upload a CSV statement from FNB, Capitec, Standard Bank, Absa, Nedbank, Discovery, or TymeBank. Budget around your 25th or 20th payday and track your {cap} SARS tax-free limit without sharing a banking password.',
                   { cap: TFSA_ANNUAL_LABEL }
                 )}
               </p>
@@ -528,11 +532,11 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
         >
           <div className="max-w-[62ch] space-y-2.5 mb-9">
             <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-[-0.025em] text-balance text-[var(--rv-ink)]">
-              {tx('How FinFlow works from your first statement import')}
+              {tx('How FinFlow works in 3 simple steps')}
             </h2>
             <p className="text-sm sm:text-base text-[#575046] dark:text-[#C5BDAE] leading-relaxed text-pretty">
               {tx(
-                'Select any step below to try the exact statement importer, payday cycle calculator, and encrypted SARS vault controls used inside the app.'
+                'Pick any step below to preview the bank statement importer, payday budget window, and tax-free savings tracker.'
               )}
             </p>
           </div>
@@ -773,50 +777,50 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
 
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
-                          {vaultEncryptedView ? (
-                            <Lock className="w-3.5 h-3.5" />
-                          ) : (
-                            <Unlock className="w-3.5 h-3.5" />
-                          )}
-                          <span>
-                            {vaultEncryptedView
-                              ? 'AES-256-GCM Ciphertext'
-                              : 'Decrypted on your device'}
-                          </span>
+                        <span className="font-display text-sm font-extrabold text-[var(--rv-ink)]">
+                          {tx('My Savings Goals')}
                         </span>
 
                         <button
                           type="button"
-                          aria-pressed={vaultEncryptedView}
-                          onClick={() => setVaultEncryptedView((v) => !v)}
-                          className="inline-flex items-center gap-1.5 px-4 h-11 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[var(--rv-ink)] hover:border-[#1F513F] transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
+                          onClick={() => setGoalBonus((v) => (v >= 5000 ? 0 : v + 1000))}
+                          className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full border border-[var(--rv-border)] bg-[var(--rv-surface)] text-xs font-display font-bold text-[#1F513F] dark:text-[#6EE7B7] hover:border-[#1F513F] transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F513F]"
                         >
-                          <KeyRound className="w-3.5 h-3.5 text-[#1F513F] dark:text-[#6EE7B7]" />
-                          <span>{vaultEncryptedView ? 'Plain view' : 'AES-256-GCM'}</span>
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>+ R 1,000</span>
                         </button>
                       </div>
 
-                      <div className="rounded-xl border border-[var(--rv-hairline)] bg-[var(--rv-surface)] px-4 py-3.5 font-mono-num text-xs leading-relaxed">
-                        {vaultEncryptedView ? (
-                          <div className="space-y-1 text-[#575046] dark:text-[#C5BDAE] break-all">
-                            <div>
-                              <span className="text-[#1F513F] dark:text-[#6EE7B7] font-bold">iv:</span>{' '}
-                              9f4a·c81e·72b0·d411
+                      <div className="space-y-2.5">
+                        {PREVIEW_SAVINGS_GOALS.map((goal, idx) => {
+                          const current = Math.min(
+                            goal.target,
+                            goal.saved + (idx === 0 ? goalBonus : 0)
+                          );
+                          const pct = Math.round((current / goal.target) * 100);
+                          return (
+                            <div
+                              key={goal.id}
+                              className="rounded-xl border border-[var(--rv-hairline)] bg-[var(--rv-surface)]/75 px-3.5 py-2.5 space-y-1.5"
+                            >
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="font-display font-bold text-[var(--rv-ink)]">
+                                  {goal.name}
+                                </span>
+                                <span className="font-mono-num font-bold text-[#1F513F] dark:text-[#6EE7B7]">
+                                  R {current.toLocaleString('en-US')} / R{' '}
+                                  {goal.target.toLocaleString('en-US')} ({pct}%)
+                                </span>
+                              </div>
+                              <div className="h-2 rounded-full bg-[var(--rv-surface-elevated)] overflow-hidden">
+                                <div
+                                  style={{ width: `${pct}%` }}
+                                  className={`h-full rounded-full transition-all duration-300 ${goal.bar}`}
+                                />
+                              </div>
                             </div>
-                            <div>
-                              <span className="text-[#1F513F] dark:text-[#6EE7B7] font-bold">cipher:</span>{' '}
-                              e7b31a9c40f2d081c3a5…88d4a1b9c6e0
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex items-center justify-between gap-2 text-[var(--rv-ink)]">
-                            <span>EasyEquities TFSA · Satrix MSCI World</span>
-                            <span className="font-bold text-[#1F513F] dark:text-[#6EE7B7] shrink-0">
-                              +R 3,000.00
-                            </span>
-                          </div>
-                        )}
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
@@ -834,11 +838,11 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end mb-9">
             <div className="lg:col-span-7 space-y-2.5">
               <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-[-0.025em] text-balance text-[var(--rv-ink)]">
-                {tx('Built for how money actually moves in South Africa')}
+                {tx('Why FinFlow beats spreadsheets and overseas apps')}
               </h2>
               <p className="text-sm sm:text-base text-[#575046] dark:text-[#C5BDAE] leading-relaxed text-pretty max-w-[60ch]">
                 {tx(
-                  'Global budget apps assume first-of-the-month paycheques and ask for live bank credentials. FinFlow is built around local statements, stokvels, debit orders, and SARS rules.'
+                  'Most budget apps expect a 1st-of-the-month paycheque or ask for your banking login. FinFlow is made for South African paydays, stokvels, debit orders, and SARS rules.'
                 )}
               </p>
             </div>
@@ -1045,11 +1049,11 @@ export function LandingPage({ onOpenAuth, onStartDemo }: LandingPageProps) {
               <div className="relative z-10 p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div className="lg:col-span-7 space-y-4">
                   <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.025em] text-balance text-[var(--rv-ink)]">
-                    {tx('Put every bank balance, debit order, and SARS limit in one calm place.')}
+                    {tx('Get your money sorted before next payday.')}
                   </h2>
                   <p className="text-sm sm:text-base text-[#575046] dark:text-[#C5BDAE] leading-relaxed text-pretty max-w-[56ch]">
                     {tx(
-                      'Create your private vault in two minutes, drop your latest South African bank CSV statement, and see your real safe-to-spend balance before next payday.'
+                      'Set up your account in two minutes, drop in your latest bank CSV statement, and see exactly what is left to spend before payday.'
                     )}
                   </p>
                   <div className="flex flex-wrap items-center gap-3 pt-1">

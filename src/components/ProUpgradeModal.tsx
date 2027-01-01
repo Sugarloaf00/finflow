@@ -6,17 +6,14 @@ import {
   type BillingInterval,
   type SubscriptionRecord,
 } from '../config/subscriptionPlans';
+import type { PaystackCheckoutResult } from '../lib/paystackClient';
 import { NdebeleBeadStrip } from './BotanicalIllustrations';
 import { useI18n } from '../utils/i18n';
 
 interface ProUpgradeModalProps {
   subscription: SubscriptionRecord;
   reason?: string | null;
-  onStartPaystackCheckout: (interval: BillingInterval) => Promise<{
-    mode: 'live' | 'setup_required';
-    authorizationUrl?: string;
-    message?: string;
-  }>;
+  onStartPaystackCheckout: (interval: BillingInterval) => Promise<PaystackCheckoutResult>;
   onClose: () => void;
 }
 
@@ -40,13 +37,17 @@ export function ProUpgradeModal({
     setBusy(true);
     try {
       const res = await onStartPaystackCheckout(interval);
+      if (res.mode === 'inline_activated') {
+        onClose();
+        return;
+      }
       if (res.mode === 'live' && res.authorizationUrl) {
         window.location.href = res.authorizationUrl;
         return;
       }
       setNotice(
         res.message ||
-          'Paystack checkout is ready to go live as soon as your Paystack secret key and plan codes are added to the server.'
+          'Online checkout is almost ready. Add your free Paystack key in .env to take live SA card & Instant EFT payments.'
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to start Paystack checkout.');

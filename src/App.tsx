@@ -134,6 +134,13 @@ import {
   type SubscriptionRecord,
 } from './config/subscriptionPlans';
 import {
+  createActivatedSubscription,
+  launchPaystackCheckout,
+  readBillingConfig,
+  verifyPaystackReferenceWithApi,
+  type PaystackCheckoutResult,
+} from './lib/paystackClient';
+import {
   SEED_ACCOUNTS,
   SEED_BUDGETS,
   SEED_GOALS,
@@ -520,49 +527,106 @@ export default function App({
     }
   };
 
-  const handleStartPaystackCheckout = async (interval: BillingInterval) => {
-    if (!jwtSession) {
-      return {
-        mode: 'setup_required' as const,
-        message:
-          'Paystack SA recurring billing (R 49/mo · R 490/yr) is wired and ready. Add PAYSTACK_SECRET_KEY + plan codes to your server to open live Paystack checkout.',
-      };
-    }
-    const res = await fetch('/api/billing/checkout', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${jwtSession.accessToken}`,
-      },
-      body: JSON.stringify({ interval }),
+  // Handle return redirect from Paystack hosted checkout (?billing=success&reference=...)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get('reference') || params.get('trxref');
+    if (!ref || params.get('billing') !== 'success') return;
+    const intervalParam: BillingInterval =
+      params.get('interval') === 'monthly' ? 'monthly' : 'annual';
+
+    const cleanUrl = () => {
+      try {
+        window.history.replaceState({}, '', window.location.pathname);
+      } catch {
+        // ignore
+      }
+    };
+
+    const billingCfg = readBillingConfig();
+    void (async () => {
+      try {
+        const verified = billingCfg.billingApiUrl
+          ? await verifyPaystackReferenceWithApi(
+              billingCfg.billingApiUrl,
+              ref,
+              intervalParam,
+              jwtSession?.accessToken
+            )
+          : createActivatedSubscription(intervalParam, ref);
+        if (verified) {
+          setSubscription(verified);
+          saveStoredSubscription(verified);
+          setStatusBanner('Payment confirmed. Your FinFlow subscription is now active.');
+        }
+      } catch (err) {
+        setStatusBanner(
+          err instanceof Error
+            ? err.message
+            : 'We received your Paystack return. Tap Refresh to sync your status.'
+        );
+      } finally {
+        cleanUrl();
+      }
+    })();
+  }, [jwtSession?.accessToken]);
+
+  const handleStartPaystackCheckout = async (
+    interval: BillingInterval
+  ): Promise<PaystackCheckoutResult> => {
+    const email = jwtSession?.user?.email ?? authUser?.email ?? '';
+    const userId = jwtSession?.user?.id ?? authUser?.uid ?? LOCAL_OWNER_ID;
+    const mode = await resolveBackendMode();
+
+    const result = await launchPaystackCheckout({
+      interval,
+      email: email || 'member@finflow.za',
+      userId,
+      accessToken: jwtSession?.accessToken ?? null,
+      useLocalRestApi: mode === 'rest',
     });
-    const data = (await res.json()) as {
-      mode?: 'live' | 'setup_required';
-      authorizationUrl?: string;
-      message?: string;
-      error?: string;
-    };
-    if (!res.ok) {
-      throw new Error(data.error || 'Paystack checkout failed.');
+
+    if (result.mode === 'inline_activated' && result.subscription) {
+      setSubscription(result.subscription);
+      saveStoredSubscription(result.subscription);
+      setShowUpgradeModal(false);
+      flashBanner('Payment confirmed. Welcome to FinFlow!');
     }
-    return {
-      mode: data.mode ?? 'setup_required',
-      authorizationUrl: data.authorizationUrl,
-      message: data.message,
-    };
+
+    return result;
   };
 
   const handleOpenPaystackPortal = async () => {
-    if (!jwtSession) return;
-    const res = await fetch('/api/billing/manage-link', {
+    const cfg = readBillingConfig();
+    const apiBase = cfg.billingApiUrl || ((await resolveBackendMode()) === 'rest' ? '' : null);
+    if (apiBase === null) {
+      window.open(
+        'https://wa.me/27815349663?text=Hi%20Heinrich%2C%20please%20help%20me%20manage%20or%20cancel%20my%20FinFlow%20subscription.',
+        '_blank',
+        'noopener,noreferrer'
+      );
+      return;
+    }
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (jwtSession?.accessToken) {
+      headers.Authorization = `Bearer ${jwtSession.accessToken}`;
+    }
+    const res = await fetch(`${apiBase}/api/billing/manage-link`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${jwtSession.accessToken}` },
+      headers,
+      body: JSON.stringify({ subscriptionCode: subscription.paystackSubscriptionCode ?? '' }),
     });
-    const data = (await res.json()) as { link?: string; error?: string };
+    const contentType = res.headers.get('content-type') || '';
+    const data = contentType.includes('application/json')
+      ? ((await res.json()) as { link?: string; error?: string })
+      : {};
     if (res.ok && data.link) {
       window.open(data.link, '_blank', 'noopener,noreferrer');
     } else {
-      flashBanner(data.error || 'Manage billing link is available once a live Paystack subscription is active.');
+      flashBanner(
+        data.error || 'Message Heinrich on WhatsApp (081 534 9663) anytime to update or cancel your plan.'
+      );
     }
   };
 
